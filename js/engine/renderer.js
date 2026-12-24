@@ -261,24 +261,78 @@ AjunGame.Renderer = (function () {
 
   function drawPillLabel(ctx, x, y, text, sub, highlight, accentColor) {
     ctx.save();
-    ctx.font = '700 14px "Jua", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
-    var w = Math.max(ctx.measureText(text).width + 24, sub ? ctx.measureText(sub).width + 18 : 80);
-    var h = sub ? 44 : 28;
-    ctx.fillStyle = highlight ? '#fff9db' : 'rgba(255, 250, 236, 0.94)';
-    roundRect(ctx, x - w / 2, y - h / 2, w, h, 10);
+    var showSub = Boolean(sub && highlight);
+    ctx.font = '700 13.5px "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+    var cleanText = String(text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+    var w = Math.max(ctx.measureText(cleanText).width + 30, 86);
+    var h = 30;
+    ctx.globalAlpha = highlight ? 1.0 : 0.86;
+
+    // 1. 드롭 섀도 + 깎은 호두나무 판자 (beveled polygon)
+    ctx.fillStyle = 'rgba(18, 10, 5, 0.42)';
+    roundRect(ctx, x - w / 2 + 1, y - h / 2 + 3, w, h, 4);
     ctx.fill();
-    ctx.strokeStyle = highlight ? (accentColor || '#d97706') : '#6e472a';
-    ctx.lineWidth = highlight ? 3 : 2.2;
+
+    var woodGrad = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+    woodGrad.addColorStop(0, highlight ? '#53351d' : '#412816');
+    woodGrad.addColorStop(0.5, highlight ? '#3c2412' : '#2f1c0f');
+    woodGrad.addColorStop(1, '#221309');
+    ctx.fillStyle = woodGrad;
+    roundRect(ctx, x - w / 2, y - h / 2, w, h, 4);
+    ctx.fill();
+
+    // 가로 나뭇결
+    ctx.save();
+    roundRect(ctx, x - w / 2, y - h / 2, w, h, 4);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(18, 9, 4, 0.35)';
+    ctx.lineWidth = 1;
+    for (var gy = -h / 2 + 6; gy < h / 2; gy += 6) {
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, y + gy);
+      ctx.lineTo(x + w / 2, y + gy + (gy % 12 === 0 ? 1 : -1));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 외곽 청동 테두리 + 안쪽 금선
+    ctx.strokeStyle = highlight ? (accentColor || '#d4a64c') : '#755635';
+    ctx.lineWidth = highlight ? 2.2 : 1.6;
+    roundRect(ctx, x - w / 2, y - h / 2, w, h, 4);
     ctx.stroke();
 
+    ctx.strokeStyle = highlight ? 'rgba(244, 212, 138, 0.65)' : 'rgba(196, 162, 98, 0.32)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6, 2);
+    ctx.stroke();
+
+    // 모서리 황동 리벳 4개
+    ctx.fillStyle = highlight ? '#ecd084' : '#9c7d48';
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.arc(x + c[0] * (w / 2 - 6), y + c[1] * (h / 2 - 6), 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 양피지색 글자
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#3a2618';
-    ctx.fillText(text, x, sub ? y - 8 : y + 1);
-    if (sub) {
-      ctx.font = '700 11px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
-      ctx.fillStyle = highlight ? '#b45309' : '#6e5238';
-      ctx.fillText(sub, x, y + 11);
+    ctx.fillStyle = highlight ? '#fff4d6' : '#efe1c2';
+    ctx.fillText(cleanText, x, y + 0.5);
+
+    // 플레이어가 가까이 왔을 때만 하단에 작은 황동 프롬프트 태그 표시
+    if (showSub) {
+      ctx.font = '800 10.5px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      var pw = ctx.measureText(sub).width + 16;
+      var py = y + h / 2 + 11;
+      ctx.fillStyle = '#25170d';
+      roundRect(ctx, x - pw / 2, py - 9, pw, 18, 3);
+      ctx.fill();
+      ctx.strokeStyle = accentColor || '#d4a64c';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#f5d98e';
+      ctx.fillText(sub, x, py + 0.5);
     }
     ctx.restore();
   }
@@ -302,7 +356,7 @@ AjunGame.Renderer = (function () {
       if (img) {
         var drawW = Math.round(drawH * (img.naturalWidth / Math.max(1, img.naturalHeight)));
         if (st.id === 'inventory' || st.id === 'depart' || st.id === 'mirror') {
-          var gc = st.id === 'mirror' ? 'rgba(116,192,252,0.38)' : 'rgba(255,212,59,0.34)';
+          var gc = st.id === 'mirror' ? 'rgba(116,192,252,0.34)' : 'rgba(235,190,92,0.30)';
           var gr = st.id === 'depart' ? 130 : 96;
           var gg = ctx.createRadialGradient(st.x, st.y - drawH * 0.45, 10, st.x, st.y - drawH * 0.45, gr);
           gg.addColorStop(0, gc);
@@ -329,15 +383,17 @@ AjunGame.Renderer = (function () {
       }
 
       var near = Math.abs((player.x + player.w / 2) - st.x) < 92;
-      drawPillLabel(
-        ctx,
-        st.x,
-        st.y - drawH - 22,
-        st.label,
-        near ? '[E] 또는 탭해서 열기!' : st.sub,
-        near || st.id === 'depart',
-        st.id === 'depart' ? '#20a46c' : '#d97706'
-      );
+      if (!world.hideLabels) {
+        drawPillLabel(
+          ctx,
+          st.x,
+          st.y - drawH - 22,
+          st.label,
+          near ? '[E] 열기 · 탭' : null,
+          near,
+          st.id === 'depart' ? '#6ac08b' : '#d4a64c'
+        );
+      }
     });
   }
 
@@ -548,7 +604,7 @@ AjunGame.Renderer = (function () {
     var signImg = AjunGame.Assets.getLoadedImage(AjunGame.Assets.WORLD_PATHS.signpost);
     (world.signs || []).forEach(function (sg) {
       if (signImg && !sg.hidePost) ctx.drawImage(signImg, sg.x - 28, sg.y - 68, 56, 74);
-      drawPillLabel(ctx, sg.x, sg.y - 84 + (sg.labelYOffset || 0), sg.text, null, false);
+      if (!world.hideLabels) drawPillLabel(ctx, sg.x, sg.y - 84 + (sg.labelYOffset || 0), sg.text, null, false);
     });
 
     // 연습 허수아비

@@ -7,6 +7,7 @@
   var PREF_SWAP_KEY = 'ajun_controls_swapped_v1';
   var PREF_TOUCH_KEY = 'ajun_controls_touch_hidden_v1';
 
+  var gameRoot = document.getElementById('game-root');
   var canvas = document.getElementById('game-canvas');
   var ctx = canvas.getContext('2d');
   var controlsLayer = document.getElementById('controls-layer');
@@ -24,6 +25,7 @@
   var btnFocus = document.getElementById('btn-focus');
   var btnSpell = document.getElementById('btn-spell');
   var hudDdBadge = document.getElementById('hud-dd-badge');
+  var hudDdCnt = document.getElementById('hud-dd-cnt');
   var btnQuickPotion = document.getElementById('btn-quick-potion');
   var hudPotionCnt = document.getElementById('hud-potion-cnt');
   var hudBoonStrip = document.getElementById('hud-boon-strip');
@@ -54,8 +56,17 @@
   var gameToast = document.getElementById('game-toast');
   var bossIntroBanner = document.getElementById('boss-intro-banner');
 
-  var MOON_SVG = '<path d="M19.8 14.3A8 8 0 0 1 9.7 4.2a8.2 8.2 0 1 0 10.1 10.1z" fill="#ffe066" stroke="#854d0e" stroke-width="1.8" stroke-linejoin="round"/>';
-  var SUN_SVG = '<circle cx="12" cy="12" r="5" fill="#ffd43b" stroke="#b45309" stroke-width="1.8"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>';
+  var MOON_SVG = '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8.2 8.2 0 1 0 10 10z" fill="#edd07b" stroke="#5b3d10" stroke-width="1.4" stroke-linejoin="round"/>';
+  var SUN_SVG = '<circle cx="12" cy="12" r="4.8" fill="#d9a63b" stroke="#5c3b0e" stroke-width="1.5"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7" stroke="#99641b" stroke-width="1.8" stroke-linecap="round"/>';
+  var BOON_ICON_MAP = {
+    galileo: 'compass',
+    newton: 'leaf',
+    faraday: 'bolt',
+    joule: 'flame',
+    maxwell: 'sparkles',
+    einstein: 'moon',
+    rutherford: 'shield'
+  };
   var DASH_CIRC = 2 * Math.PI * 46;
   dashRingProgress.style.strokeDasharray = String(DASH_CIRC);
 
@@ -77,9 +88,9 @@
   function showBossIntro(bossData) {
     if (!bossIntroBanner) return;
     bossIntroBanner.innerHTML =
-      '<div style="font-size:12px;color:#ffe066;font-weight:900">주기율표 NO.' + bossData.atomicNumber + ' · ' + bossData.symbol + ' (' + bossData.category + ')</div>' +
-      '<div style="font-size:24px;font-weight:900;margin:2px 0">' + bossData.bossName + '</div>' +
-      '<div style="font-size:13px;opacity:0.9">💡 ' + bossData.scienceTip + '</div>';
+      '<div style="font-size:11.5px;color:#e4c274;font-weight:800;letter-spacing:0.06em">주기율표 NO.' + bossData.atomicNumber + ' · ' + bossData.symbol + ' (' + bossData.category + ')</div>' +
+      '<div style="font-family:var(--font-display);font-size:24px;font-weight:700;margin:3px 0;color:#f6e7c4">' + bossData.bossName + '</div>' +
+      '<div style="font-size:12.5px;color:#d8c8a6">과학 상식 · ' + bossData.scienceTip + '</div>';
     bossIntroBanner.classList.remove('is-hidden');
     if (introTimer) clearTimeout(introTimer);
     introTimer = setTimeout(function () {
@@ -128,9 +139,9 @@
     var ch = player.character;
     hudCharName.textContent = ch.name;
     hudIdeaType.textContent = ch.ideaType;
-    hudIdeaType.style.background = ch.accentColor || '#dff2ff';
-    hudPortrait.style.background = ch.accentColor || '#e0f7ff';
-    hudPortrait.style.borderColor = ch.primaryColor || '#a87444';
+    hudIdeaType.style.background = '';
+    hudPortrait.style.background = '';
+    hudPortrait.style.borderColor = '';
     hudPortrait.innerHTML = AjunGame.Assets.getIconHtml(ch, ch.fallbackEmoji);
     hudTraitBadge.textContent = ch.traitName;
   }
@@ -277,10 +288,10 @@
       showToast('방 클리어! 빛나는 과학자 제단과 보상 문이 열렸어요!');
     } else if (world.rewardType === 'stars') {
       for (var s = 0; s < 3; s++) AjunGame.Loot.spawnDrop('star', 940 + s * 32, world.groundY - 50, 2);
-      showToast('별조각 보물방 클리어! ⭐ 별조각을 챙기세요!');
+      showToast('별조각 보물방 클리어! 별조각을 챙기세요!');
     } else if (world.rewardType === 'permGold') {
       for (var g = 0; g < 3; g++) AjunGame.Loot.spawnDrop('gem', 940 + g * 32, world.groundY - 50, 40);
-      showToast('영구 머니 방 클리어! 💎 영구 머니를 챙기세요!');
+      showToast('영구 머니 방 클리어! 영구 머니를 챙기세요!');
     }
     world.doors.forEach(function (d) { d.unlocked = true; });
   }
@@ -404,15 +415,26 @@
     isSwapped = localStorage.getItem(PREF_SWAP_KEY) === 'true';
     isTouchHidden = localStorage.getItem(PREF_TOUCH_KEY) === 'true';
   } catch (e) {}
+  function setMedallion(btn, iconName, labelText) {
+    if (!btn) return;
+    var icoEl = btn.querySelector('.med-ico');
+    var lblEl = btn.querySelector('.med-lbl');
+    if (icoEl && AjunGame.Icons) icoEl.innerHTML = AjunGame.Icons.svg(iconName, 'ico-sm');
+    if (lblEl) lblEl.textContent = labelText;
+  }
+
   function applyPrefs() {
     controlsLayer.classList.toggle('layout-swapped', isSwapped);
     btnSwapHands.classList.toggle('is-active', isSwapped);
     controlsLayer.classList.toggle('touch-hidden', isTouchHidden);
-    btnToggleTouch.textContent = isTouchHidden ? '⌨️ 키보드' : '🎮 터치';
-    btnToggleSound.textContent = AjunGame.Sound.isMuted() ? '🔇 음소거' : '🔊 소리';
+    setMedallion(btnToggleTouch, 'gamepad', isTouchHidden ? '키보드' : '터치');
+    btnToggleTouch.classList.toggle('is-active', isTouchHidden);
+    var muted = AjunGame.Sound.isMuted();
+    setMedallion(btnToggleSound, muted ? 'mute' : 'sound', muted ? '음소거' : '소리');
+    btnToggleSound.classList.toggle('is-muted', muted);
     var nl = AjunGame.TimeOfDay.isNightLock();
     btnNightMode.classList.toggle('is-night-active', nl);
-    btnNightMode.textContent = nl ? '🌙 밤 유지 ON' : '🌙 밤 유지';
+    setMedallion(btnNightMode, nl ? 'moon' : 'sun', nl ? '밤고정' : '낮·밤');
   }
   btnNightMode.addEventListener('click', function () {
     btnNightMode.blur();
@@ -450,6 +472,7 @@
   btnStartGame.addEventListener('click', function () {
     gameStarted = true;
     titleOverlay.classList.add('is-hidden');
+    if (gameRoot) gameRoot.classList.remove('is-title');
     AjunGame.Sound.unlock();
     AjunGame.Sound.setMusicMode('basecamp');
     AjunGame.Input.setModalLocked(false);
@@ -459,7 +482,7 @@
   // 입력 초기화
   AjunGame.Input.init({
     onHardwareKey: function () {
-      showToast('⌨️ 매직키보드 연결됨!', 1800);
+      showToast('매직키보드 연결됨!', 1800);
       kbdFocusPill.classList.add('is-hidden');
     },
     onFocusChange: function (focused) {
@@ -485,7 +508,9 @@
     btnFocus.classList.toggle('is-ready', player.soul >= window.GAME_CONFIG.SOUL.healCost && player.hp < player.maxHp);
     btnSpell.classList.toggle('is-ready', player.soul >= window.GAME_CONFIG.SOUL.spellCost);
 
-    hudDdBadge.textContent = '🔥 ' + (run.deathDefiancesLeft || AjunGame.Save.getUpgradeLevel('death_defiance'));
+    var ddCount = run.deathDefiancesLeft || AjunGame.Save.getUpgradeLevel('death_defiance');
+    if (hudDdCnt) hudDdCnt.textContent = String(ddCount);
+    else if (hudDdBadge) hudDdBadge.textContent = String(ddCount);
     hudPotionCnt.textContent = String(run.runItems.berry_potion || 0);
     hudRunCoins.textContent = String(run.runCoins);
     hudStarShards.textContent = String(persist.starShards);
@@ -522,7 +547,8 @@
 
     if (force) {
       hudBoonStrip.innerHTML = run.activeBoons.map(function (b) {
-        return '<span class="mini-boon-dot" title="' + b.scientist + ': ' + b.name + '">' + b.icon + '</span>';
+        var iconHtml = AjunGame.Icons ? AjunGame.Icons.svg(BOON_ICON_MAP[b.scientistId] || 'sparkles', 'ico-xs') : '';
+        return '<span class="mini-boon-seal" style="--seal-col:' + (b.color || '#c49b4e') + '" title="' + b.scientist + ': ' + b.name + '">' + iconHtml + '</span>';
       }).join('');
     }
   }
@@ -536,6 +562,7 @@
   if (qaMode) {
     gameStarted = true;
     titleOverlay.classList.add('is-hidden');
+    if (gameRoot) gameRoot.classList.remove('is-title');
     AjunGame.Input.setModalLocked(false);
     if (qaMode === 'camp') {
       AjunGame.Modals.openCamp('characters');
@@ -633,6 +660,7 @@
       }
     }
 
+    world.hideLabels = !gameStarted;
     AjunGame.Renderer.render(ctx, viewWidth, viewHeight, camera, world, player, elapsed, AjunGame.TimeOfDay);
     syncHud(false);
     requestAnimationFrame(frame);
