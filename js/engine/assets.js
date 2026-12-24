@@ -1,7 +1,7 @@
 /**
  * 에셋 매니저 — 4동작 애니메이션 스트립 + PNG/SVG 통합 로더 (콘솔 404 제로 설계)
- * - 완료된 4종(키니·그라몽·루그·또르): assets/characters/char_XX_*_sheet.png (수채화 4동작)
- * - 나머지 6종/몬스터/보스/과학자/캠프 장식: assets/svg/*.svg (따뜻한 잉크 동화 SVG)
+ * - 물리 이데아 10종 전원: assets/characters/char_XX_*_sheet.png (수채화 4동작 원화)
+ * - 몬스터/보스/과학자/캠프 장식: assets/svg/*.svg (따뜻한 잉크 동화 SVG)
  *   추후 같은 이름의 PNG 파일을 assets/ 폴더에 넣으면 코드 수정 없이 즉시 교체되도록 README에 안내됨.
  */
 window.AjunGame = window.AjunGame || {};
@@ -60,7 +60,18 @@ AjunGame.Assets = (function () {
     hadesDoor: 'assets/svg/prop_hades_door.svg'
   };
 
-  var RASTER_CHARS = { kini: true, gramong: true, lug: true, tor: true };
+  var RASTER_CHARS = {
+    kini: true,
+    gramong: true,
+    lug: true,
+    tor: true,
+    hani: true,
+    atomy: true,
+    heatraptor: true,
+    timos: true,
+    makeobi: true,
+    enos: true
+  };
 
   function getCharBaseName(charData) {
     if (!charData || !charData.assetPath) return 'char_01_kini';
