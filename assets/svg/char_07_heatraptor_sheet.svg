@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 256" width="1024" height="256"><defs>
+<linearGradient id="ht_fire" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#f03e3e"/><stop offset="52%" stop-color="#ff922b"/><stop offset="100%" stop-color="#ffe066"/></linearGradient>
+<linearGradient id="ht_red" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff5a47"/><stop offset="100%" stop-color="#b82424"/></linearGradient>
+<linearGradient id="ht_dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4e5663"/><stop offset="100%" stop-color="#222730"/></linearGradient>
+</defs><g transform="translate(0,0)">
+    <g transform="translate(0,0) rotate(0,128,150)">
+      <!-- flame-tipped tail -->
+      <path d="M98 176 C58 184, 34 156, 26 128 C44 142, 66 154, 98 156 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M30 128 C16 102, 42 90, 44 112 C56 100, 62 126, 40 136 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="2.6"/>
+      <!-- roaring flame mane -->
+      <path d="M98 118 C62 104, 62 56, 94 46 C94 26, 124 22, 132 42 C152 24, 174 44, 162 66 C188 70, 176 110, 152 118 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- legs with blue ankle bands -->
+      <g transform="rotate(0,114,186)">
+        <path d="M100 182 L126 182 L124 222 L94 222 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="97" y="200" width="28" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M92 222 L128 222 L134 236 L90 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <g transform="rotate(0,148,186)">
+        <path d="M134 182 L160 182 L162 222 L130 222 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="132" y="200" width="29" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M130 222 L168 222 L174 236 L128 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <!-- torso -->
+      <ellipse cx="128" cy="158" rx="36" ry="38" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M118 134 C134 134, 152 148, 148 184 L118 184 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3"/>
+      <!-- head & pointed crest -->
+      <path d="M98 72 L126 24 L148 64 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M96 96 C98 62, 154 58, 178 96 C182 114, 166 130, 128 130 C102 128, 94 114, 96 96 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M104 112 C122 98, 156 100, 174 112 C164 128, 126 134, 104 112 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3"/>
+      <ellipse cx="144" cy="96" rx="13" ry="10" fill="#1c7ed6" stroke="#4a2d18" stroke-width="2.6"/>
+      <ellipse cx="146" cy="95" rx="7" ry="8" fill="#ffe066" stroke="#4a2d18" stroke-width="2"/>
+      <circle cx="149" cy="95" r="3" fill="#1a1a1a"/>
+      <!-- arm -->
+      <path d="M140 144 L182 148 L194 136 L190 156 L198 160 L182 166 L140 160 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <rect x="158" y="143" width="10" height="19" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2"/>
+      
+    </g></g><g transform="translate(256,0)">
+    <g transform="translate(0,-5) rotate(14,128,150)">
+      <!-- flame-tipped tail -->
+      <path d="M98 176 C58 184, 34 156, 26 128 C44 142, 66 154, 98 156 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M30 128 C16 102, 42 90, 44 112 C56 100, 62 126, 40 136 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="2.6"/>
+      <!-- roaring flame mane -->
+      <path d="M98 118 C62 104, 62 56, 94 46 C94 26, 124 22, 132 42 C152 24, 174 44, 162 66 C188 70, 176 110, 152 118 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- legs with blue ankle bands -->
+      <g transform="rotate(-28,114,186)">
+        <path d="M100 182 L126 182 L124 222 L94 222 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="97" y="200" width="28" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M92 222 L128 222 L134 236 L90 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <g transform="rotate(28,148,186)">
+        <path d="M134 182 L160 182 L162 222 L130 222 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="132" y="200" width="29" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M130 222 L168 222 L174 236 L128 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <!-- torso -->
+      <ellipse cx="128" cy="158" rx="36" ry="38" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M118 134 C134 134, 152 148, 148 184 L118 184 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3"/>
+      <!-- head & pointed crest -->
+      <path d="M98 72 L126 24 L148 64 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M96 96 C98 62, 154 58, 178 96 C182 114, 166 130, 128 130 C102 128, 94 114, 96 96 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M104 112 C122 98, 156 100, 174 112 C164 128, 126 134, 104 112 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3"/>
+      <ellipse cx="144" cy="96" rx="13" ry="10" fill="#1c7ed6" stroke="#4a2d18" stroke-width="2.6"/>
+      <ellipse cx="146" cy="95" rx="7" ry="8" fill="#ffe066" stroke="#4a2d18" stroke-width="2"/>
+      <circle cx="149" cy="95" r="3" fill="#1a1a1a"/>
+      <!-- arm -->
+      <path d="M140 144 L182 148 L194 136 L190 156 L198 160 L182 166 L140 160 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <rect x="158" y="143" width="10" height="19" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2"/>
+      
+    </g></g><g transform="translate(512,0)">
+    <g transform="translate(0,-18) rotate(-8,128,150)">
+      <!-- flame-tipped tail -->
+      <path d="M98 176 C58 184, 34 156, 26 128 C44 142, 66 154, 98 156 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M30 128 C16 102, 42 90, 44 112 C56 100, 62 126, 40 136 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="2.6"/>
+      <!-- roaring flame mane -->
+      <path d="M98 118 C62 104, 62 56, 94 46 C94 26, 124 22, 132 42 C152 24, 174 44, 162 66 C188 70, 176 110, 152 118 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- legs with blue ankle bands -->
+      <g transform="rotate(22,114,186)">
+        <path d="M100 182 L126 182 L124 222 L94 222 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="97" y="200" width="28" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M92 222 L128 222 L134 236 L90 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <g transform="rotate(-28,148,186)">
+        <path d="M134 182 L160 182 L162 222 L130 222 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="132" y="200" width="29" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M130 222 L168 222 L174 236 L128 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <!-- torso -->
+      <ellipse cx="128" cy="158" rx="36" ry="38" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M118 134 C134 134, 152 148, 148 184 L118 184 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3"/>
+      <!-- head & pointed crest -->
+      <path d="M98 72 L126 24 L148 64 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M96 96 C98 62, 154 58, 178 96 C182 114, 166 130, 128 130 C102 128, 94 114, 96 96 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M104 112 C122 98, 156 100, 174 112 C164 128, 126 134, 104 112 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3"/>
+      <ellipse cx="144" cy="96" rx="13" ry="10" fill="#1c7ed6" stroke="#4a2d18" stroke-width="2.6"/>
+      <ellipse cx="146" cy="95" rx="7" ry="8" fill="#ffe066" stroke="#4a2d18" stroke-width="2"/>
+      <circle cx="149" cy="95" r="3" fill="#1a1a1a"/>
+      <!-- arm -->
+      <path d="M140 144 L182 148 L194 136 L190 156 L198 160 L182 166 L140 160 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <rect x="158" y="143" width="10" height="19" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2"/>
+      
+    </g></g><g transform="translate(768,0)">
+    <g transform="translate(0,0) rotate(12,128,150)">
+      <!-- flame-tipped tail -->
+      <path d="M98 176 C58 184, 34 156, 26 128 C44 142, 66 154, 98 156 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M30 128 C16 102, 42 90, 44 112 C56 100, 62 126, 40 136 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="2.6"/>
+      <!-- roaring flame mane -->
+      <path d="M98 118 C62 104, 62 56, 94 46 C94 26, 124 22, 132 42 C152 24, 174 44, 162 66 C188 70, 176 110, 152 118 Z" fill="url(#ht_fire)" stroke="#a63116" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- legs with blue ankle bands -->
+      <g transform="rotate(-16,114,186)">
+        <path d="M100 182 L126 182 L124 222 L94 222 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="97" y="200" width="28" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M92 222 L128 222 L134 236 L90 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <g transform="rotate(18,148,186)">
+        <path d="M134 182 L160 182 L162 222 L130 222 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3.4"/>
+        <rect x="132" y="200" width="29" height="10" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2.2"/>
+        <path d="M130 222 L168 222 L174 236 L128 236 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      </g>
+      <!-- torso -->
+      <ellipse cx="128" cy="158" rx="36" ry="38" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M118 134 C134 134, 152 148, 148 184 L118 184 Z" fill="#2b303a" stroke="#4a2d18" stroke-width="3"/>
+      <!-- head & pointed crest -->
+      <path d="M98 72 L126 24 L148 64 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M96 96 C98 62, 154 58, 178 96 C182 114, 166 130, 128 130 C102 128, 94 114, 96 96 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="4"/>
+      <path d="M104 112 C122 98, 156 100, 174 112 C164 128, 126 134, 104 112 Z" fill="url(#ht_red)" stroke="#4a2d18" stroke-width="3"/>
+      <ellipse cx="144" cy="96" rx="13" ry="10" fill="#1c7ed6" stroke="#4a2d18" stroke-width="2.6"/>
+      <ellipse cx="146" cy="95" rx="7" ry="8" fill="#ffe066" stroke="#4a2d18" stroke-width="2"/>
+      <circle cx="149" cy="95" r="3" fill="#1a1a1a"/>
+      <!-- arm -->
+      <path d="M140 144 L182 148 L194 136 L190 156 L198 160 L182 166 L140 160 Z" fill="url(#ht_dark)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <rect x="158" y="143" width="10" height="19" rx="3" fill="#22b8cf" stroke="#4a2d18" stroke-width="2"/>
+      <path d="M196 96 C228 84, 246 118, 232 140 C248 152, 224 176, 198 158 C210 138, 210 116, 196 96 Z" fill="url(#ht_fire)" stroke="#9c2a12" stroke-width="3"/>
+    </g></g></svg>

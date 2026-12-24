@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="물리 이데아 모험">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="《물리 이데아 도감》 기반 할로우나이트풍 액션 + 하데스식 로그라이트 + 주기율표 원소 보스 2D 웹 게임">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235ec8f8' stroke='%235e381d' stroke-width='4'/%3E%3Cpath d='M32 14l5.4 11.2L50 27l-9 8.8 2.2 12.6L32 42.4 20.8 48.4 23 35.8 14 27l12.6-1.8z' fill='%23ffd43b' stroke='%235e381d' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="assets/characters/char_01_kini.png">
+  <title>물리 이데아 모험 — 원소의 계곡</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="game-root" aria-label="물리 이데아 모험 게임 화면">
+    <canvas id="game-canvas" tabindex="0"></canvas>
+
+    <!-- 상단 HUD -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <button id="btn-switch-char" class="char-card" type="button" title="베이스캠프 이데아 본부에서 캐릭터 변경 및 해금">
+          <div id="hud-portrait" class="char-portrait" aria-hidden="true">
+            <img src="assets/characters/char_01_kini.png" alt="키니">
+          </div>
+          <div class="char-info">
+            <div class="char-title-row">
+              <strong id="hud-char-name">키니</strong>
+              <span id="hud-idea-type" class="idea-pill">운동 이데아</span>
+            </div>
+            <span id="hud-trait-badge" class="trait-sub">관성 2단 점프</span>
+          </div>
+        </button>
+
+        <div class="vitals-box">
+          <div class="hp-bar-wrap" aria-label="체력">
+            <svg class="hud-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21s-7.4-4.7-9.6-9.1C.8 8.6 2.8 4.8 6.5 4.5c2-.2 3.8.8 5.5 2.7 1.7-1.9 3.5-2.9 5.5-2.7 3.7.3 5.7 4.1 4.1 7.4C19.4 16.3 12 21 12 21z" fill="#fa5252" stroke="#5e2a1e" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <div class="hp-track"><div id="hud-hp-fill" class="hp-fill" style="width:100%"></div></div>
+            <span id="hud-hp-text" class="hp-text">110 / 110</span>
+          </div>
+
+          <div class="vitals-subrow">
+            <button id="btn-focus" class="soul-vessel" type="button" title="이데아 에너지 33으로 집중 회복 (Q / H)">
+              <span class="soul-track"><span id="hud-soul-fill" class="soul-fill" style="width:0%"></span></span>
+              <span id="hud-soul-text">에너지 0</span>
+            </button>
+            <span id="hud-dd-badge" class="dd-pill" title="죽음 거부 부활 횟수">🔥 0</span>
+            <button id="btn-quick-potion" class="potion-pill" type="button" title="달콤 열매 물약 마시기 (P)">🍓 <b id="hud-potion-cnt">1</b></button>
+          </div>
+          <div id="hud-boon-strip" class="hud-boon-strip"></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-stage-badge" class="stage-badge is-night">
+          <svg id="hud-stage-icon" class="stage-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.8 14.3A8 8 0 0 1 9.7 4.2a8.2 8.2 0 1 0 10.1 10.1z" fill="#ffe066" stroke="#854d0e" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <span id="hud-stage-text">베이스캠프 · 안전 구역 (밤)</span>
+        </div>
+
+        <div id="boss-hud" class="boss-hud is-hidden" aria-label="원소 보스 체력">
+          <div id="boss-elem-tile" class="boss-elem-tile">
+            <small id="boss-atomic-num">1</small>
+            <b id="boss-symbol">H</b>
+          </div>
+          <div class="boss-bar-wrap">
+            <div class="boss-name-row">
+              <strong id="boss-name">불꽃 거품 수소킹</strong>
+              <span id="boss-phase-tag" class="boss-phase-tag">1페이즈</span>
+            </div>
+            <div class="boss-hp-track"><div id="boss-hp-fill" class="boss-hp-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="currency-strip" aria-label="재화 현황">
+          <div class="currency-group run-group" title="쓰러지면 사라지는 탐험 재화">
+            <span class="group-tag tag-run">임시</span>
+            <span class="coin-val">
+              <svg class="hud-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" fill="#ffd43b" stroke="#92400e" stroke-width="2"/>
+                <text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="900" fill="#78350f">50</text>
+              </svg>
+              <b id="hud-run-coins">0</b>
+            </span>
+          </div>
+          <div class="currency-group perm-group" title="쓰러져도 100% 지켜지는 영구 재화">
+            <span class="group-tag tag-perm">영구</span>
+            <span class="star-val">
+              <svg class="hud-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2.8l2.7 5.7 6.3.9-4.5 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L3 9.4l6.3-.9L12 2.8z" fill="#38bdf8" stroke="#0369a1" stroke-width="1.9" stroke-linejoin="round"/>
+              </svg>
+              <b id="hud-star-shards">0</b>
+            </span>
+            <span class="gem-val">
+              <svg class="hud-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6.5 4.5h11l4 5.5L12 20.5 2.5 10l4-5.5z" fill="#10b981" stroke="#065f46" stroke-width="1.9" stroke-linejoin="round"/>
+              </svg>
+              <b id="hud-perm-gold">0</b>
+            </span>
+          </div>
+        </div>
+
+        <div class="utility-btns">
+          <button id="btn-open-inv" class="util-btn" type="button">🎒 가방 (I)</button>
+          <button id="btn-open-camp" class="util-btn is-camp-glow" type="button">🏕️ 캠프</button>
+          <button id="btn-night-mode" class="util-btn" type="button">🌙 밤 유지</button>
+          <button id="btn-swap-hands" class="util-btn" type="button">⇄ 손 전환</button>
+          <button id="btn-toggle-touch" class="util-btn" type="button">🎮 터치</button>
+          <button id="btn-toggle-sound" class="util-btn" type="button">🔊 소리</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 포커스 안내 & 매직키보드 연결 토스트 -->
+    <button id="kbd-focus-pill" class="kbd-focus-pill is-hidden" type="button">⌨️ 여기를 눌러 매직키보드 연결하기</button>
+    <div id="game-toast" class="game-toast is-hidden" role="status"></div>
+    <div id="boss-intro-banner" class="boss-intro-banner is-hidden"></div>
+
+    <!-- 하단 컨트롤 오버레이 -->
+    <div id="controls-layer" class="controls-layer">
+      <section id="action-pad" class="action-pad" aria-label="액션 버튼">
+        <button id="btn-spell" class="spell-btn" type="button" aria-label="이데아 필살기">
+          <span class="spell-icon">✦</span>
+          <span class="btn-label">필살기</span>
+          <span class="key-hint">U / C</span>
+        </button>
+
+        <button id="btn-attack" class="circle-btn btn-attack" type="button" aria-label="공격">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" class="ctrl-svg">
+              <path d="M29.5 6.5c-4.5 1.8-9.2 5.4-13.5 9.7L12 20.2l7.8 7.8 4-4c4.3-4.3 7.9-9 9.7-13.5l-4-4z" fill="#fff9ec" stroke="#4a1d13" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M9.5 18.5l12 12M14.5 25.5l-6.5 6.5" fill="none" stroke="#ffd166" stroke-width="3.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="btn-label">공격</span>
+          <span class="key-hint">J / Z</span>
+        </button>
+
+        <button id="btn-dash" class="circle-btn btn-dash" type="button" aria-label="회피 대시">
+          <svg class="dash-ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="dash-ring-bg" cx="50" cy="50" r="46"></circle>
+            <circle id="dash-ring-progress" class="dash-ring-progress" cx="50" cy="50" r="46"></circle>
+          </svg>
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" class="ctrl-svg">
+              <path d="M20 20c0-2.5 2.1-4.3 4.5-3.8 3.6.7 5.5 4.5 4.4 8-1.6 5.2-7.3 8-12.5 6.3-6.9-2.2-10.3-9.8-7.8-16.7C11.5 6.5 20.1 3.3 27.6 6.4c3.4 1.4 6 4 7.4 7.3" fill="none" stroke="#fff9ec" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="btn-label">회피</span>
+          <span class="key-hint">Shift / K</span>
+        </button>
+
+        <button id="btn-jump" class="circle-btn btn-jump" type="button" aria-label="점프">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" class="ctrl-svg">
+              <path d="M20 6L8.5 19.5h7.2V33a2 2 0 0 0 2 2h4.6a2 2 0 0 0 2-2V19.5h7.2L20 6z" fill="#fff9ec" stroke="#184732" stroke-width="2.8" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="btn-label">점프</span>
+          <span class="key-hint">Space / W</span>
+        </button>
+      </section>
+
+      <section id="move-pad" class="move-pad" aria-label="이동 버튼">
+        <button id="btn-left" class="dir-btn" type="button" aria-label="왼쪽 이동">
+          <svg class="dir-svg" viewBox="0 0 36 36" aria-hidden="true"><path d="M23 7L9 18l14 11V7z" fill="#4a2e16"/></svg>
+          <span class="key-hint">A / ←</span>
+        </button>
+        <button id="btn-right" class="dir-btn" type="button" aria-label="오른쪽 이동">
+          <svg class="dir-svg" viewBox="0 0 36 36" aria-hidden="true"><path d="M13 7l14 11-14 11V7z" fill="#4a2e16"/></svg>
+          <span class="key-hint">D / →</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- 타이틀 오버레이 -->
+    <section id="title-overlay" class="title-overlay" aria-label="게임 시작 화면">
+      <div class="title-card">
+        <div class="title-emblem">《물리 이데아 도감》 × 주기율표 원소 로그라이트</div>
+        <h1 class="title-heading">물리 이데아 모험</h1>
+        <p class="title-sub">원소의 계곡 — 하데스식 방 탐험 · 할로우나이트풍 포고 액션</p>
+        <div class="title-hero-row">
+          <img src="assets/characters/char_01_kini.png" alt="키니">
+          <img src="assets/characters/char_02_gramong.png" alt="그라몽">
+          <img src="assets/characters/char_03_lug.png" alt="루그">
+          <img src="assets/characters/char_04_tor.png" alt="또르">
+        </div>
+        <button id="btn-start-game" class="wax-cta" type="button">모험 시작하기!</button>
+        <div class="title-keys">
+          <span><b>←→ / A·D</b> 이동</span>
+          <span><b>Space / W</b> 점프</span>
+          <span><b>J / Z</b> 4방향 공격 · 공중 <b>↓+J</b> 포고</span>
+          <span><b>Shift / K</b> 회피</span>
+          <span><b>Q</b> 집중 회복 · <b>U</b> 필살기</span>
+          <span><b>E</b> 거점/문 열기</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. 격자판 인벤토리 모달 -->
+    <div id="modal-inventory" class="modal-backdrop" role="dialog" aria-label="인벤토리 가방">
+      <div class="modal-panel modal-wide">
+        <div class="modal-header">
+          <h2>🎒 모험 가방 & 영구 보관함</h2>
+          <button class="modal-close" type="button" data-close-modal>닫기 (ESC)</button>
+        </div>
+        <div id="inv-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 2. 베이스캠프 올인원 허브 모달 -->
+    <div id="modal-camp" class="modal-backdrop" role="dialog" aria-label="베이스캠프 허브">
+      <div class="modal-panel modal-xl">
+        <div class="modal-header">
+          <h2>🏕️ 베이스캠프 준비소</h2>
+          <button class="modal-close" type="button" data-close-modal>닫기 (ESC)</button>
+        </div>
+        <nav class="camp-tabs">
+          <button class="camp-tab-btn is-active" type="button" data-tab="forge">⚒️ 무기 제작 · 상점</button>
+          <button class="camp-tab-btn" type="button" data-tab="mirror">🪞 영구 강화 거울</button>
+          <button class="camp-tab-btn" type="button" data-tab="characters">✨ 물리 이데아 해금</button>
+          <button class="camp-tab-btn" type="button" data-tab="camp">🏡 캠프 꾸미기 · 스테이지</button>
+        </nav>
+        <div id="camp-tab-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 3. 3택 1 과학자의 축복 모달 -->
+    <div id="modal-boon" class="modal-backdrop" role="dialog" aria-label="과학자의 축복 선택">
+      <div class="modal-panel modal-xl boon-panel">
+        <div class="modal-header">
+          <h2>🔬 위대한 과학자의 축복 (3개 중 1개 선택 · 키 1 / 2 / 3)</h2>
+        </div>
+        <div id="boon-cards" class="boon-cards"></div>
+      </div>
+    </div>
+
+    <!-- 4. 탐험 복귀 리포트 모달 -->
+    <div id="modal-report" class="modal-backdrop" role="dialog" aria-label="탐험 복귀 결과">
+      <div class="modal-panel modal-med">
+        <div class="modal-header">
+          <h2>🌙 탐험 복귀 리포트</h2>
+        </div>
+        <div id="report-body" class="modal-body"></div>
+        <div class="modal-footer">
+          <button id="btn-report-camp" class="wax-cta btn-sm" type="button">베이스캠프에서 다시 준비하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 스테이지 클리어 모달 -->
+    <div id="modal-stage-clear" class="modal-backdrop" role="dialog" aria-label="스테이지 클리어">
+      <div class="modal-panel modal-med">
+        <div class="modal-header">
+          <h2>🎉 주기율표 원소 보스 격파!</h2>
+        </div>
+        <div id="clear-body" class="modal-body center-text"></div>
+        <div class="modal-footer">
+          <button id="btn-clear-next" class="wax-cta btn-sm" type="button">다음 원소 스테이지 출발!</button>
+          <button id="btn-clear-camp" class="hub-btn btn-muted btn-lg" type="button">베이스캠프로 귀환</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 세로 화면 회전 안내 -->
+    <div class="rotate-overlay" role="dialog" aria-label="가로 화면 안내">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">📱↻</div>
+        <h2>가로 화면으로 돌려주세요!</h2>
+        <p>아이패드 가로 화면에서 훨씬 크고 재미있게 놀 수 있어요.</p>
+      </div>
+    </div>
+  </main>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/data/characters.js"></script>
+  <script defer src="js/data/items.js"></script>
+  <script defer src="js/data/monsters.js"></script>
+  <script defer src="js/data/bosses.js"></script>
+  <script defer src="js/data/weapons.js"></script>
+  <script defer src="js/data/boons.js"></script>
+  <script defer src="js/data/upgrades.js"></script>
+  <script defer src="js/data/campItems.js"></script>
+  <script defer src="js/engine/sound.js"></script>
+  <script defer src="js/engine/save.js"></script>
+  <script defer src="js/engine/assets.js"></script>
+  <script defer src="js/engine/timeOfDay.js"></script>
+  <script defer src="js/engine/input.js"></script>
+  <script defer src="js/engine/camera.js"></script>
+  <script defer src="js/world/chamberBuilder.js"></script>
+  <script defer src="js/entities/loot.js"></script>
+  <script defer src="js/entities/monsters.js"></script>
+  <script defer src="js/entities/boss.js"></script>
+  <script defer src="js/entities/player.js"></script>
+  <script defer src="js/engine/renderer.js"></script>
+  <script defer src="js/ui/modals.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

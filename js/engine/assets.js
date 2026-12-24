@@ -1,0 +1,391 @@
+/**
+ * 에셋 매니저 — 4동작 애니메이션 스트립 + PNG/SVG 통합 로더 (콘솔 404 제로 설계)
+ * - 완료된 4종(키니·그라몽·루그·또르): assets/characters/char_XX_*_sheet.png (수채화 4동작)
+ * - 나머지 6종/몬스터/보스/과학자/캠프 장식: assets/svg/*.svg (따뜻한 잉크 동화 SVG)
+ *   추후 같은 이름의 PNG 파일을 assets/ 폴더에 넣으면 코드 수정 없이 즉시 교체되도록 README에 안내됨.
+ */
+window.AjunGame = window.AjunGame || {};
+
+AjunGame.Assets = (function () {
+  var cache = {};
+
+  function resolveSrc(path) {
+    if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
+      return window.AjunGame.INLINE_ASSETS[path];
+    }
+    return path;
+  }
+
+  function loadImage(path) {
+    if (!path) return null;
+    if (cache[path]) return cache[path];
+    var entry = { status: 'loading', img: new Image() };
+    cache[path] = entry;
+    entry.img.onload = function () { entry.status = 'loaded'; };
+    entry.img.onerror = function () { entry.status = 'missing'; };
+    entry.img.src = resolveSrc(path);
+    return entry;
+  }
+
+  function getLoadedImage(path) {
+    if (!path) return null;
+    var entry = cache[path] || loadImage(path);
+    if (entry && entry.status === 'loaded') return entry.img;
+    return null;
+  }
+
+  var BG_DAY_PATH = 'assets/bg/bg_meadow_day.png';
+  var BG_NIGHT_PATH = 'assets/bg/bg_meadow_night.png';
+
+  var WORLD_PATHS = {
+    groundStrip: 'assets/world/ground_strip.png',
+    platformWood: 'assets/world/platform_wood.png',
+    platformMoss: 'assets/world/platform_moss.png',
+    scarecrow: 'assets/world/scarecrow.png',
+    signpost: 'assets/world/signpost.png',
+    flowersTuft: 'assets/world/flowers_tuft.png',
+    campTent: 'assets/camp/camp_cozy_tent.png',
+    campArchway: 'assets/camp/camp_archway.png',
+    campCampfire: 'assets/camp/camp_warm_campfire.png',
+    campCrate: 'assets/camp/camp_storybook_crate.png',
+    campMirror: 'assets/svg/camp_mirror_altar.svg',
+    campForge: 'assets/svg/camp_forge_anvil.svg',
+    campShelf: 'assets/svg/camp_storybook_shelf.svg',
+    campLamp: 'assets/svg/camp_star_lamp.svg',
+    campGarden: 'assets/svg/camp_flower_garden.svg',
+    campBench: 'assets/svg/camp_wooden_bench.svg',
+    campFlag: 'assets/svg/camp_trophy_flag.svg',
+    campFountain: 'assets/svg/camp_mini_fountain.svg',
+    boonPedestal: 'assets/svg/prop_boon_pedestal.svg',
+    hadesDoor: 'assets/svg/prop_hades_door.svg'
+  };
+
+  var RASTER_CHARS = { kini: true, gramong: true, lug: true, tor: true };
+
+  function getCharBaseName(charData) {
+    if (!charData || !charData.assetPath) return 'char_01_kini';
+    var m = charData.assetPath.match(/([^/]+)\.png$/);
+    return m ? m[1] : 'char_01_kini';
+  }
+
+  function getCharacterPortraitPath(charData) {
+    if (!charData) return 'assets/characters/char_01_kini.png';
+    var base = getCharBaseName(charData);
+    return RASTER_CHARS[charData.id]
+      ? 'assets/characters/' + base + '.png'
+      : 'assets/svg/' + base + '.svg';
+  }
+
+  function getCharacterSheetPath(charData) {
+    if (!charData) return 'assets/characters/char_01_kini_sheet.png';
+    var base = getCharBaseName(charData);
+    return RASTER_CHARS[charData.id]
+      ? 'assets/characters/' + base + '_sheet.png'
+      : 'assets/svg/' + base + '_sheet.svg';
+  }
+
+  function getMonsterPath(monsterData) {
+    if (!monsterData) return 'assets/svg/mon_forest_slime.svg';
+    return 'assets/svg/mon_' + monsterData.id + '.svg';
+  }
+
+  function getBossPath(bossData) {
+    if (!bossData) return 'assets/svg/boss_01_H.svg';
+    return 'assets/svg/' + bossData.id + '.svg';
+  }
+
+  function getScientistPortraitPath(sciId) {
+    var map = {
+      galileo: 'assets/svg/sci_01_galileo.svg',
+      newton: 'assets/svg/sci_02_newton.svg',
+      faraday: 'assets/svg/sci_03_faraday.svg',
+      joule: 'assets/svg/sci_04_joule.svg',
+      maxwell: 'assets/svg/sci_05_maxwell.svg',
+      einstein: 'assets/svg/sci_06_einstein.svg',
+      rutherford: 'assets/svg/sci_07_rutherford.svg'
+    };
+    return map[sciId] || map.galileo;
+  }
+
+  function getCampItemPath(itemId) {
+    var map = {
+      cozy_tent: WORLD_PATHS.campTent,
+      warm_campfire: WORLD_PATHS.campCampfire,
+      storybook_shelf: WORLD_PATHS.campShelf,
+      star_lamp: WORLD_PATHS.campLamp,
+      flower_garden: WORLD_PATHS.campGarden,
+      wooden_bench: WORLD_PATHS.campBench,
+      trophy_flag: WORLD_PATHS.campFlag,
+      mini_fountain: WORLD_PATHS.campFountain
+    };
+    return map[itemId] || WORLD_PATHS.campCrate;
+  }
+
+  function preloadAll() {
+    loadImage(BG_DAY_PATH);
+    loadImage(BG_NIGHT_PATH);
+    Object.keys(WORLD_PATHS).forEach(function (k) { loadImage(WORLD_PATHS[k]); });
+    (AjunGame.DATA.CHARACTERS || []).forEach(function (ch) {
+      loadImage(getCharacterPortraitPath(ch));
+      loadImage(getCharacterSheetPath(ch));
+    });
+    (AjunGame.DATA.MONSTERS || []).forEach(function (m) { loadImage(getMonsterPath(m)); });
+    (AjunGame.DATA.BOSSES || []).forEach(function (b) { loadImage(getBossPath(b)); });
+    (AjunGame.DATA.SCIENTISTS || []).forEach(function (s) { loadImage(getScientistPortraitPath(s.id)); });
+  }
+
+  function drawStar(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r * 0.34, y - r * 0.34);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x + r * 0.34, y + r * 0.34);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r * 0.34, y + r * 0.34);
+    ctx.lineTo(x - r, y);
+    ctx.lineTo(x - r * 0.34, y - r * 0.34);
+    ctx.closePath();
+  }
+
+  /**
+   * 4동작 캐릭터 스프라이트 렌더러 (0=Idle, 1=Run, 2=Jump, 3=Attack)
+   */
+  function drawCharacterSprite(ctx, charData, state) {
+    var x = state.x;
+    var y = state.y;
+    var w = state.w;
+    var h = state.h;
+    var facing = state.facing || 1;
+    var scaleX = state.scaleX || 1;
+    var scaleY = state.scaleY || 1;
+    var time = state.time || 0;
+    var animState = state.animState || 'idle';
+    var invuln = state.invuln;
+    var hurtBlink = state.hurtBlink;
+    var focusActive = state.focusActive;
+    var hasPrismShield = state.hasPrismShield;
+    var isAfterimage = Boolean(state.isAfterimage);
+
+    var primary = (charData && charData.primaryColor) || '#5ec8f8';
+    var accent = (charData && charData.accentColor) || '#e0f7ff';
+
+    var centerX = x + w / 2;
+    var bottomY = y + h;
+
+    ctx.save();
+    ctx.translate(centerX, bottomY);
+    ctx.scale(facing * scaleX, scaleY);
+
+    var moving = animState === 'run';
+    var walkBob = moving && !state.dashing ? Math.abs(Math.sin(time * 15)) * 5 : 0;
+    var idleBob = animState === 'idle' ? Math.sin(time * 3.8) * 2.2 : 0;
+    ctx.translate(0, -walkBob - idleBob);
+
+    if (state.dashing && !isAfterimage) ctx.rotate(0.18);
+    else if (moving && !isAfterimage) ctx.rotate(Math.sin(time * 15) * 0.04);
+
+    if (hurtBlink && !isAfterimage && Math.floor(time * 18) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    // 무적 회피 이중 보호막
+    if (invuln && !isAfterimage) {
+      ctx.save();
+      var pulse = Math.sin(time * 28) * 3;
+      var ag = ctx.createRadialGradient(0, -38, 12, 0, -38, 50 + pulse);
+      ag.addColorStop(0, 'rgba(255,255,255,0.28)');
+      ag.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, -38, 50 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = primary;
+      ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(0, -38, 43 + pulse * 0.6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([9, 7]);
+      ctx.lineDashOffset = -time * 120;
+      ctx.beginPath();
+      ctx.arc(0, -38, 48 + pulse * 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 맥스웰 프리즘 빛 보호막
+    if (hasPrismShield && !isAfterimage) {
+      ctx.save();
+      var sp = Math.sin(time * 5) * 2.5;
+      ctx.strokeStyle = 'rgba(116, 192, 252, 0.9)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, -38, 46 + sp, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(165, 216, 255, 0.16)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 할로우나이트풍 집중 회복 오라
+    if (focusActive && !isAfterimage) {
+      ctx.save();
+      for (var fi = 0; fi < 3; fi++) {
+        var ang = time * 8 + fi * (Math.PI * 2 / 3);
+        ctx.fillStyle = '#ffe066';
+        drawStar(ctx, Math.cos(ang) * 34, -36 + Math.sin(ang) * 26, 7);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#fff3bf';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -36, 36 + Math.sin(time * 18) * 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    var sheetPath = getCharacterSheetPath(charData);
+    var sheetImg = getLoadedImage(sheetPath);
+    var frameIdx = animState === 'attack' ? 3 : animState === 'jump' ? 2 : animState === 'run' ? 1 : 0;
+
+    if (sheetImg) {
+      var fw = (sheetImg.naturalWidth || 1024) / 4;
+      var fh = sheetImg.naturalHeight || 256;
+      var drawSize = 94;
+      var lungeX = (animState === 'attack' && !isAfterimage) ? 7 : 0;
+      ctx.drawImage(sheetImg, frameIdx * fw, 0, fw, fh, -drawSize / 2 + lungeX, -drawSize + 8, drawSize, drawSize);
+      ctx.restore();
+      return;
+    }
+
+    // 최소 폴백 (로딩 직후 0.1초)
+    ctx.fillStyle = primary;
+    ctx.beginPath();
+    ctx.arc(0, -32, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMonsterSprite(ctx, m, time) {
+    var img = getLoadedImage(getMonsterPath(m.data));
+    var cx = m.x + m.w / 2;
+    var by = m.y + m.h;
+    var face = m.facing || -1; // 원본 SVG는 왼쪽(-1) 바라봄
+
+    ctx.save();
+    ctx.translate(cx, by);
+    if (m.hitFlash > 0) {
+      ctx.scale(1.12, 0.9);
+    } else if (m.telegraphTimer > 0) {
+      ctx.scale(1.14, 0.86);
+    } else {
+      var wobble = Math.sin(time * 7 + m.animOffset) * 0.04;
+      ctx.scale(1 + wobble, 1 - wobble);
+    }
+    if (face > 0) ctx.scale(-1, 1);
+
+    if (img) {
+      var drawW = m.w * 1.32;
+      var drawH = m.h * 1.32;
+      ctx.drawImage(img, -drawW / 2, -drawH + 6, drawW, drawH);
+    } else {
+      ctx.fillStyle = m.data.primaryColor || '#40c057';
+      ctx.beginPath();
+      ctx.arc(0, -m.h / 2, m.w / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (m.slowTimer > 0) {
+      ctx.strokeStyle = 'rgba(177, 151, 252, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, -m.h / 2, m.w * 0.65, m.h * 0.58, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function drawBossSprite(ctx, boss, time) {
+    var img = getLoadedImage(getBossPath(boss.data));
+    var cx = boss.x + boss.w / 2;
+    var by = boss.y + boss.h;
+    var face = boss.facing || -1;
+
+    ctx.save();
+    ctx.translate(cx, by);
+    if (boss.phase === 2) {
+      var eg = ctx.createRadialGradient(0, -boss.h / 2, 18, 0, -boss.h / 2, boss.w * 0.95);
+      eg.addColorStop(0, 'rgba(255, 224, 102, 0.42)');
+      eg.addColorStop(0.55, 'rgba(240, 62, 62, 0.25)');
+      eg.addColorStop(1, 'rgba(240, 62, 62, 0)');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(0, -boss.h / 2, boss.w * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (boss.telegraphTimer > 0) {
+      ctx.scale(1.1, 0.88 + Math.sin(time * 36) * 0.04);
+    } else if (boss.hitFlash > 0) {
+      ctx.scale(1.08, 0.94);
+    } else {
+      var breathe = Math.sin(time * 3.8) * 0.03;
+      ctx.scale(1 + breathe, 1 - breathe);
+    }
+    if (face > 0) ctx.scale(-1, 1);
+
+    if (img) {
+      var dw = boss.w * 1.48;
+      var dh = boss.h * 1.48;
+      ctx.drawImage(img, -dw / 2, -dh + 14, dw, dh);
+    } else {
+      ctx.fillStyle = boss.data.primaryColor || '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(0, -boss.h / 2, boss.w / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function getIconHtml(data, fallbackText) {
+    var emoji = fallbackText || (data && data.fallbackEmoji) || '💨';
+    if (!data) return '<span>' + emoji + '</span>';
+    var src = resolveSrc(data.assetPath ? getCharacterPortraitPath(data) : '');
+    if (!src) return '<span>' + emoji + '</span>';
+    return '<img src="' + src + '" alt="' + (data.name || '') + '">';
+  }
+
+  function getScientistPortraitSrc(sciId) {
+    return resolveSrc(getScientistPortraitPath(sciId));
+  }
+
+  return {
+    BG_DAY_PATH: BG_DAY_PATH,
+    BG_NIGHT_PATH: BG_NIGHT_PATH,
+    WORLD_PATHS: WORLD_PATHS,
+    RASTER_CHARS: RASTER_CHARS,
+    resolveSrc: resolveSrc,
+    preloadAll: preloadAll,
+    preloadStage1: preloadAll,
+    loadImage: loadImage,
+    getLoadedImage: getLoadedImage,
+    getCharacterPortraitPath: getCharacterPortraitPath,
+    getCharacterSheetPath: getCharacterSheetPath,
+    getMonsterPath: getMonsterPath,
+    getBossPath: getBossPath,
+    getScientistPortraitPath: getScientistPortraitPath,
+    getScientistPortraitSrc: getScientistPortraitSrc,
+    getCampItemPath: getCampItemPath,
+    drawCharacterSprite: drawCharacterSprite,
+    drawMonsterSprite: drawMonsterSprite,
+    drawBossSprite: drawBossSprite,
+    getIconHtml: getIconHtml
+  };
+})();

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><defs>
+<linearGradient id="tm_cloak" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8b5a2b"/><stop offset="100%" stop-color="#4e2f16"/></linearGradient>
+<linearGradient id="tm_gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#d99116"/></linearGradient>
+<linearGradient id="tm_face" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffdf4"/><stop offset="100%" stop-color="#e9e2cc"/></linearGradient>
+</defs>
+    <g transform="translate(0,0) rotate(0,128,150)">
+      <!-- billowing brown cloak -->
+      <path d="M98 132 L50 202 L92 198 L108 214 L154 202 L148 132 Z" fill="url(#tm_cloak)" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round" transform="rotate(0.0,120,136)"/>
+      <!-- legs & boots -->
+      <rect x="104" y="196" width="16" height="28" rx="4" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/>
+      <rect x="134" y="196" width="16" height="28" rx="4" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/>
+      <path d="M98 222 L126 222 L130 236 L98 236 Z" fill="#1e1b22" stroke="#4a2d18" stroke-width="3"/>
+      <path d="M130 222 L160 222 L164 236 L130 236 Z" fill="#1e1b22" stroke="#4a2d18" stroke-width="3"/>
+      <path d="M104 228 L122 228 M136 228 L156 228" stroke="#ffd43b" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- dark vest coat -->
+      <path d="M98 132 L156 132 L162 200 L94 200 Z" fill="#3a281d" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M118 132 L138 132 L134 198 L122 198 Z" fill="url(#tm_gold)" stroke="#4a2d18" stroke-width="2.6"/>
+      <!-- scarf -->
+      <path d="M92 126 Q128 148 164 126 L160 144 Q128 162 96 144 Z" fill="#9c4221" stroke="#4a2d18" stroke-width="3.2"/>
+      <!-- golden pocket watch ring -->
+      <circle cx="128" cy="36" r="10" fill="none" stroke="url(#tm_gold)" stroke-width="5"/>
+      <!-- antique clock face head -->
+      <circle cx="128" cy="92" r="46" fill="url(#tm_gold)" stroke="#4a2d18" stroke-width="4.2"/>
+      <circle cx="128" cy="92" r="38" fill="url(#tm_face)" stroke="#4a2d18" stroke-width="2.8"/>
+      <!-- clock ticks -->
+      <path d="M128 58 V65 M128 119 V126 M94 92 H101 M155 92 H162" stroke="#4a2d18" stroke-width="3" stroke-linecap="round"/>
+      <!-- clock hands & wise mustache -->
+      <path d="M128 92 L114 78 M128 92 L150 86" stroke="#5c3c1e" stroke-width="3.6" stroke-linecap="round"/>
+      <ellipse cx="118" cy="92" rx="9" ry="10.5" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="120" cy="92.6" rx="5.2" ry="6.7" fill="#3b2b1d"/><circle cx="118.5" cy="88.6" r="2.2" fill="#ffffff"/>
+      <ellipse cx="141" cy="92" rx="9" ry="10.5" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="143" cy="92.6" rx="5.2" ry="6.7" fill="#3b2b1d"/><circle cx="141.5" cy="88.6" r="2.2" fill="#ffffff"/>
+      <path d="M118 106 Q128 100 138 106 Q148 102 154 110 Q140 116 128 110 Q116 116 106 110 Z" fill="#d9a05b" stroke="#4a2d18" stroke-width="2.4"/>
+      <!-- fedora hat -->
+      <ellipse cx="128" cy="54" rx="52" ry="12" fill="#8b3e2f" stroke="#4a2d18" stroke-width="3.8"/>
+      <path d="M92 52 C92 26, 164 26, 164 52 Z" fill="#a64b39" stroke="#4a2d18" stroke-width="3.8"/>
+      <rect x="93" y="44" width="70" height="8" rx="3" fill="#ffd43b" stroke="#4a2d18" stroke-width="2"/>
+      <!-- yellow gloved hand -->
+      <path d="M150 144 L182 146" stroke="#3a281d" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="186" cy="146" r="10" fill="#ffd43b" stroke="#4a2d18" stroke-width="3"/>
+      
+    </g></svg>

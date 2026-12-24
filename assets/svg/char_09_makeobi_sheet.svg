@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 256" width="1024" height="256"><defs>
+<linearGradient id="mk_pur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9775fa"/><stop offset="100%" stop-color="#5f3dc4"/></linearGradient>
+<linearGradient id="mk_dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7048e8"/><stop offset="100%" stop-color="#3b2680"/></linearGradient>
+</defs><g transform="translate(0,0)">
+    <g transform="translate(0,0) rotate(0,128,150)">
+      <!-- cute stubby feet -->
+      <ellipse cx="104" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <ellipse cx="152" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <!-- chubby purple toad body -->
+      <path d="M68 180 C62 122, 92 102, 128 102 C168 102, 194 126, 188 180 C186 218, 162 232, 128 232 C94 232, 70 216, 68 180 Z" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="4"/>
+      <!-- cream belly -->
+      <ellipse cx="132" cy="186" rx="40" ry="38" fill="#f3f0ff" stroke="#4a2d18" stroke-width="3"/>
+      <!-- iconic puffy cheeks -->
+      <circle cx="80" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <circle cx="178" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <ellipse cx="76" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <ellipse cx="174" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <!-- wide happy toad mouth -->
+      <path d="M100 132 Q129 156 158 132 Q146 118 129 124 Q112 118 100 132 Z" fill="#ff8787" stroke="#4a2d18" stroke-width="3"/>
+      <!-- huge white frog eyes on top -->
+      <ellipse cx="108" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="111.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="110.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <ellipse cx="148" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="151.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="150.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <!-- stubby arms -->
+      <ellipse cx="102" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      <ellipse cx="158" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      
+    </g></g><g transform="translate(256,0)">
+    <g transform="translate(0,-8) rotate(8,128,150)">
+      <!-- cute stubby feet -->
+      <ellipse cx="104" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <ellipse cx="152" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <!-- chubby purple toad body -->
+      <path d="M68 180 C62 122, 92 102, 128 102 C168 102, 194 126, 188 180 C186 218, 162 232, 128 232 C94 232, 70 216, 68 180 Z" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="4"/>
+      <!-- cream belly -->
+      <ellipse cx="132" cy="186" rx="40" ry="38" fill="#f3f0ff" stroke="#4a2d18" stroke-width="3"/>
+      <!-- iconic puffy cheeks -->
+      <circle cx="80" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <circle cx="178" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <ellipse cx="76" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <ellipse cx="174" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <!-- wide happy toad mouth -->
+      <path d="M100 132 Q129 156 158 132 Q146 118 129 124 Q112 118 100 132 Z" fill="#ff8787" stroke="#4a2d18" stroke-width="3"/>
+      <!-- huge white frog eyes on top -->
+      <ellipse cx="108" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="111.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="110.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <ellipse cx="148" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="151.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="150.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <!-- stubby arms -->
+      <ellipse cx="102" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      <ellipse cx="158" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      
+    </g></g><g transform="translate(512,0)">
+    <g transform="translate(0,-22) rotate(-4,128,150)">
+      <!-- cute stubby feet -->
+      <ellipse cx="104" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <ellipse cx="152" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <!-- chubby purple toad body -->
+      <path d="M68 180 C62 122, 92 102, 128 102 C168 102, 194 126, 188 180 C186 218, 162 232, 128 232 C94 232, 70 216, 68 180 Z" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="4"/>
+      <!-- cream belly -->
+      <ellipse cx="132" cy="186" rx="40" ry="38" fill="#f3f0ff" stroke="#4a2d18" stroke-width="3"/>
+      <!-- iconic puffy cheeks -->
+      <circle cx="80" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <circle cx="178" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <ellipse cx="76" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <ellipse cx="174" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <!-- wide happy toad mouth -->
+      <path d="M100 132 Q129 156 158 132 Q146 118 129 124 Q112 118 100 132 Z" fill="#ff8787" stroke="#4a2d18" stroke-width="3"/>
+      <!-- huge white frog eyes on top -->
+      <ellipse cx="108" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="111.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="110.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <ellipse cx="148" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="151.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="150.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <!-- stubby arms -->
+      <ellipse cx="102" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      <ellipse cx="158" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      
+    </g></g><g transform="translate(768,0)">
+    <g transform="translate(0,0) rotate(8,128,150)">
+      <!-- cute stubby feet -->
+      <ellipse cx="104" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <ellipse cx="152" cy="228" rx="22" ry="12" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.6"/>
+      <!-- chubby purple toad body -->
+      <path d="M68 180 C62 122, 92 102, 128 102 C168 102, 194 126, 188 180 C186 218, 162 232, 128 232 C94 232, 70 216, 68 180 Z" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="4"/>
+      <!-- cream belly -->
+      <ellipse cx="132" cy="186" rx="40" ry="38" fill="#f3f0ff" stroke="#4a2d18" stroke-width="3"/>
+      <!-- iconic puffy cheeks -->
+      <circle cx="80" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <circle cx="178" cy="138" r="27" fill="url(#mk_pur)" stroke="#4a2d18" stroke-width="3.8"/>
+      <ellipse cx="76" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <ellipse cx="174" cy="128" rx="10" ry="6" fill="#d0bfff" opacity="0.7"/>
+      <!-- wide happy toad mouth -->
+      <path d="M100 132 Q129 156 158 132 Q146 118 129 124 Q112 118 100 132 Z" fill="#ff8787" stroke="#4a2d18" stroke-width="3"/>
+      <!-- huge white frog eyes on top -->
+      <ellipse cx="108" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="111.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="110.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <ellipse cx="148" cy="86" rx="20" ry="23" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="151.5" cy="86.6" rx="11.6" ry="14.7" fill="#2b2244"/><circle cx="150.0" cy="78.6" r="4.8" fill="#ffffff"/>
+      <!-- stubby arms -->
+      <ellipse cx="102" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      <ellipse cx="158" cy="176" rx="14" ry="18" fill="url(#mk_dk)" stroke="#4a2d18" stroke-width="3.4"/>
+      <path d="M188 106 C214 106, 214 176, 188 176" fill="none" stroke="#b197fc" stroke-width="5.5" stroke-linecap="round"/><path d="M204 92 C236 92, 236 190, 204 190" fill="none" stroke="#74c0fc" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+    </g></g></svg>

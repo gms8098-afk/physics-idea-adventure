@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 256" width="1024" height="256"><defs>
+<linearGradient id="hn_hair" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stop-color="#53c2f5"/><stop offset="58%" stop-color="#2994df"/><stop offset="100%" stop-color="#1c68b2"/>
+</linearGradient>
+<linearGradient id="hn_pink" x1="0" y1="0" x2="1" y2="0.8">
+  <stop offset="0%" stop-color="#ff6b9d"/><stop offset="100%" stop-color="#c92a5b"/>
+</linearGradient>
+<linearGradient id="hn_skin" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#fff8f0"/><stop offset="100%" stop-color="#f2e1d4"/>
+</linearGradient>
+</defs><g transform="translate(0,0)">
+    <g transform="translate(0,0) rotate(0,128,150)">
+      <!-- treble clef tail -->
+      <path d="M104 172 C70 184, 56 222, 74 226 C88 229, 92 212, 78 206 C64 200, 62 218, 76 220" fill="none" stroke="#4a2d18" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- voluminous blue-pink flowing hair behind -->
+      <path d="M134 62 C78 58, 36 96, 40 144 C43 170, 64 184, 92 174 C104 170, 114 156, 126 142 Z" fill="url(#hn_pink)" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round" transform="rotate(0.0,126,108)"/>
+      <path d="M144 58 C92 48, 32 76, 28 128 C26 154, 48 166, 78 158 C96 152, 114 134, 130 124 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="4" stroke-linejoin="round" transform="rotate(0.0,128,100)"/>
+      <!-- hair accent pink waves -->
+      <path d="M52 108 C64 94, 86 96, 98 112" fill="none" stroke="#ff85b3" stroke-width="7" stroke-linecap="round" opacity="0.7" transform="rotate(0.0,128,100)"/>
+      <path d="M116 186 L108 232 L116 238 L124 190 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/><path d="M138 186 L146 232 L138 238 L130 190 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- striped top -->
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="#fff5f7" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M104 150 L154 150 M102 162 L156 162 M100 174 L158 174" stroke="#e64980" stroke-width="6.5"/>
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="none" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <!-- pointed ear -->
+      <path d="M112 96 L88 86 L98 116 Z" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- face -->
+      <ellipse cx="136" cy="104" rx="34" ry="31" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.8"/>
+      <!-- headband -->
+      <path d="M104 86 C122 66, 152 66, 168 88 C154 78, 124 78, 104 86 Z" fill="#ff5c8d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- hair bangs -->
+      <path d="M106 84 C118 68, 156 66, 168 92 C160 88, 152 80, 146 86 C138 78, 128 84, 122 92 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- expressive eyes -->
+      <ellipse cx="130" cy="104" rx="7.5" ry="9.5" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="131.8" cy="104.6" rx="4.3" ry="6.1" fill="#d6336c"/><circle cx="130.3" cy="101.0" r="1.8" fill="#ffffff"/>
+      <ellipse cx="153" cy="104" rx="6.8" ry="9" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="154.8" cy="104.6" rx="3.9" ry="5.8" fill="#d6336c"/><circle cx="153.3" cy="101.1" r="1.6" fill="#ffffff"/>
+      <ellipse cx="118" cy="116" rx="6.5" ry="3.5" fill="#ff85b3" opacity="0.72"/>
+      <ellipse cx="163" cy="116" rx="5.5" ry="3.2" fill="#ff85b3" opacity="0.72"/>
+      <path d="M138 119 Q145 126 152 118" fill="none" stroke="#4a2d18" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- headphone collar -->
+      <path d="M114 138 Q134 150 154 138" fill="none" stroke="#2c2a35" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- front arm -->
+      <g transform="rotate(0,144,148)">
+        <path d="M144 146 L176 156" stroke="#4a2d18" stroke-width="11" stroke-linecap="round"/>
+        <path d="M144 146 L176 156" stroke="#fff5f7" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="179" cy="157" r="6" fill="#2b262d" stroke="#4a2d18" stroke-width="2.4"/>
+      </g>
+      
+    </g></g><g transform="translate(256,0)">
+    <g transform="translate(0,-6) rotate(12,128,150)">
+      <!-- treble clef tail -->
+      <path d="M104 172 C70 184, 56 222, 74 226 C88 229, 92 212, 78 206 C64 200, 62 218, 76 220" fill="none" stroke="#4a2d18" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- voluminous blue-pink flowing hair behind -->
+      <path d="M134 62 C78 58, 36 96, 40 144 C43 170, 64 184, 92 174 C104 170, 114 156, 126 142 Z" fill="url(#hn_pink)" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round" transform="rotate(-7.0,126,108)"/>
+      <path d="M144 58 C92 48, 32 76, 28 128 C26 154, 48 166, 78 158 C96 152, 114 134, 130 124 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="4" stroke-linejoin="round" transform="rotate(-8.4,128,100)"/>
+      <!-- hair accent pink waves -->
+      <path d="M52 108 C64 94, 86 96, 98 112" fill="none" stroke="#ff85b3" stroke-width="7" stroke-linecap="round" opacity="0.7" transform="rotate(-8.4,128,100)"/>
+      <path d="M114 184 L82 222 L92 228 L122 192 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/><path d="M138 184 L168 214 L158 224 L132 192 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- striped top -->
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="#fff5f7" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M104 150 L154 150 M102 162 L156 162 M100 174 L158 174" stroke="#e64980" stroke-width="6.5"/>
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="none" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <!-- pointed ear -->
+      <path d="M112 96 L88 86 L98 116 Z" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- face -->
+      <ellipse cx="136" cy="104" rx="34" ry="31" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.8"/>
+      <!-- headband -->
+      <path d="M104 86 C122 66, 152 66, 168 88 C154 78, 124 78, 104 86 Z" fill="#ff5c8d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- hair bangs -->
+      <path d="M106 84 C118 68, 156 66, 168 92 C160 88, 152 80, 146 86 C138 78, 128 84, 122 92 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- expressive eyes -->
+      <ellipse cx="130" cy="104" rx="7.5" ry="9.5" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="131.8" cy="104.6" rx="4.3" ry="6.1" fill="#d6336c"/><circle cx="130.3" cy="101.0" r="1.8" fill="#ffffff"/>
+      <ellipse cx="153" cy="104" rx="6.8" ry="9" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="154.8" cy="104.6" rx="3.9" ry="5.8" fill="#d6336c"/><circle cx="153.3" cy="101.1" r="1.6" fill="#ffffff"/>
+      <ellipse cx="118" cy="116" rx="6.5" ry="3.5" fill="#ff85b3" opacity="0.72"/>
+      <ellipse cx="163" cy="116" rx="5.5" ry="3.2" fill="#ff85b3" opacity="0.72"/>
+      <path d="M138 119 Q145 126 152 118" fill="none" stroke="#4a2d18" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- headphone collar -->
+      <path d="M114 138 Q134 150 154 138" fill="none" stroke="#2c2a35" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- front arm -->
+      <g transform="rotate(-25,144,148)">
+        <path d="M144 146 L176 156" stroke="#4a2d18" stroke-width="11" stroke-linecap="round"/>
+        <path d="M144 146 L176 156" stroke="#fff5f7" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="179" cy="157" r="6" fill="#2b262d" stroke="#4a2d18" stroke-width="2.4"/>
+      </g>
+      
+    </g></g><g transform="translate(512,0)">
+    <g transform="translate(0,-18) rotate(-8,128,150)">
+      <!-- treble clef tail -->
+      <path d="M104 172 C70 184, 56 222, 74 226 C88 229, 92 212, 78 206 C64 200, 62 218, 76 220" fill="none" stroke="#4a2d18" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- voluminous blue-pink flowing hair behind -->
+      <path d="M134 62 C78 58, 36 96, 40 144 C43 170, 64 184, 92 174 C104 170, 114 156, 126 142 Z" fill="url(#hn_pink)" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round" transform="rotate(5.0,126,108)"/>
+      <path d="M144 58 C92 48, 32 76, 28 128 C26 154, 48 166, 78 158 C96 152, 114 134, 130 124 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="4" stroke-linejoin="round" transform="rotate(6.0,128,100)"/>
+      <!-- hair accent pink waves -->
+      <path d="M52 108 C64 94, 86 96, 98 112" fill="none" stroke="#ff85b3" stroke-width="7" stroke-linecap="round" opacity="0.7" transform="rotate(6.0,128,100)"/>
+      <path d="M114 178 L96 226 L106 232 L124 188 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/><path d="M138 176 L160 218 L150 226 L132 186 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- striped top -->
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="#fff5f7" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M104 150 L154 150 M102 162 L156 162 M100 174 L158 174" stroke="#e64980" stroke-width="6.5"/>
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="none" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <!-- pointed ear -->
+      <path d="M112 96 L88 86 L98 116 Z" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- face -->
+      <ellipse cx="136" cy="104" rx="34" ry="31" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.8"/>
+      <!-- headband -->
+      <path d="M104 86 C122 66, 152 66, 168 88 C154 78, 124 78, 104 86 Z" fill="#ff5c8d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- hair bangs -->
+      <path d="M106 84 C118 68, 156 66, 168 92 C160 88, 152 80, 146 86 C138 78, 128 84, 122 92 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- expressive eyes -->
+      <ellipse cx="130" cy="104" rx="7.5" ry="9.5" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="131.8" cy="104.6" rx="4.3" ry="6.1" fill="#d6336c"/><circle cx="130.3" cy="101.0" r="1.8" fill="#ffffff"/>
+      <ellipse cx="153" cy="104" rx="6.8" ry="9" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="154.8" cy="104.6" rx="3.9" ry="5.8" fill="#d6336c"/><circle cx="153.3" cy="101.1" r="1.6" fill="#ffffff"/>
+      <ellipse cx="118" cy="116" rx="6.5" ry="3.5" fill="#ff85b3" opacity="0.72"/>
+      <ellipse cx="163" cy="116" rx="5.5" ry="3.2" fill="#ff85b3" opacity="0.72"/>
+      <path d="M138 119 Q145 126 152 118" fill="none" stroke="#4a2d18" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- headphone collar -->
+      <path d="M114 138 Q134 150 154 138" fill="none" stroke="#2c2a35" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- front arm -->
+      <g transform="rotate(-45,144,148)">
+        <path d="M144 146 L176 156" stroke="#4a2d18" stroke-width="11" stroke-linecap="round"/>
+        <path d="M144 146 L176 156" stroke="#fff5f7" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="179" cy="157" r="6" fill="#2b262d" stroke="#4a2d18" stroke-width="2.4"/>
+      </g>
+      
+    </g></g><g transform="translate(768,0)">
+    <g transform="translate(0,-2) rotate(10,128,150)">
+      <!-- treble clef tail -->
+      <path d="M104 172 C70 184, 56 222, 74 226 C88 229, 92 212, 78 206 C64 200, 62 218, 76 220" fill="none" stroke="#4a2d18" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- voluminous blue-pink flowing hair behind -->
+      <path d="M134 62 C78 58, 36 96, 40 144 C43 170, 64 184, 92 174 C104 170, 114 156, 126 142 Z" fill="url(#hn_pink)" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round" transform="rotate(-8.0,126,108)"/>
+      <path d="M144 58 C92 48, 32 76, 28 128 C26 154, 48 166, 78 158 C96 152, 114 134, 130 124 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="4" stroke-linejoin="round" transform="rotate(-9.6,128,100)"/>
+      <!-- hair accent pink waves -->
+      <path d="M52 108 C64 94, 86 96, 98 112" fill="none" stroke="#ff85b3" stroke-width="7" stroke-linecap="round" opacity="0.7" transform="rotate(-9.6,128,100)"/>
+      <path d="M110 186 L92 232 L104 236 L122 190 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/><path d="M138 186 L158 226 L148 234 L130 190 Z" fill="#2b262d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- striped top -->
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="#fff5f7" stroke="#4a2d18" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M104 150 L154 150 M102 162 L156 162 M100 174 L158 174" stroke="#e64980" stroke-width="6.5"/>
+      <path d="M106 138 L152 138 L160 190 L98 190 Z" fill="none" stroke="#4a2d18" stroke-width="3.6" stroke-linejoin="round"/>
+      <!-- pointed ear -->
+      <path d="M112 96 L88 86 L98 116 Z" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.4" stroke-linejoin="round"/>
+      <!-- face -->
+      <ellipse cx="136" cy="104" rx="34" ry="31" fill="url(#hn_skin)" stroke="#4a2d18" stroke-width="3.8"/>
+      <!-- headband -->
+      <path d="M104 86 C122 66, 152 66, 168 88 C154 78, 124 78, 104 86 Z" fill="#ff5c8d" stroke="#4a2d18" stroke-width="3"/>
+      <!-- hair bangs -->
+      <path d="M106 84 C118 68, 156 66, 168 92 C160 88, 152 80, 146 86 C138 78, 128 84, 122 92 Z" fill="url(#hn_hair)" stroke="#4a2d18" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- expressive eyes -->
+      <ellipse cx="130" cy="104" rx="7.5" ry="9.5" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="131.8" cy="104.6" rx="4.3" ry="6.1" fill="#d6336c"/><circle cx="130.3" cy="101.0" r="1.8" fill="#ffffff"/>
+      <ellipse cx="153" cy="104" rx="6.8" ry="9" fill="#ffffff" stroke="#4a2d18" stroke-width="2.4"/><ellipse cx="154.8" cy="104.6" rx="3.9" ry="5.8" fill="#d6336c"/><circle cx="153.3" cy="101.1" r="1.6" fill="#ffffff"/>
+      <ellipse cx="118" cy="116" rx="6.5" ry="3.5" fill="#ff85b3" opacity="0.72"/>
+      <ellipse cx="163" cy="116" rx="5.5" ry="3.2" fill="#ff85b3" opacity="0.72"/>
+      <path d="M138 119 Q145 126 152 118" fill="none" stroke="#4a2d18" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- headphone collar -->
+      <path d="M114 138 Q134 150 154 138" fill="none" stroke="#2c2a35" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- front arm -->
+      <g transform="rotate(-18,144,148)">
+        <path d="M144 146 L176 156" stroke="#4a2d18" stroke-width="11" stroke-linecap="round"/>
+        <path d="M144 146 L176 156" stroke="#fff5f7" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="179" cy="157" r="6" fill="#2b262d" stroke="#4a2d18" stroke-width="2.4"/>
+      </g>
+      <path d="M188 106 Q216 130 188 158" fill="none" stroke="#ff6b9d" stroke-width="6" stroke-linecap="round" opacity="0.9"/><path d="M204 92 Q238 130 204 172" fill="none" stroke="#4dabf7" stroke-width="5" stroke-linecap="round" opacity="0.85"/><path d="M220 118 L228 110 M222 142 L232 146" stroke="#fff3bf" stroke-width="4" stroke-linecap="round"/>
+    </g></g></svg>
