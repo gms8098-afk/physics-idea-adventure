@@ -2,14 +2,15 @@
  * 에셋 매니저 — 4동작 애니메이션 스트립 + PNG/SVG 통합 로더 (콘솔 404 제로 설계)
  * - 물리 이데아 6종(키니·그라몽·루그·또르·하니·아토미): 책 화풍 2D 카툰 / 셀 셰이딩 4동작 원화
  * - 나머지 4종(히트랩터·티모스·마꺼비·에노스): 기존 수채화 4동작 원화 (이미지 한도 해제 후 순차 교체)
- * - 몬스터/보스/과학자/캠프 장식: assets/svg/*.svg (따뜻한 잉크 동화 SVG)
+ * - 필드 몬스터 10종: assets/svg/mon_*.svg (책 화풍 2D 카툰 / 셀 셰이딩 SVG 완료)
+ * - 보스/과학자/캠프 장식: assets/svg/*.svg (원소 보스 디자인은 추후 상의 후 반영)
  *   추후 같은 이름의 PNG 파일을 assets/ 폴더에 넣으면 코드 수정 없이 즉시 교체되도록 README에 안내됨.
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=cartoon1';
+  var ASSET_VER = 'v=cartoon2';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
