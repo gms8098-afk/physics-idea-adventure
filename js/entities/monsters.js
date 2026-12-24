@@ -1,10 +1,22 @@
 /**
- * 몬스터 스폰 · AI 행동(9종) · 피격/슬로우/사망/드랍 매니저
+ * 몬스터 스폰 · 10종 고유 AI 행동 패턴 · 적 투사체/충격파 · 피격/가드/기절/드랍 매니저
+ * 1) forest_slime  : 3연속 리듬 점프 (hop)
+ * 2) acorn_boar    : 모래 긁기 예고 -> 고속 멧돼지 돌진 -> 어지럼 기절 (charge)
+ * 3) bouncy_frog   : 근·중거리 혀 채찍 / 원거리 포물선 높이 도약 (leap)
+ * 4) leaf_fox      : 거리 유지 카이팅 + 후방 백스텝 + 회전 나뭇잎 2연발 (patrol)
+ * 5) thorn_hedgehog: 가시 방어(정면 피해 감소, 공중 포고로 격파+기절!) -> 가시 구르기 돌진 (guard)
+ * 6) moon_owl      : 상공 선회 -> 조준 락온 -> U자 급강하 비행 (swoop)
+ * 7) shadow_wolf   : 그림자 2연타 덮치기 (1차 돌진 -> 그림자 잔상 이동 -> 2차 돌진)
+ * 8) lantern_bat   : 8자 비행 -> 등불 불티 2~3개 느리게 낙하 (flutter)
+ * 9) crystal_bear  : 중장갑(넉백 저항) -> 점프 내려찍기 -> 좌우 수정 충격파 (stomp)
+ * 10) starlight_stag: (희귀) 3갈래 별빛 구체 발사 ↔ 오로라 질주 + 별빛 흔적 (boss_dash)
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Monsters = (function () {
   var list = [];
+  var projectiles = [];
+  var waves = [];
   var nextId = 1;
 
   function pickSpecies(stageIndex, isNight, isElite) {
@@ -19,12 +31,57 @@ AjunGame.Monsters = (function () {
       var nonRare = pool.filter(function (m) { return !m.isRare; });
       if (nonRare.length) pool = nonRare;
     }
-    // 후반 스테이지일수록 강한 개체 비중 증가
+    // 1~2스테이지 낮에도 4종(슬라임·멧돼지·개구리·여우) 패턴을 모두 경험하도록 개방!
     if (stageIndex <= 1 && !isNight) {
-      var early = pool.slice(0, 3);
+      var early = pool.slice(0, 4);
       return early[Math.floor(Math.random() * early.length)];
     }
     return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function createMonsterInstance(data, world, sx, sy, scale) {
+    var flying = data.behavior === 'swoop' || data.behavior === 'flutter';
+    return {
+      id: 'mon_' + (nextId++),
+      data: data,
+      x: sx,
+      y: sy,
+      w: data.width,
+      h: data.height,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      hp: Math.round(data.hp * scale),
+      maxHp: Math.round(data.hp * scale),
+      damage: Math.max(5, Math.round(data.damage * (0.78 + world.stageIndex * 0.08))),
+      flying: flying,
+      grounded: !flying,
+      state: 'idle',
+      aiTimer: 0.75 + Math.random() * 0.9,
+      telegraphTimer: 0,
+      telegraphMax: 0.56,
+      telegraphKind: data.behavior,
+      attackTimer: 0,
+      subStep: 0,
+      subTimer: 0,
+      stunTimer: 0,
+      guardTimer: 0,
+      rollAngle: 0,
+      tongueTimer: 0,
+      tongueMaxLen: 170,
+      tongueHitDone: false,
+      diveStartX: sx,
+      diveStartY: sy,
+      diveTargetX: sx - 200,
+      diveTargetY: world.groundY - 90,
+      diveProgress: 0,
+      shadowAlpha: 1,
+      patternToggle: 0,
+      hitFlash: 0,
+      slowTimer: 0,
+      animOffset: Math.random() * Math.PI * 2,
+      dead: false
+    };
   }
 
   function spawnWave(world, count, isNight, isElite) {
@@ -33,35 +90,112 @@ AjunGame.Monsters = (function () {
       var data = pickSpecies(world.stageIndex, isNight, isElite && i === 0);
       var flying = data.behavior === 'swoop' || data.behavior === 'flutter';
       var sx = 720 + Math.random() * Math.max(260, world.width - 1180);
-      var sy = flying ? (world.groundY - 190 - Math.random() * 90) : (world.groundY - data.height);
-      list.push({
-        id: 'mon_' + (nextId++),
-        data: data,
-        x: sx,
-        y: sy,
-        w: data.width,
-        h: data.height,
-        vx: 0,
-        vy: 0,
-        facing: -1,
-        hp: Math.round(data.hp * scale),
-        maxHp: Math.round(data.hp * scale),
-        damage: Math.max(5, Math.round(data.damage * (0.78 + world.stageIndex * 0.08))), // 아준이 친화적 난이도!
-        flying: flying,
-        grounded: !flying,
-        aiTimer: 0.9 + Math.random() * 1.1,
-        telegraphTimer: 0,
-        attackTimer: 0,
-        hitFlash: 0,
-        slowTimer: 0,
-        animOffset: Math.random() * Math.PI * 2,
-        dead: false
-      });
+      var sy = flying ? (world.groundY - 210 - Math.random() * 70) : (world.groundY - data.height);
+      list.push(createMonsterInstance(data, world, sx, sy, scale));
     }
+  }
+
+  // QA 검증용: 특정 몬스터 ID 목록을 간격을 띄워 소환
+  function spawnSpecificList(world, ids, xStart, spacing) {
+    var all = AjunGame.DATA.MONSTERS || [];
+    var scale = 1 + world.stageIndex * 0.1;
+    ids.forEach(function (id, idx) {
+      var data = all.find(function (m) { return m.id === id; });
+      if (!data) return;
+      var flying = data.behavior === 'swoop' || data.behavior === 'flutter';
+      var sx = (xStart || 520) + idx * (spacing || 210);
+      var sy = flying ? (world.groundY - 220) : (world.groundY - data.height);
+      var m = createMonsterInstance(data, world, sx, sy, scale);
+      m.aiTimer = 0.22 + idx * 0.12;
+      list.push(m);
+    });
+  }
+
+  function spawnEnemyProjectile(opts) {
+    projectiles.push({
+      kind: opts.kind || 'leaf_blade',
+      x: opts.x,
+      y: opts.y,
+      vx: opts.vx || 0,
+      vy: opts.vy || 0,
+      gravity: opts.gravity || 0,
+      radius: opts.radius || 12,
+      damage: opts.damage || 8,
+      color: opts.color || '#51cf66',
+      life: opts.life || 2.4,
+      maxLife: opts.life || 2.4,
+      spin: 0
+    });
+  }
+
+  function spawnCrystalWave(x, y, dir, damage) {
+    waves.push({
+      kind: 'crystal_wave',
+      x: x,
+      y: y,
+      vx: dir * 270,
+      w: 36,
+      h: 34,
+      damage: damage || 14,
+      life: 1.25,
+      maxLife: 1.25,
+      hitPlayer: false
+    });
+  }
+
+  function beginTelegraph(m, dur, kind) {
+    m.state = 'telegraph';
+    m.telegraphTimer = dur;
+    m.telegraphMax = dur;
+    m.telegraphKind = kind || m.data.behavior;
+  }
+
+  function updateProjectilesAndWaves(dt, world, player, camera) {
+    projectiles = projectiles.filter(function (pr) {
+      pr.life -= dt;
+      if (pr.life <= 0) return false;
+      pr.vy += pr.gravity * dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.spin += dt * 11;
+
+      if (pr.x < -60 || pr.x > world.width + 60 || pr.y > world.groundY + 20) return false;
+
+      var pcx = player.x + player.w / 2;
+      var pcy = player.y + player.h / 2;
+      if (Math.hypot(pcx - pr.x, pcy - pr.y) < pr.radius + 18) {
+        player.takeDamage(pr.damage, pr.x, camera);
+        return false;
+      }
+      return true;
+    });
+
+    waves = waves.filter(function (wv) {
+      wv.life -= dt;
+      if (wv.life <= 0) return false;
+      wv.x += wv.vx * dt;
+      if (wv.x < -40 || wv.x > world.width + 40) return false;
+
+      if (!wv.hitPlayer) {
+        var wx = wv.x - wv.w / 2;
+        var wy = wv.y - wv.h;
+        if (
+          player.x + 8 < wx + wv.w &&
+          player.x + player.w - 8 > wx &&
+          player.y + 10 < wv.y &&
+          player.y + player.h - 4 > wy
+        ) {
+          wv.hitPlayer = true;
+          player.takeDamage(wv.damage, wv.x, camera);
+        }
+      }
+      return true;
+    });
   }
 
   function update(dt, world, player, camera, onMonsterDeath) {
     var grav = ((window.GAME_CONFIG.PHYSICS && window.GAME_CONFIG.PHYSICS.gravity) || 2050) * ((world.theme && world.theme.gravityMultiplier) || 1);
+    var nowSec = performance.now() * 0.001;
 
     list = list.filter(function (m) {
       if (m.dead) return false;
@@ -70,61 +204,341 @@ AjunGame.Monsters = (function () {
       if (m.slowTimer > 0) m.slowTimer = Math.max(0, m.slowTimer - dt);
       var speedMult = m.slowTimer > 0 ? 0.5 : 1.0;
 
-      var dx = (player.x + player.w / 2) - (m.x + m.w / 2);
-      var dy = (player.y + player.h / 2) - (m.y + m.h / 2);
+      var mcx = m.x + m.w / 2;
+      var mcy = m.y + m.h / 2;
+      var pcx = player.x + player.w / 2;
+      var pcy = player.y + player.h / 2;
+      var dx = pcx - mcx;
+      var dy = pcy - mcy;
       var dist = Math.abs(dx);
-      if (m.attackTimer <= 0 && m.telegraphTimer <= 0) {
-        m.facing = dx >= 0 ? 1 : -1;
-      }
+      var id = m.data.id;
+      var beh = m.data.behavior;
 
-      if (m.telegraphTimer > 0) {
-        m.telegraphTimer -= dt;
-        m.vx *= 0.85;
-        if (m.telegraphTimer <= 0) {
-          m.attackTimer = 0.48;
-          if (m.data.behavior === 'charge' || m.data.behavior === 'boss_dash') {
-            m.vx = m.facing * m.data.speed * 2.15 * speedMult;
-          } else if (m.data.behavior === 'leap' || m.data.behavior === 'hop') {
-            m.vx = m.facing * m.data.speed * 1.5 * speedMult;
-            m.vy = -520;
-          } else if (m.data.behavior === 'stomp') {
-            m.vx = m.facing * m.data.speed * 1.1 * speedMult;
-            m.vy = -580;
-          } else if (m.flying) {
-            m.vx = (dx >= 0 ? 1 : -1) * m.data.speed * 1.65 * speedMult;
-            m.vy = Math.max(-240, Math.min(260, dy * 2.1));
+      if (m.tongueTimer > 0) {
+        m.tongueTimer = Math.max(0, m.tongueTimer - dt);
+        if (m.tongueTimer > 0.08 && !m.tongueHitDone) {
+          var reach = m.tongueMaxLen;
+          var tx0 = m.facing > 0 ? mcx : mcx - reach;
+          var tx1 = m.facing > 0 ? mcx + reach : mcx;
+          var ty0 = mcy - 18;
+          var ty1 = mcy + 18;
+          if (player.x + player.w - 6 > tx0 && player.x + 6 < tx1 && player.y + player.h - 4 > ty0 && player.y + 4 < ty1) {
+            m.tongueHitDone = true;
+            player.takeDamage(Math.max(5, Math.round(m.damage * 0.9)), mcx, camera);
           }
         }
-      } else if (m.attackTimer > 0) {
-        m.attackTimer -= dt;
-        if (m.attackTimer <= 0) {
-          m.aiTimer = 1.15 + Math.random() * 0.7;
+      }
+
+      // 1) 기절 상태 (멧돼지 돌진 후 / 고슴도치 포고 가시 격파 후)
+      if (m.stunTimer > 0) {
+        m.stunTimer = Math.max(0, m.stunTimer - dt);
+        m.vx *= 0.84;
+        m.shadowAlpha = 1;
+        m.rollAngle = 0;
+        if (m.stunTimer === 0) {
+          m.state = 'idle';
+          m.aiTimer = 0.75 + Math.random() * 0.5;
         }
-      } else {
-        m.aiTimer -= dt;
-        if (m.flying) {
-          var targetY = world.groundY - 190 + Math.sin(m.animOffset + performance.now() * 0.003) * 42;
-          m.vy += (targetY - m.y) * 4.5 * dt;
-          m.vy *= 0.92;
-          m.vx += ((dx >= 0 ? 1 : -1) * m.data.speed * 0.75 * speedMult - m.vx) * 2.5 * dt;
-        } else {
-          var wantSpd = dist > 160 ? m.data.speed * 0.85 * speedMult : 0;
-          m.vx += ((dx >= 0 ? 1 : -1) * wantSpd - m.vx) * 3.8 * dt;
+      }
+      // 2) 고슴도치 가시 방어 상태
+      else if (m.guardTimer > 0) {
+        m.guardTimer = Math.max(0, m.guardTimer - dt);
+        m.state = 'guard';
+        m.vx *= 0.82;
+        if (m.guardTimer === 0) {
+          m.facing = dx >= 0 ? 1 : -1;
+          beginTelegraph(m, 0.45, 'roll');
+        }
+      }
+      // 3) 예고(텔레그래프) 상태
+      else if (m.telegraphTimer > 0) {
+        m.telegraphTimer -= dt;
+        m.vx *= 0.84;
+        if (m.telegraphTimer <= 0) {
+          m.state = 'attack';
+          m.subStep = 0;
+          m.subTimer = 0;
+
+          if (id === 'forest_slime' || beh === 'hop') {
+            m.subStep = 1;
+            m.attackTimer = 1.6;
+            m.vx = m.facing * m.data.speed * 1.45 * speedMult;
+            m.vy = -360;
+            m.grounded = false;
+          } else if (id === 'acorn_boar') {
+            m.attackTimer = 0.62;
+            m.vx = m.facing * m.data.speed * 2.45 * speedMult;
+          } else if (id === 'bouncy_frog' || beh === 'leap') {
+            if (m.telegraphKind === 'tongue') {
+              m.attackTimer = 0.42;
+              m.tongueTimer = 0.30;
+              m.tongueHitDone = false;
+              m.vx = 0;
+            } else {
+              m.attackTimer = 0.82;
+              m.vx = m.facing * m.data.speed * 1.75 * speedMult;
+              m.vy = -660;
+              m.grounded = false;
+            }
+          } else if (id === 'leaf_fox' || beh === 'patrol') {
+            m.attackTimer = 0.56;
+            m.subStep = 1;
+            m.subTimer = 0.2;
+            spawnEnemyProjectile({
+              kind: 'leaf_blade',
+              x: mcx + m.facing * 24,
+              y: mcy - 4,
+              vx: m.facing * 315 * speedMult,
+              radius: 12,
+              damage: Math.max(5, Math.round(m.damage * 0.85)),
+              color: '#40c057',
+              life: 2.1
+            });
+            m.vx = -m.facing * 120;
+          } else if (id === 'thorn_hedgehog' || beh === 'guard') {
+            m.attackTimer = 0.58;
+            m.vx = m.facing * m.data.speed * 2.35 * speedMult;
+            m.rollAngle = 0;
+          } else if (id === 'moon_owl' || beh === 'swoop') {
+            m.attackTimer = 0.72;
+            m.diveStartX = mcx;
+            m.diveStartY = mcy;
+            m.diveTargetX = pcx + (dx >= 0 ? 110 : -110);
+            m.diveTargetY = Math.min(world.groundY - 56, pcy + 8);
+            m.diveProgress = 0;
+          } else if (id === 'shadow_wolf') {
+            m.attackTimer = 0.85;
+            m.subStep = 1;
+            m.subTimer = 0.26;
+            m.vx = m.facing * m.data.speed * 2.25 * speedMult;
+            m.shadowAlpha = 1;
+          } else if (id === 'lantern_bat' || beh === 'flutter') {
+            m.attackTimer = 0.55;
+            var dropCount = 2 + (Math.random() < 0.5 ? 1 : 0);
+            for (var bi = 0; bi < dropCount; bi++) {
+              spawnEnemyProjectile({
+                kind: 'lantern_ember',
+                x: mcx + (bi - (dropCount - 1) / 2) * 38,
+                y: mcy + 14,
+                vx: (bi - (dropCount - 1) / 2) * 65 + (Math.random() - 0.5) * 30,
+                vy: -40,
+                gravity: 240,
+                radius: 11,
+                damage: Math.max(5, Math.round(m.damage * 0.8)),
+                color: '#ffb703',
+                life: 3.0
+              });
+            }
+          } else if (id === 'crystal_bear' || beh === 'stomp') {
+            m.attackTimer = 0.95;
+            m.subStep = 1; // jumping
+            m.vx = m.facing * m.data.speed * 1.1 * speedMult;
+            m.vy = -600;
+            m.grounded = false;
+          } else if (id === 'starlight_stag' || beh === 'boss_dash') {
+            if (m.telegraphKind === 'star_fan') {
+              m.attackTimer = 0.55;
+              var angles = [-0.28, 0, 0.28];
+              var baseAng = m.facing > 0 ? 0 : Math.PI;
+              angles.forEach(function (offset) {
+                var a = baseAng + offset;
+                spawnEnemyProjectile({
+                  kind: 'star_orb',
+                  x: mcx + m.facing * 30,
+                  y: mcy - 18,
+                  vx: Math.cos(a) * 290 * speedMult,
+                  vy: Math.sin(a) * 290 * speedMult,
+                  radius: 13,
+                  damage: Math.max(6, Math.round(m.damage * 0.85)),
+                  color: '#38bdf8',
+                  life: 2.8
+                });
+              });
+            } else {
+              m.attackTimer = 0.64;
+              m.subTimer = 0.14;
+              m.vx = m.facing * m.data.speed * 2.5 * speedMult;
+            }
+            m.patternToggle = 1 - m.patternToggle;
+          }
+        }
+      }
+      // 4) 공격 실행 상태
+      else if (m.attackTimer > 0) {
+        m.attackTimer -= dt;
+
+        if (id === 'forest_slime' || beh === 'hop') {
+          if (m.grounded && m.vy === 0) {
+            if (m.subStep === 1) {
+              m.subStep = 2;
+              m.vx = m.facing * m.data.speed * 1.55 * speedMult;
+              m.vy = -440;
+              m.grounded = false;
+            } else if (m.subStep === 2) {
+              m.subStep = 3;
+              m.vx = m.facing * m.data.speed * 1.35 * speedMult;
+              m.vy = -340;
+              m.grounded = false;
+            } else {
+              m.attackTimer = 0;
+              m.vx *= 0.4;
+              m.aiTimer = 1.15;
+            }
+          }
+        } else if (id === 'acorn_boar') {
+          if (m.attackTimer <= 0) {
+            m.stunTimer = 0.65; // 돌진 후 미끄러지며 어지럼!
+            m.vx *= 0.35;
+          }
+        } else if (id === 'leaf_fox' || beh === 'patrol') {
+          m.subTimer -= dt;
+          if (m.subStep === 1 && m.subTimer <= 0) {
+            m.subStep = 2;
+            spawnEnemyProjectile({
+              kind: 'leaf_blade',
+              x: mcx + m.facing * 24,
+              y: mcy + 6,
+              vx: m.facing * 335 * speedMult,
+              radius: 12,
+              damage: Math.max(5, Math.round(m.damage * 0.85)),
+              color: '#51cf66',
+              life: 2.1
+            });
+          }
+        } else if (id === 'thorn_hedgehog' || beh === 'guard') {
+          m.rollAngle += m.facing * dt * 15;
+          if (m.attackTimer <= 0) {
+            m.rollAngle = 0;
+            m.vx *= 0.3;
+          }
+        } else if (id === 'moon_owl' || beh === 'swoop') {
+          m.diveProgress = Math.min(1, m.diveProgress + dt / 0.72);
+          var t = m.diveProgress;
+          var midX = (m.diveStartX + m.diveTargetX) / 2;
+          var targetEndX = m.diveStartX + (m.diveTargetX - m.diveStartX) * 1.65;
+          targetEndX = Math.max(world.basecampEndX + 80, Math.min(world.width - 80, targetEndX));
+          // U자 곡선 급강하 후 상승 복귀
+          var nx = m.diveStartX + (targetEndX - m.diveStartX) * t;
+          var dip = Math.sin(t * Math.PI);
+          var ny = m.diveStartY + (m.diveTargetY - m.diveStartY) * dip;
+          m.vx = (nx - mcx) / Math.max(0.016, dt);
+          m.vy = (ny - mcy) / Math.max(0.016, dt);
+          void midX;
+        } else if (id === 'shadow_wolf') {
+          m.subTimer -= dt;
+          if (m.subStep === 1 && m.subTimer <= 0) {
+            m.subStep = 2; // 짧은 그림자 점멸
+            m.subTimer = 0.24;
+            m.shadowAlpha = 0.32;
+            m.facing = dx >= 0 ? 1 : -1;
+            m.vx = m.facing * 260 * speedMult;
+          } else if (m.subStep === 2 && m.subTimer <= 0) {
+            m.subStep = 3; // 2차 덮치기!
+            m.subTimer = 0.28;
+            m.shadowAlpha = 1;
+            m.facing = dx >= 0 ? 1 : -1;
+            m.vx = m.facing * m.data.speed * 2.35 * speedMult;
+          } else if (m.subStep === 3 && m.subTimer <= 0) {
+            m.shadowAlpha = 1;
+            m.attackTimer = 0;
+          }
+        } else if (id === 'crystal_bear' || beh === 'stomp') {
+          if (m.subStep === 1 && m.grounded && m.vy === 0) {
+            m.subStep = 2;
+            m.attackTimer = 0.15;
+            if (camera) camera.addShake(6, 0.16);
+            spawnCrystalWave(mcx - 16, world.groundY, -1, Math.max(6, Math.round(m.damage * 0.85)));
+            spawnCrystalWave(mcx + 16, world.groundY, 1, Math.max(6, Math.round(m.damage * 0.85)));
+          }
+        } else if (id === 'starlight_stag' && m.telegraphKind === 'aurora_dash') {
+          m.subTimer -= dt;
+          if (m.subTimer <= 0) {
+            m.subTimer = 0.18;
+            spawnEnemyProjectile({
+              kind: 'star_orb',
+              x: mcx - m.facing * 18,
+              y: mcy - 10,
+              vx: -m.facing * 35,
+              vy: -60,
+              gravity: 190,
+              radius: 10,
+              damage: Math.max(5, Math.round(m.damage * 0.72)),
+              color: '#ffe066',
+              life: 2.0
+            });
+          }
         }
 
-        if (m.aiTimer <= 0 && dist < 440) {
-          m.telegraphTimer = 0.56; // 친절한 예고 동작!
+        if (m.attackTimer <= 0 && m.stunTimer <= 0) {
+          m.state = 'idle';
+          m.shadowAlpha = 1;
+          m.rollAngle = 0;
+          m.aiTimer = 1.05 + Math.random() * 0.65;
+        }
+      }
+      // 5) 기본 이동 · 간격 조절
+      else {
+        m.state = 'idle';
+        m.shadowAlpha = 1;
+        m.facing = dx >= 0 ? 1 : -1;
+        m.aiTimer -= dt;
+
+        if (m.flying) {
+          var targetY = id === 'lantern_bat'
+            ? (world.groundY - 215 + Math.sin(nowSec * 3.0 + m.animOffset) * 32)
+            : (world.groundY - 235 + Math.sin(nowSec * 2.2 + m.animOffset) * 36);
+          var hoverOffsetX = id === 'lantern_bat'
+            ? Math.sin(nowSec * 1.9 + m.animOffset) * 90
+            : Math.cos(nowSec * 1.3 + m.animOffset) * 140;
+          var desiredX = pcx + hoverOffsetX;
+          m.vx += (Math.max(-1, Math.min(1, (desiredX - mcx) / 80)) * m.data.speed * 0.85 * speedMult - m.vx) * 2.6 * dt;
+          m.vy += (targetY - m.y) * 4.2 * dt;
+          m.vy *= 0.92;
+        } else if (id === 'leaf_fox') {
+          // 190~330px 거리 유지, 너무 가까우면 백스텝!
+          if (dist < 155 && m.grounded) {
+            m.vx = -m.facing * 260 * speedMult;
+            m.vy = -290;
+            m.grounded = false;
+          } else if (dist > 340) {
+            m.vx += (m.facing * m.data.speed * 0.9 * speedMult - m.vx) * 4.2 * dt;
+          } else {
+            m.vx *= 0.86;
+          }
+        } else if (id === 'thorn_hedgehog') {
+          var slowSpd = dist > 140 ? m.data.speed * 0.65 * speedMult : 0;
+          m.vx += (m.facing * slowSpd - m.vx) * 3.5 * dt;
+        } else {
+          var wantSpd = dist > 165 ? m.data.speed * 0.82 * speedMult : 0;
+          m.vx += (m.facing * wantSpd - m.vx) * 3.8 * dt;
+        }
+
+        if (m.aiTimer <= 0 && dist < 520) {
+          if (id === 'forest_slime') beginTelegraph(m, 0.50, 'hop');
+          else if (id === 'acorn_boar' && dist < 440) beginTelegraph(m, 0.65, 'charge');
+          else if (id === 'bouncy_frog') {
+            beginTelegraph(m, dist < 235 ? 0.54 : 0.58, dist < 235 ? 'tongue' : 'leap');
+          } else if (id === 'leaf_fox') beginTelegraph(m, 0.54, 'leaf_shot');
+          else if (id === 'thorn_hedgehog') {
+            m.guardTimer = 1.65;
+            m.state = 'guard';
+          } else if (id === 'moon_owl') beginTelegraph(m, 0.60, 'swoop');
+          else if (id === 'shadow_wolf' && dist < 460) beginTelegraph(m, 0.58, 'shadow_pounce');
+          else if (id === 'lantern_bat') beginTelegraph(m, 0.55, 'bat_drop');
+          else if (id === 'crystal_bear' && dist < 440) beginTelegraph(m, 0.65, 'stomp');
+          else if (id === 'starlight_stag') {
+            beginTelegraph(m, 0.62, m.patternToggle === 0 ? 'star_fan' : 'aurora_dash');
+          }
         }
       }
 
-      if (!m.flying) {
+      if (!m.flying && beh !== 'swoop') {
         m.vy = Math.min(920, m.vy + grav * dt);
       }
 
       m.x += m.vx * dt;
       m.y += m.vy * dt;
 
-      // 경계 제한 (베이스캠프/벽 침범 불가)
       var minX = Math.max(40, world.basecampEndX + 20);
       var maxX = world.width - m.w - 40;
       if (m.x < minX) { m.x = minX; m.vx = Math.abs(m.vx) * 0.4; }
@@ -137,38 +551,63 @@ AjunGame.Monsters = (function () {
           m.grounded = true;
         }
       } else {
-        m.y = Math.max(120, Math.min(world.groundY - m.h - 32, m.y));
+        m.y = Math.max(96, Math.min(world.groundY - m.h - 24, m.y));
       }
 
-      // 플레이어 접촉 피해
-      if (
-        player.x + 8 < m.x + m.w - 6 &&
-        player.x + player.w - 8 > m.x + 6 &&
-        player.y + 8 < m.y + m.h - 6 &&
-        player.y + player.h - 6 > m.y + 6
-      ) {
-        player.takeDamage(m.damage, m.x + m.w / 2, camera);
+      // 플레이어 접촉 피해 (기절 중에는 약간의 관용: 정지 시에도 닿으면 피해, 그림자 점멸 중엔 무피해)
+      if (m.shadowAlpha > 0.5 && m.stunTimer <= 0) {
+        if (
+          player.x + 8 < m.x + m.w - 6 &&
+          player.x + player.w - 8 > m.x + 6 &&
+          player.y + 8 < m.y + m.h - 6 &&
+          player.y + player.h - 6 > m.y + 6
+        ) {
+          player.takeDamage(m.damage, m.x + m.w / 2, camera);
+        }
       }
 
       return true;
     });
 
-    // 사망 처리 확인 (damage() 직후 callback 보장용)
+    updateProjectilesAndWaves(dt, world, player, camera);
     void onMonsterDeath;
   }
 
-  function damage(m, amount, knockDir, player, isCrit, label, onDeath) {
+  function damage(m, amount, knockDir, player, isCrit, label, onDeath, attackDir) {
     if (!m || m.dead) return;
-    m.hp -= amount;
+    var finalDmg = amount;
+    var popupLabel = label;
+    var popupColor = isCrit ? '#ffe066' : '#fffdf4';
+
+    // 가시 고슴도치 가시 방어: 정면 공격 40% 피해 / 공중 포고(down)는 방어 격파 + 기절 + 1.5배!
+    if (m.data.id === 'thorn_hedgehog' && m.guardTimer > 0) {
+      if (attackDir === 'down') {
+        m.guardTimer = 0;
+        m.stunTimer = 1.25;
+        m.state = 'stun';
+        finalDmg = Math.round(amount * 1.5);
+        popupLabel = '가시 격파! ' + finalDmg;
+        popupColor = '#63e6be';
+        if (AjunGame.Sound) AjunGame.Sound.crit();
+      } else {
+        finalDmg = Math.max(1, Math.round(amount * 0.4));
+        popupLabel = '가시 반사 ' + finalDmg;
+        popupColor = '#ced4da';
+      }
+    }
+
+    var kbScale = m.data.id === 'crystal_bear' ? 0.35 : (m.guardTimer > 0 ? 0.3 : 1.0);
+    m.hp -= finalDmg;
     m.hitFlash = 0.14;
-    m.vx = (knockDir || 1) * 190;
-    if (!m.flying && m.grounded) m.vy = -120;
+    m.vx = (knockDir || 1) * 190 * kbScale;
+    if (!m.flying && m.grounded && kbScale > 0.5) m.vy = -120;
+
     player.spawnPopup(
       m.x + m.w / 2,
       m.y - 10,
-      label || (amount + (isCrit ? ' 치명!' : '!')),
-      isCrit ? '#ffe066' : '#fffdf4',
-      isCrit ? 1.24 : 1.0
+      popupLabel || (finalDmg + (isCrit ? ' 치명!' : '!')),
+      popupColor,
+      isCrit || attackDir === 'down' ? 1.22 : 1.0
     );
     if (m.hp <= 0) {
       m.dead = true;
@@ -178,11 +617,18 @@ AjunGame.Monsters = (function () {
     }
   }
 
-  function clear() { list = []; }
+  function clear() {
+    list = [];
+    projectiles = [];
+    waves = [];
+  }
 
   return {
     getAll: function () { return list; },
+    getProjectiles: function () { return projectiles; },
+    getWaves: function () { return waves; },
     spawnWave: spawnWave,
+    spawnSpecificList: spawnSpecificList,
     update: update,
     damage: damage,
     clear: clear

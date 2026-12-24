@@ -1,13 +1,15 @@
 /**
- * 입력 매니저 — 아이패드 멀티터치 + 매직키보드 완벽 호환
+ * 입력 매니저 — PC 표준 조작 프리셋 + 커스텀 키 리바인딩 + 아이패드 멀티터치/매직키보드 완벽 호환
+ * - 프리셋 1(기본): 방향키 + Z/X/C (할로우 나이트 · 컵헤드 표준)
+ * - 프리셋 2: WASD + J/K/L (양손 액션 표준)
+ * - ↑/W 점프 겸용 토글(기본 OFF): 끄면 위쪽 베기 & 거점/문 열기가 깔끔하게 분리됩니다.
  * - e.code → e.key(영문·한글 두벌식 자모·iOS UIKeyInput*Arrow) → e.keyCode 3중 판별
- * - window/document 캡처 단계 동시 등록(중복 방지)으로 Safari/iframe 키 누락 해결
- * - 4방향 공격(좌/우/위/공중 아래 포고), 회피, 이데아 필살기(U/C), 집중 회복(Q/H) 지원
- * - 모달이 열려 있을 때 이동/공격은 잠그고 ESC · 1/2/3 단축키만 동작합니다.
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Input = (function () {
+  var STORAGE_KEY = 'ajun_keybinds_v2';
+
   var ACTIONS = [
     'left', 'right', 'up', 'down',
     'jump', 'attack', 'dash', 'spell', 'focus',
@@ -15,129 +17,291 @@ AjunGame.Input = (function () {
     'choice1', 'choice2', 'choice3'
   ];
 
+  var REBINDABLE_ACTIONS = [
+    'left', 'right', 'up', 'down',
+    'jump', 'attack', 'dash', 'focus',
+    'spell', 'potion', 'interact', 'inventory'
+  ];
+
   var MODAL_ALLOWED = { cancel: true, choice1: true, choice2: true, choice3: true, inventory: true };
 
-  var CODE_MAP = {
-    ArrowLeft: 'left',
-    KeyA: 'left',
-    ArrowRight: 'right',
-    KeyD: 'right',
-    ArrowUp: 'up',
-    KeyW: 'up',
-    ArrowDown: 'down',
-    KeyS: 'down',
-    Space: 'jump',
-    KeyJ: 'attack',
-    KeyZ: 'attack',
-    Enter: 'attack',
-    NumpadEnter: 'attack',
-    ShiftLeft: 'dash',
-    ShiftRight: 'dash',
-    KeyK: 'dash',
-    KeyX: 'dash',
-    KeyU: 'spell',
-    KeyC: 'spell',
-    KeyQ: 'focus',
-    KeyH: 'focus',
-    KeyE: 'interact',
-    KeyF: 'interact',
-    KeyI: 'inventory',
-    Tab: 'inventory',
-    KeyP: 'potion',
+  // 표준 키 코드 메타데이터 (라벨 · 한글 두벌식 자모 · iOS UIKeyInput · keyCode)
+  var CODE_INFO = {
+    ArrowLeft:  { label: '←',     keys: ['arrowleft', 'uikeyinputleftarrow'],   kc: 37 },
+    ArrowRight: { label: '→',     keys: ['arrowright', 'uikeyinputrightarrow'], kc: 39 },
+    ArrowUp:    { label: '↑',     keys: ['arrowup', 'uikeyinputuparrow'],       kc: 38 },
+    ArrowDown:  { label: '↓',     keys: ['arrowdown', 'uikeyinputdownarrow'],   kc: 40 },
+    Space:      { label: 'Space', keys: [' ', 'spacebar', 'space'],             kc: 32 },
+    ShiftLeft:  { label: 'Shift', keys: ['shift'],                              kc: 16 },
+    ShiftRight: { label: 'RShift',keys: ['shift'],                              kc: 16 },
+    Tab:        { label: 'Tab',   keys: ['tab'],                                kc: 9 },
+    Enter:      { label: 'Enter', keys: ['enter'],                              kc: 13 },
+    NumpadEnter:{ label: 'Enter', keys: ['enter'],                              kc: 13 },
+    ControlLeft:{ label: 'Ctrl',  keys: ['control'],                            kc: 17 },
+    ControlRight:{label: 'RCtrl', keys: ['control'],                            kc: 17 },
+    AltLeft:    { label: 'Alt',   keys: ['alt'],                                kc: 18 },
+    AltRight:   { label: 'RAlt',  keys: ['alt'],                                kc: 18 },
+    KeyA: { label: 'A', keys: ['a', 'ㅁ'],        kc: 65 },
+    KeyB: { label: 'B', keys: ['b', 'ㅠ'],        kc: 66 },
+    KeyC: { label: 'C', keys: ['c', 'ㅊ'],        kc: 67 },
+    KeyD: { label: 'D', keys: ['d', 'ㅇ'],        kc: 68 },
+    KeyE: { label: 'E', keys: ['e', 'ㄷ', 'ㄸ'],  kc: 69 },
+    KeyF: { label: 'F', keys: ['f', 'ㄹ'],        kc: 70 },
+    KeyG: { label: 'G', keys: ['g', 'ㅎ'],        kc: 71 },
+    KeyH: { label: 'H', keys: ['h', 'ㅗ'],        kc: 72 },
+    KeyI: { label: 'I', keys: ['i', 'ㅑ'],        kc: 73 },
+    KeyJ: { label: 'J', keys: ['j', 'ㅓ'],        kc: 74 },
+    KeyK: { label: 'K', keys: ['k', 'ㅏ'],        kc: 75 },
+    KeyL: { label: 'L', keys: ['l', 'ㅣ'],        kc: 76 },
+    KeyM: { label: 'M', keys: ['m', 'ㅡ'],        kc: 77 },
+    KeyN: { label: 'N', keys: ['n', 'ㅜ'],        kc: 78 },
+    KeyO: { label: 'O', keys: ['o', 'ㅐ', 'ㅒ'],  kc: 79 },
+    KeyP: { label: 'P', keys: ['p', 'ㅔ', 'ㅖ'],  kc: 80 },
+    KeyQ: { label: 'Q', keys: ['q', 'ㅂ', 'ㅃ'],  kc: 81 },
+    KeyR: { label: 'R', keys: ['r', 'ㄱ', 'ㄲ'],  kc: 82 },
+    KeyS: { label: 'S', keys: ['s', 'ㄴ'],        kc: 83 },
+    KeyT: { label: 'T', keys: ['t', 'ㅅ', 'ㅆ'],  kc: 84 },
+    KeyU: { label: 'U', keys: ['u', 'ㅕ'],        kc: 85 },
+    KeyV: { label: 'V', keys: ['v', 'ㅍ'],        kc: 86 },
+    KeyW: { label: 'W', keys: ['w', 'ㅈ', 'ㅉ'],  kc: 87 },
+    KeyX: { label: 'X', keys: ['x', 'ㅌ'],        kc: 88 },
+    KeyY: { label: 'Y', keys: ['y', 'ㅛ'],        kc: 89 },
+    KeyZ: { label: 'Z', keys: ['z', 'ㅋ'],        kc: 90 },
+    Digit0: { label: '0', keys: ['0'], kc: 48 },
+    Digit4: { label: '4', keys: ['4'], kc: 52 },
+    Digit5: { label: '5', keys: ['5'], kc: 53 },
+    Digit6: { label: '6', keys: ['6'], kc: 54 },
+    Digit7: { label: '7', keys: ['7'], kc: 55 },
+    Digit8: { label: '8', keys: ['8'], kc: 56 },
+    Digit9: { label: '9', keys: ['9'], kc: 57 },
+    Comma:        { label: ',', keys: [','], kc: 188 },
+    Period:       { label: '.', keys: ['.'], kc: 190 },
+    Slash:        { label: '/', keys: ['/'], kc: 191 },
+    Semicolon:    { label: ';', keys: [';'], kc: 186 },
+    Quote:        { label: "'", keys: ["'"], kc: 222 },
+    BracketLeft:  { label: '[', keys: ['['], kc: 219 },
+    BracketRight: { label: ']', keys: [']'], kc: 221 }
+  };
+
+  var FIXED_CODE_MAP = {
     Escape: 'cancel',
     Digit1: 'choice1',
     Digit2: 'choice2',
     Digit3: 'choice3'
   };
-
-  var KEY_MAP = {
-    arrowleft: 'left',
-    uikeyinputleftarrow: 'left',
-    a: 'left',
-    'ㅁ': 'left',
-    arrowright: 'right',
-    uikeyinputrightarrow: 'right',
-    d: 'right',
-    'ㅇ': 'right',
-    arrowup: 'up',
-    uikeyinputuparrow: 'up',
-    w: 'up',
-    'ㅈ': 'up',
-    'ㅉ': 'up',
-    arrowdown: 'down',
-    uikeyinputdownarrow: 'down',
-    s: 'down',
-    'ㄴ': 'down',
-    ' ': 'jump',
-    spacebar: 'jump',
-    space: 'jump',
-    j: 'attack',
-    'ㅓ': 'attack',
-    z: 'attack',
-    'ㅋ': 'attack',
-    enter: 'attack',
-    shift: 'dash',
-    k: 'dash',
-    'ㅏ': 'dash',
-    x: 'dash',
-    'ㅌ': 'dash',
-    u: 'spell',
-    'ㅕ': 'spell',
-    c: 'spell',
-    'ㅊ': 'spell',
-    q: 'focus',
-    'ㅂ': 'focus',
-    'ㅃ': 'focus',
-    h: 'focus',
-    'ㅗ': 'focus',
-    e: 'interact',
-    'ㄷ': 'interact',
-    'ㄸ': 'interact',
-    f: 'interact',
-    'ㄹ': 'interact',
-    i: 'inventory',
-    'ㅑ': 'inventory',
-    tab: 'inventory',
-    p: 'potion',
-    'ㅔ': 'potion',
-    'ㅖ': 'potion',
+  var FIXED_KEY_MAP = {
     escape: 'cancel',
     esc: 'cancel',
     '1': 'choice1',
     '2': 'choice2',
     '3': 'choice3'
   };
-
-  var KEYCODE_MAP = {
-    37: 'left',
-    65: 'left',
-    39: 'right',
-    68: 'right',
-    38: 'up',
-    87: 'up',
-    40: 'down',
-    83: 'down',
-    32: 'jump',
-    74: 'attack',
-    90: 'attack',
-    13: 'attack',
-    16: 'dash',
-    75: 'dash',
-    88: 'dash',
-    85: 'spell',
-    67: 'spell',
-    81: 'focus',
-    72: 'focus',
-    69: 'interact',
-    70: 'interact',
-    73: 'inventory',
-    9: 'inventory',
-    80: 'potion',
+  var FIXED_KEYCODE_MAP = {
     27: 'cancel',
     49: 'choice1',
     50: 'choice2',
     51: 'choice3'
   };
+
+  var PRESETS = {
+    hk_arrows: {
+      id: 'hk_arrows',
+      name: '방향키 + Z / X / C',
+      desc: '할로우 나이트 · 컵헤드 표준 (추천)',
+      summary: '←→ 이동 · ↑ 위/문 · ↓ 포고 · Z/Space 점프 · X 공격 · C/Shift 회피 · A 회복 · S 필살기',
+      bindings: {
+        left: ['ArrowLeft'],
+        right: ['ArrowRight'],
+        up: ['ArrowUp'],
+        down: ['ArrowDown'],
+        jump: ['KeyZ', 'Space'],
+        attack: ['KeyX'],
+        dash: ['KeyC', 'ShiftLeft', 'ShiftRight'],
+        focus: ['KeyA'],
+        spell: ['KeyS'],
+        potion: ['KeyQ'],
+        interact: ['KeyF', 'KeyE'],
+        inventory: ['Tab', 'KeyI']
+      }
+    },
+    wasd_jkl: {
+      id: 'wasd_jkl',
+      name: 'WASD + J / K / L',
+      desc: '양손 액션 · PC 플랫포머 표준',
+      summary: 'A/D 이동 · W 위/문 · S 포고 · Space 점프 · J 공격 · K/Shift 회피 · L 필살기 · U 회복',
+      bindings: {
+        left: ['KeyA', 'ArrowLeft'],
+        right: ['KeyD', 'ArrowRight'],
+        up: ['KeyW', 'ArrowUp'],
+        down: ['KeyS', 'ArrowDown'],
+        jump: ['Space'],
+        attack: ['KeyJ'],
+        dash: ['KeyK', 'ShiftLeft', 'ShiftRight'],
+        focus: ['KeyU'],
+        spell: ['KeyL'],
+        potion: ['KeyQ'],
+        interact: ['KeyE', 'KeyF'],
+        inventory: ['Tab', 'KeyI']
+      }
+    }
+  };
+
+  function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  var config = {
+    preset: 'hk_arrows',
+    upAsJump: false,
+    bindings: clone(PRESETS.hk_arrows.bindings)
+  };
+
+  var CODE_MAP = {};
+  var KEY_MAP = {};
+  var KEYCODE_MAP = {};
+
+  function rebuildMaps() {
+    CODE_MAP = Object.assign({}, FIXED_CODE_MAP);
+    KEY_MAP = Object.assign({}, FIXED_KEY_MAP);
+    KEYCODE_MAP = Object.assign({}, FIXED_KEYCODE_MAP);
+
+    REBINDABLE_ACTIONS.forEach(function (action) {
+      var list = (config.bindings && config.bindings[action]) || [];
+      list.forEach(function (code) {
+        if (!CODE_MAP[code]) CODE_MAP[code] = action;
+        var info = CODE_INFO[code];
+        if (info) {
+          (info.keys || []).forEach(function (k) {
+            if (!KEY_MAP[k]) KEY_MAP[k] = action;
+          });
+          if (info.kc && !KEYCODE_MAP[info.kc]) KEYCODE_MAP[info.kc] = action;
+        }
+      });
+    });
+  }
+
+  function loadConfig() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          var presetId = (parsed.preset === 'wasd_jkl' || parsed.preset === 'custom') ? parsed.preset : 'hk_arrows';
+          var base = presetId === 'wasd_jkl' ? clone(PRESETS.wasd_jkl.bindings) : clone(PRESETS.hk_arrows.bindings);
+          if (parsed.bindings && typeof parsed.bindings === 'object') {
+            REBINDABLE_ACTIONS.forEach(function (a) {
+              if (Array.isArray(parsed.bindings[a]) && parsed.bindings[a].length) {
+                base[a] = parsed.bindings[a].filter(function (c) { return typeof c === 'string' && !FIXED_CODE_MAP[c]; });
+              }
+            });
+          }
+          config = {
+            preset: presetId,
+            upAsJump: Boolean(parsed.upAsJump),
+            bindings: base
+          };
+        }
+      }
+    } catch (e) {}
+    rebuildMaps();
+  }
+
+  var configChangeCallbacks = [];
+  function notifyConfigChange() {
+    configChangeCallbacks.forEach(function (cb) {
+      try { cb(getConfig()); } catch (e) {}
+    });
+  }
+
+  function saveConfig() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (e) {}
+    rebuildMaps();
+    notifyConfigChange();
+  }
+
+  function getConfig() {
+    return clone(config);
+  }
+
+  function getCodeLabel(code) {
+    if (CODE_INFO[code]) return CODE_INFO[code].label;
+    if (typeof code === 'string') {
+      return code.replace(/^Key/, '').replace(/^Digit/, '');
+    }
+    return '?';
+  }
+
+  function getBindingLabel(action, maxKeys) {
+    var list = (config.bindings && config.bindings[action]) || [];
+    var seen = {};
+    var labels = [];
+    for (var i = 0; i < list.length; i++) {
+      var lbl = getCodeLabel(list[i]);
+      if (lbl === 'RShift') lbl = 'Shift';
+      if (lbl === 'RCtrl') lbl = 'Ctrl';
+      if (lbl === 'RAlt') lbl = 'Alt';
+      if (!seen[lbl]) {
+        seen[lbl] = true;
+        labels.push(lbl);
+      }
+      if (maxKeys && labels.length >= maxKeys) break;
+    }
+    if (action === 'interact' && !config.upAsJump) {
+      var upLbl = getBindingLabel('up', 1);
+      if (upLbl && !seen[upLbl]) labels.unshift(upLbl);
+    }
+    return labels.slice(0, maxKeys || 2).join(' · ');
+  }
+
+  function applyPreset(presetId) {
+    var p = PRESETS[presetId];
+    if (!p) return false;
+    config.preset = p.id;
+    config.bindings = clone(p.bindings);
+    keySources = {};
+    saveConfig();
+    return true;
+  }
+
+  function setUpAsJump(flag) {
+    config.upAsJump = Boolean(flag);
+    saveConfig();
+  }
+
+  var rebindState = null; // { action, onFinish }
+
+  function startRebind(action, onFinish) {
+    if (REBINDABLE_ACTIONS.indexOf(action) === -1) return false;
+    rebindState = { action: action, onFinish: onFinish };
+    return true;
+  }
+
+  function cancelRebind() {
+    var prev = rebindState;
+    rebindState = null;
+    if (prev && typeof prev.onFinish === 'function') prev.onFinish(null, true);
+  }
+
+  function isRebinding() {
+    return rebindState !== null;
+  }
+
+  function bindKeyToAction(action, code) {
+    if (!code || FIXED_CODE_MAP[code] || code === 'Unidentified') return false;
+    // 다른 조작 키와 충돌 시 기존 액션에서 제거
+    REBINDABLE_ACTIONS.forEach(function (a) {
+      if (a === action) return;
+      var arr = config.bindings[a] || [];
+      var idx = arr.indexOf(code);
+      if (idx >= 0) {
+        arr.splice(idx, 1);
+        config.bindings[a] = arr;
+      }
+    });
+    config.bindings[action] = [code];
+    config.preset = 'custom';
+    keySources = {};
+    saveConfig();
+    return true;
+  }
 
   var PREVENT_ACTIONS = {
     left: true, right: true, up: true, down: true,
@@ -205,9 +369,8 @@ AjunGame.Input = (function () {
 
   function isActionDown(action) {
     if (modalLocked && !MODAL_ALLOWED[action]) return false;
-    // W / 위쪽 화살표는 점프와 위 방향 판정을 모두 겸함!
     if (action === 'jump') {
-      return isActionDownRaw('jump') || isActionDownRaw('up');
+      return isActionDownRaw('jump') || (config.upAsJump && isActionDownRaw('up'));
     }
     return isActionDownRaw(action);
   }
@@ -227,6 +390,23 @@ AjunGame.Input = (function () {
 
   function handleKeyDown(e) {
     if (e.__ajunHandled) return;
+
+    // 클릭-투-리바인드 대기 모드
+    if (rebindState) {
+      e.__ajunHandled = true;
+      if (e.cancelable) e.preventDefault();
+      if (e.code === 'Escape' || (e.key && String(e.key).toLowerCase() === 'escape')) {
+        cancelRebind();
+        return;
+      }
+      var rb = rebindState;
+      if (bindKeyToAction(rb.action, e.code)) {
+        rebindState = null;
+        if (typeof rb.onFinish === 'function') rb.onFinish(e.code, false);
+      }
+      return;
+    }
+
     if (isTypingTarget(e.target)) return;
     var action = resolveAction(e);
     if (!action) return;
@@ -293,12 +473,12 @@ AjunGame.Input = (function () {
   function setModalLocked(locked) {
     modalLocked = Boolean(locked);
     if (modalLocked) {
-      // 모달 오픈 시 이동 키 잔존 제거
       keySources = {};
       touchSources = {};
       padPointerIds = {};
       syncButtonVisuals();
     } else {
+      cancelRebind();
       focusGame();
     }
   }
@@ -383,7 +563,6 @@ AjunGame.Input = (function () {
 
     if (canvasEl) {
       canvasEl.setAttribute('tabindex', '0');
-      // preventDefault() 호출하지 않음 -> iPadOS iframe/Safari 키보드 포커스 정상 획득!
       canvasEl.addEventListener('pointerdown', function () {
         if (!modalLocked) focusGame();
       });
@@ -392,7 +571,6 @@ AjunGame.Input = (function () {
       });
     }
 
-    // window + document 양쪽 capture 리스너 등록으로 키 이벤트 누락 방지
     window.addEventListener('keydown', handleKeyDown, { capture: true, passive: false });
     window.addEventListener('keyup', handleKeyUp, { capture: true });
     document.addEventListener('keydown', handleKeyDown, { capture: true, passive: false });
@@ -434,7 +612,11 @@ AjunGame.Input = (function () {
     return state;
   }
 
+  loadConfig();
+
   return {
+    PRESETS: PRESETS,
+    REBINDABLE_ACTIONS: REBINDABLE_ACTIONS,
     init: init,
     update: update,
     focusGame: focusGame,
@@ -444,6 +626,16 @@ AjunGame.Input = (function () {
     handleKeyUp: handleKeyUp,
     getState: function () { return state; },
     clear: clearAllInputs,
-    hasHardwareKey: function () { return hasHardwareKey; }
+    hasHardwareKey: function () { return hasHardwareKey; },
+    getConfig: getConfig,
+    getCodeLabel: getCodeLabel,
+    getBindingLabel: getBindingLabel,
+    applyPreset: applyPreset,
+    setUpAsJump: setUpAsJump,
+    startRebind: startRebind,
+    cancelRebind: cancelRebind,
+    isRebinding: isRebinding,
+    bindKeyToAction: bindKeyToAction,
+    onConfigChange: function (cb) { if (typeof cb === 'function') configChangeCallbacks.push(cb); }
   };
 })();

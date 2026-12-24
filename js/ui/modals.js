@@ -8,6 +8,9 @@ window.AjunGame = window.AjunGame || {};
 AjunGame.Modals = (function () {
   var activeModalId = null;
   var currentCampTab = 'forge';
+  var currentSettingsTab = 'saves';
+  var pendingResetSlotId = null;
+  var listeningAction = null;
   var currentBoonChoices = [];
   var callbacks = {};
 
@@ -49,11 +52,14 @@ AjunGame.Modals = (function () {
   };
 
   function closeAll() {
-    ['modal-inventory', 'modal-camp', 'modal-boon', 'modal-report', 'modal-stage-clear'].forEach(function (id) {
+    ['modal-inventory', 'modal-camp', 'modal-boon', 'modal-report', 'modal-stage-clear', 'modal-settings'].forEach(function (id) {
       var m = el(id);
       if (m) m.classList.remove('is-open');
     });
     activeModalId = null;
+    pendingResetSlotId = null;
+    listeningAction = null;
+    if (AjunGame.Input && AjunGame.Input.cancelRebind) AjunGame.Input.cancelRebind();
     AjunGame.Input.setModalLocked(false);
   }
 
@@ -467,6 +473,258 @@ AjunGame.Modals = (function () {
     openModal('modal-stage-clear');
   }
 
+  // ==================== 6. 설정: 3슬롯 세이브 & 키 배치 ====================
+  var ACTION_LABELS = {
+    left: '왼쪽 이동',
+    right: '오른쪽 이동',
+    up: '위 조준 · 문',
+    down: '아래 · 포고',
+    jump: '점프',
+    attack: '공격',
+    dash: '회피 (대시)',
+    focus: '집중 회복',
+    spell: '이데아 필살기',
+    potion: '열매 물약',
+    interact: '거점 · 문 열기',
+    inventory: '모험 가방'
+  };
+
+  function formatSavedTime(ts) {
+    if (!ts) return '비어 있음';
+    var d = new Date(ts);
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mi = String(d.getMinutes()).padStart(2, '0');
+    return mm + '/' + dd + ' ' + hh + ':' + mi;
+  }
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderSettingsTab() {
+    var content = el('settings-tab-body');
+    if (!content) return;
+
+    document.querySelectorAll('#modal-settings [data-settings-tab]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-settings-tab') === currentSettingsTab);
+    });
+
+    if (currentSettingsTab === 'saves') {
+      var slots = AjunGame.Save.getSlots();
+      var chars = AjunGame.DATA.CHARACTERS || [];
+      var cardsHtml = slots.map(function (s) {
+        var ch = chars.find(function (c) { return c.id === s.charId; }) || chars[0];
+        var portraitHtml = (!s.empty && ch)
+          ? '<img src="' + AjunGame.Assets.resolveSrc(AjunGame.Assets.getCharacterPortraitPath(ch)) + '" alt="' + escapeAttr(ch.name) + '">'
+          : '<span>빈 칸</span>';
+        var badges = '';
+        if (s.isActive) badges += '<span class="seal-tag seal-perm">사용 중</span>';
+        if (s.isTestSlot) badges += '<span class="seal-tag seal-run">테스트 슬롯</span>';
+        var statsLine = s.empty
+          ? '새 모험을 시작하거나, 테스트 프리셋을 열어 자유롭게 실험해 보세요.'
+          : ('이데아 ' + s.unlockedCount + '/10 · 원소 ' + s.clearedCount + '/10 · 별조각 ' + s.starShards + ' · 영구 머니 ' + s.permGold + ' · 탐험 ' + s.totalRuns + '회 (' + formatSavedTime(s.updatedAt) + ')');
+        var resetLabel = pendingResetSlotId === s.id ? '정말 초기화? (다시 클릭)' : '초기화';
+        return '<div class="slot-card ' + (s.isActive ? 'is-active-slot' : '') + '">' +
+          '<div class="slot-main">' +
+            '<div class="mini-portrait">' + portraitHtml + '</div>' +
+            '<div>' +
+              '<div class="slot-title-row">' +
+                '<input class="slot-name-input" type="text" maxlength="14" value="' + escapeAttr(s.name) + '" data-slot-name-input="' + s.id + '" aria-label="슬롯 ' + s.id + ' 이름">' +
+                '<button class="ledger-btn btn-stone" type="button" data-rename-slot="' + s.id + '">' + ico('edit', 'ico-xs') + ' 저장</button>' +
+                badges +
+              '</div>' +
+              '<div class="slot-stats-line">' + statsLine + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="slot-actions">' +
+            (s.isActive
+              ? '<button class="ledger-btn btn-moss" type="button" disabled>현재 선택됨</button>'
+              : '<button class="ledger-btn btn-brass" type="button" data-select-slot="' + s.id + '">' + (s.empty ? '새로 시작' : '전환하기') + '</button>') +
+            '<button class="ledger-btn btn-slate" type="button" data-test-slot="' + s.id + '">테스트용 전체 해금</button>' +
+            '<button class="ledger-btn ' + (pendingResetSlotId === s.id ? 'btn-wax' : 'btn-stone') + '" type="button" data-reset-slot="' + s.id + '">' + ico('trash', 'ico-xs') + ' ' + resetLabel + '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      var backupCode = AjunGame.Save.exportSlotCode(AjunGame.Save.getActiveSlotId());
+      content.innerHTML =
+        '<div class="ledger-bar"><span>' + ico('save', 'ico-sm') + ' 세이브는 현재 기기 브라우저에 자동 저장되며, 아이·테스트용 <b>3개 슬롯</b>을 따로 관리할 수 있어요.</span></div>' +
+        '<div class="slot-list">' + cardsHtml + '</div>' +
+        '<div class="engraved-rule"></div>' +
+        '<div class="backup-bar">' +
+          '<strong>' + ico('copy', 'ico-xs') + ' 백업 코드 내보내기 / 불러오기 (현재 슬롯 ' + AjunGame.Save.getActiveSlotId() + '번)</strong>' +
+          '<div class="backup-row">' +
+            '<input id="backup-code-input" class="backup-input" type="text" placeholder="복사한 백업 코드(AJUN3:...)를 붙여 넣어 불러오세요" value="' + escapeAttr(backupCode) + '">' +
+            '<button id="btn-export-copy" class="ledger-btn btn-brass" type="button">' + ico('copy', 'ico-xs') + ' 현재 코드 복사</button>' +
+            '<button id="btn-import-code" class="ledger-btn btn-slate" type="button">현재 슬롯에 불러오기</button>' +
+          '</div>' +
+          '<p class="backup-note">다른 브라우저나 iPad로 옮길 때 코드를 복사해 메모장에 보관하면 진행 상황을 그대로 복원할 수 있습니다.</p>' +
+        '</div>';
+
+      content.querySelectorAll('[data-rename-slot]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var sid = parseInt(btn.getAttribute('data-rename-slot'), 10);
+          var inp = content.querySelector('[data-slot-name-input="' + sid + '"]');
+          var res = AjunGame.Save.renameSlot(sid, inp ? inp.value : '');
+          if (res.ok) {
+            if (AjunGame.Sound) AjunGame.Sound.ui();
+            if (callbacks.onSlotChanged) callbacks.onSlotChanged(res.slot);
+            if (callbacks.onToast) callbacks.onToast('슬롯 이름을 "' + res.slot.name + '"(으)로 바꿨어요.');
+            renderSettingsTab();
+          } else if (callbacks.onToast) callbacks.onToast(res.msg);
+        });
+      });
+      content.querySelectorAll('[data-select-slot]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var sid = parseInt(btn.getAttribute('data-select-slot'), 10);
+          pendingResetSlotId = null;
+          var res = AjunGame.Save.selectSlot(sid, true);
+          if (AjunGame.Sound) AjunGame.Sound.ui();
+          if (callbacks.onSlotChanged) callbacks.onSlotChanged(res.slot);
+          if (callbacks.onToast) callbacks.onToast(res.slot.name + ' 슬롯으로 전환했어요!');
+          renderSettingsTab();
+        });
+      });
+      content.querySelectorAll('[data-test-slot]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var sid = parseInt(btn.getAttribute('data-test-slot'), 10);
+          pendingResetSlotId = null;
+          var res = AjunGame.Save.initTestSlot(sid);
+          if (AjunGame.Sound) AjunGame.Sound.upgrade();
+          if (callbacks.onSlotChanged) callbacks.onSlotChanged(res.slot);
+          if (callbacks.onToast) callbacks.onToast(res.slot.name + '에 10종 캐릭터 · 10원소 테스트 환경을 열었어요!');
+          renderSettingsTab();
+        });
+      });
+      content.querySelectorAll('[data-reset-slot]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var sid = parseInt(btn.getAttribute('data-reset-slot'), 10);
+          if (pendingResetSlotId !== sid) {
+            pendingResetSlotId = sid;
+            renderSettingsTab();
+            return;
+          }
+          pendingResetSlotId = null;
+          var res = AjunGame.Save.resetSlot(sid);
+          if (AjunGame.Sound) AjunGame.Sound.ui();
+          if (callbacks.onSlotChanged) callbacks.onSlotChanged(res.slot);
+          if (callbacks.onToast) callbacks.onToast('슬롯 ' + sid + '번을 깨끗하게 초기화했어요.');
+          renderSettingsTab();
+        });
+      });
+      var copyBtn = el('btn-export-copy');
+      if (copyBtn) copyBtn.addEventListener('click', function () {
+        var inp = el('backup-code-input');
+        var code = AjunGame.Save.exportSlotCode(AjunGame.Save.getActiveSlotId());
+        if (inp) { inp.value = code; inp.select(); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function () {
+            if (callbacks.onToast) callbacks.onToast('백업 코드를 클립보드에 복사했어요!');
+          }).catch(function () {
+            if (callbacks.onToast) callbacks.onToast('입력 칸의 코드를 선택해 복사해 주세요.');
+          });
+        } else if (callbacks.onToast) callbacks.onToast('입력 칸의 코드를 선택해 복사해 주세요.');
+      });
+      var impBtn = el('btn-import-code');
+      if (impBtn) impBtn.addEventListener('click', function () {
+        var inp = el('backup-code-input');
+        var res = AjunGame.Save.importSlotCode(AjunGame.Save.getActiveSlotId(), inp ? inp.value : '');
+        if (res.ok) {
+          if (AjunGame.Sound) AjunGame.Sound.upgrade();
+          if (callbacks.onSlotChanged) callbacks.onSlotChanged(res.slot);
+          if (callbacks.onToast) callbacks.onToast(res.msg);
+          renderSettingsTab();
+        } else if (callbacks.onToast) callbacks.onToast(res.msg);
+      });
+    } else if (currentSettingsTab === 'keys') {
+      var cfg = AjunGame.Input.getConfig();
+      var presets = AjunGame.Input.PRESETS;
+      var presetHtml = ['hk_arrows', 'wasd_jkl'].map(function (pid) {
+        var p = presets[pid];
+        var sel = cfg.preset === pid;
+        return '<button class="preset-card ' + (sel ? 'is-selected' : '') + '" type="button" data-key-preset="' + pid + '">' +
+          '<strong>' + p.name + (sel ? ' (선택됨)' : '') + '</strong>' +
+          '<small>' + p.desc + '</small>' +
+          '<p>' + p.summary + '</p>' +
+        '</button>';
+      }).join('');
+
+      var rowsHtml = AjunGame.Input.REBINDABLE_ACTIONS.map(function (action) {
+        var listening = listeningAction === action;
+        var lbl = listening ? '키를 누르세요…' : (AjunGame.Input.getBindingLabel(action, 2) || '미지정');
+        return '<div class="keybind-row">' +
+          '<span>' + (ACTION_LABELS[action] || action) + '</span>' +
+          '<button class="key-cap-btn ' + (listening ? 'is-listening' : '') + '" type="button" data-rebind="' + action + '">' + lbl + '</button>' +
+        '</div>';
+      }).join('');
+
+      content.innerHTML =
+        '<div class="ledger-bar">' +
+          '<span>' + ico('keyboard', 'ico-sm') + ' PC 명작 플랫포머 표준 키 배치 · 한글/영문 키보드 자동 호환</span>' +
+          '<button class="ledger-btn btn-stone" type="button" id="btn-reset-keys">기본값(방향키+ZXC) 복원</button>' +
+        '</div>' +
+        '<div class="preset-grid">' + presetHtml + '</div>' +
+        '<div class="toggle-strip">' +
+          '<label class="toggle-label">' +
+            '<input id="chk-up-jump" type="checkbox" ' + (cfg.upAsJump ? 'checked' : '') + '>' +
+            '<span>↑ / W 키로 점프 겸용</span>' +
+          '</label>' +
+          '<span class="sec-note">끄면(추천) ↑ / W로 위쪽 베기와 거점·문 열기를 실수 없이 할 수 있어요.</span>' +
+        '</div>' +
+        '<div class="keybind-grid">' + rowsHtml + '</div>';
+
+      content.querySelectorAll('[data-key-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          listeningAction = null;
+          AjunGame.Input.cancelRebind();
+          var pid = btn.getAttribute('data-key-preset');
+          AjunGame.Input.applyPreset(pid);
+          if (AjunGame.Sound) AjunGame.Sound.ui();
+          if (callbacks.onToast) callbacks.onToast(presets[pid].name + ' 배치를 적용했어요!');
+          renderSettingsTab();
+        });
+      });
+      var chk = el('chk-up-jump');
+      if (chk) chk.addEventListener('change', function () {
+        AjunGame.Input.setUpAsJump(chk.checked);
+        renderSettingsTab();
+      });
+      var resetKeys = el('btn-reset-keys');
+      if (resetKeys) resetKeys.addEventListener('click', function () {
+        listeningAction = null;
+        AjunGame.Input.cancelRebind();
+        AjunGame.Input.setUpAsJump(false);
+        AjunGame.Input.applyPreset('hk_arrows');
+        if (callbacks.onToast) callbacks.onToast('기본 키 배치(방향키 + Z/X/C)로 복원했어요.');
+        renderSettingsTab();
+      });
+      content.querySelectorAll('[data-rebind]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var action = btn.getAttribute('data-rebind');
+          listeningAction = action;
+          renderSettingsTab();
+          AjunGame.Input.startRebind(action, function (newCode, cancelled) {
+            listeningAction = null;
+            if (!cancelled && newCode && callbacks.onToast) {
+              callbacks.onToast(ACTION_LABELS[action] + ' → [' + AjunGame.Input.getCodeLabel(newCode) + '] 변경 완료!');
+            }
+            renderSettingsTab();
+          });
+        });
+      });
+    }
+  }
+
+  function openSettings(tab) {
+    currentSettingsTab = tab || 'saves';
+    pendingResetSlotId = null;
+    listeningAction = null;
+    renderSettingsTab();
+    openModal('modal-settings');
+  }
+
   function init(cbs) {
     callbacks = cbs || {};
     document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
@@ -477,6 +735,16 @@ AjunGame.Modals = (function () {
         currentCampTab = btn.getAttribute('data-tab');
         if (AjunGame.Sound) AjunGame.Sound.ui();
         renderCampTab();
+      });
+    });
+    document.querySelectorAll('#modal-settings [data-settings-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        listeningAction = null;
+        pendingResetSlotId = null;
+        if (AjunGame.Input && AjunGame.Input.cancelRebind) AjunGame.Input.cancelRebind();
+        currentSettingsTab = btn.getAttribute('data-settings-tab');
+        if (AjunGame.Sound) AjunGame.Sound.ui();
+        renderSettingsTab();
       });
     });
     var btnRep = el('btn-report-camp');
@@ -498,6 +766,7 @@ AjunGame.Modals = (function () {
 
   function handleHotkeys(input) {
     if (!activeModalId) return;
+    if (AjunGame.Input && AjunGame.Input.isRebinding && AjunGame.Input.isRebinding()) return;
     if (input.cancel.pressed && activeModalId !== 'modal-boon' && activeModalId !== 'modal-report' && activeModalId !== 'modal-stage-clear') {
       closeAll(); return;
     }
@@ -518,6 +787,7 @@ AjunGame.Modals = (function () {
     closeAll: closeAll,
     openInventory: openInventory,
     openCamp: openCamp,
+    openSettings: openSettings,
     openBoonChooser: openBoonChooser,
     openReport: openReport,
     openStageClear: openStageClear,

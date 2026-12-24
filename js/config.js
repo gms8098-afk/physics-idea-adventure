@@ -7,8 +7,9 @@ window.AjunGame = window.AjunGame || {};
 AjunGame.DATA = AjunGame.DATA || {};
 
 window.GAME_CONFIG = {
-  STAGE_VERSION: 5,
+  STAGE_VERSION: 6,
   STORAGE_KEY: 'ajun_storybook_roguelite_v2',
+  SLOTS_STORAGE_KEY: 'ajun_storybook_roguelite_slots_v3',
 
   CHAMBERS_PER_STAGE: 4, // 0:입구 -> 1:선택보상 -> 2:상점/정예 -> 3:주기율표 원소 보스
 
@@ -87,8 +88,8 @@ window.GAME_CONFIG = {
     hurtInvulnSec: 1.15
   },
 
-  // 4종은 AI 수채화 4동작 스프라이트 완료, 나머지 6종은 SVG로 동작하며 추후 PNG 자동 교체 지원
-  COMPLETED_ART_CHARS: ['kini', 'gramong', 'lug', 'tor']
+  // 10종 전원 수채화 4동작 스프라이트 완료
+  COMPLETED_ART_CHARS: ['kini', 'gramong', 'lug', 'tor', 'hani', 'atomy', 'heatraptor', 'timos', 'makeobi', 'enos']
 };
 
 AjunGame.CONFIG = window.GAME_CONFIG;

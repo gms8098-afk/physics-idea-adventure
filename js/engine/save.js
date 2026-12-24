@@ -1,11 +1,21 @@
 /**
- * 영구 진행 저장소(localStorage) + 현재 탐험(Run) 상태 관리 엔진
- * 하데스식 재화 이원화(임시 재화 vs 영구 재화)를 엄격히 분리 관리합니다.
+ * 3슬롯 영구 진행 저장소(localStorage) + 백업 내보내기/불러오기 + 현재 탐험(Run) 상태 엔진
+ * - 슬롯 1: 아준이 모험 / 슬롯 2: 아빠 테스트 / 슬롯 3: 자유 슬롯 (이름 수정·초기화·테스트 프리셋 지원)
+ * - 기존 단일 저장 키(ajun_storybook_roguelite_v2)는 첫 실행 시 자동으로 슬롯 1로 마이그레이션됩니다.
+ * - 하데스식 재화 이원화(임시 재화 vs 영구 재화)를 엄격히 분리 관리합니다.
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Save = (function () {
-  var KEY = (window.GAME_CONFIG && window.GAME_CONFIG.STORAGE_KEY) || 'ajun_storybook_roguelite_v2';
+  var LEGACY_KEY = (window.GAME_CONFIG && window.GAME_CONFIG.STORAGE_KEY) || 'ajun_storybook_roguelite_v2';
+  var SLOTS_KEY = (window.GAME_CONFIG && window.GAME_CONFIG.SLOTS_STORAGE_KEY) || 'ajun_storybook_roguelite_slots_v3';
+  var SLOT_IDS = [1, 2, 3];
+  var DEFAULT_SLOT_NAMES = {
+    1: '아준이 모험',
+    2: '아빠 테스트',
+    3: '자유 슬롯'
+  };
+  var BACKUP_PREFIX = 'AJUN3:';
 
   var DEFAULT_PERSIST = {
     starShards: 12,                     // 첫 방문 체험용 작은 선물 (별조각 12개 -> 거울 바로 체험!)
@@ -33,53 +43,357 @@ AjunGame.Save = (function () {
     return JSON.parse(JSON.stringify(obj));
   }
 
-  var persist = clone(DEFAULT_PERSIST);
-  var run = {
-    active: false,
-    inBasecamp: true,
-    stageIndex: 0,
-    chamberIndex: 0,
-    chamberRewardType: 'boon',
-    nightChallenge: false,
-    runCoins: 0,
-    runItems: { berry_potion: 1 },      // 기본 열매 물약 1개 지급
-    craftedWeapons: ['wood_sword'],
-    equippedWeaponId: 'wood_sword',
-    activeBoons: [],
-    deathDefiancesLeft: 0,
-    runKills: 0,
-    bossesKilled: 0,
-    earnedStarShards: 0,
-    earnedPermGold: 0,
-    startTimeMs: 0,
-    elapsedSec: 0
-  };
+  function normalizePersist(parsed) {
+    var base = clone(DEFAULT_PERSIST);
+    if (!parsed || typeof parsed !== 'object') return base;
+    var p = Object.assign(base, parsed);
+    p.starShards = Math.max(0, Math.round(Number(p.starShards) || 0));
+    p.permGold = Math.max(0, Math.round(Number(p.permGold) || 0));
+    p.upgrades = Object.assign(clone(DEFAULT_PERSIST.upgrades), parsed.upgrades || {});
+    if (!Array.isArray(p.unlockedCharacters) || !p.unlockedCharacters.length) {
+      p.unlockedCharacters = ['kini'];
+    }
+    if (!p.selectedCharId || p.unlockedCharacters.indexOf(p.selectedCharId) === -1) {
+      p.selectedCharId = p.unlockedCharacters[0] || 'kini';
+    }
+    if (!Array.isArray(p.ownedCampItems)) p.ownedCampItems = ['cozy_tent', 'warm_campfire'];
+    if (!Array.isArray(p.placedCampItems)) p.placedCampItems = p.ownedCampItems.slice();
+    if (!Array.isArray(p.defeatedBosses)) p.defeatedBosses = [];
+    p.highestStageCleared = Math.max(0, Math.min(10, Number(p.highestStageCleared) || 0));
+    p.bestKills = Math.max(0, Number(p.bestKills) || 0);
+    p.bestTimeSec = Math.max(0, Number(p.bestTimeSec) || 0);
+    p.totalRuns = Math.max(0, Number(p.totalRuns) || 0);
+    return p;
+  }
+
+  function makeEmptySlot(id) {
+    return {
+      id: id,
+      name: DEFAULT_SLOT_NAMES[id] || ('슬롯 ' + id),
+      empty: true,
+      isTestSlot: false,
+      updatedAt: 0,
+      persist: null
+    };
+  }
+
+  function makeFreshRun() {
+    return {
+      active: false,
+      inBasecamp: true,
+      stageIndex: 0,
+      chamberIndex: 0,
+      chamberRewardType: 'boon',
+      nightChallenge: false,
+      runCoins: 0,
+      runItems: { berry_potion: 1 },      // 기본 열매 물약 1개 지급
+      craftedWeapons: ['wood_sword'],
+      equippedWeaponId: 'wood_sword',
+      activeBoons: [],
+      deathDefiancesLeft: 0,
+      runKills: 0,
+      bossesKilled: 0,
+      earnedStarShards: 0,
+      earnedPermGold: 0,
+      startTimeMs: 0,
+      elapsedSec: 0
+    };
+  }
+
+  function makeDefaultStore() {
+    return {
+      version: 3,
+      activeSlotId: 1,
+      slots: {
+        '1': {
+          id: 1,
+          name: DEFAULT_SLOT_NAMES[1],
+          empty: false,
+          isTestSlot: false,
+          updatedAt: Date.now(),
+          persist: clone(DEFAULT_PERSIST)
+        },
+        '2': makeEmptySlot(2),
+        '3': makeEmptySlot(3)
+      }
+    };
+  }
+
+  function validSlotId(slotId) {
+    var n = parseInt(slotId, 10);
+    return (n >= 1 && n <= 3) ? n : store.activeSlotId || 1;
+  }
+
+  function getSlotObj(slotId) {
+    var id = validSlotId(slotId);
+    if (!store.slots[String(id)]) {
+      store.slots[String(id)] = makeEmptySlot(id);
+    }
+    return store.slots[String(id)];
+  }
+
+  var store = makeDefaultStore();
+  var persist = store.slots['1'].persist;
+  var run = makeFreshRun();
+
+  function writeStore() {
+    try {
+      localStorage.setItem(SLOTS_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
 
   function load() {
+    var loaded = false;
     try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          persist = Object.assign(clone(DEFAULT_PERSIST), parsed);
-          persist.upgrades = Object.assign(clone(DEFAULT_PERSIST.upgrades), parsed.upgrades || {});
-          if (!Array.isArray(persist.unlockedCharacters) || !persist.unlockedCharacters.length) {
-            persist.unlockedCharacters = ['kini'];
-          }
-          if (!Array.isArray(persist.ownedCampItems)) persist.ownedCampItems = ['cozy_tent', 'warm_campfire'];
-          if (!Array.isArray(persist.placedCampItems)) persist.placedCampItems = persist.ownedCampItems.slice();
-          if (!Array.isArray(persist.defeatedBosses)) persist.defeatedBosses = [];
+      var rawV3 = localStorage.getItem(SLOTS_KEY);
+      if (rawV3) {
+        var parsedV3 = JSON.parse(rawV3);
+        if (parsedV3 && typeof parsedV3 === 'object' && parsedV3.slots) {
+          var next = makeDefaultStore();
+          next.activeSlotId = (parsedV3.activeSlotId >= 1 && parsedV3.activeSlotId <= 3) ? parseInt(parsedV3.activeSlotId, 10) : 1;
+          SLOT_IDS.forEach(function (id) {
+            var s = parsedV3.slots[String(id)];
+            if (s && typeof s === 'object') {
+              var isEmpty = Boolean(s.empty) && !s.persist;
+              next.slots[String(id)] = {
+                id: id,
+                name: (typeof s.name === 'string' && s.name.trim()) ? s.name.trim().slice(0, 14) : DEFAULT_SLOT_NAMES[id],
+                empty: isEmpty,
+                isTestSlot: Boolean(s.isTestSlot),
+                updatedAt: Number(s.updatedAt) || 0,
+                persist: isEmpty ? null : normalizePersist(s.persist)
+              };
+            } else {
+              next.slots[String(id)] = makeEmptySlot(id);
+            }
+          });
+          store = next;
+          loaded = true;
         }
       }
     } catch (e) {}
+
+    if (!loaded) {
+      store = makeDefaultStore();
+      // 기존 단일 저장 데이터(ajun_storybook_roguelite_v2) 자동 마이그레이션 -> 슬롯 1
+      try {
+        var rawLegacy = localStorage.getItem(LEGACY_KEY);
+        if (rawLegacy) {
+          var parsedLegacy = JSON.parse(rawLegacy);
+          if (parsedLegacy && typeof parsedLegacy === 'object') {
+            store.slots['1'].persist = normalizePersist(parsedLegacy);
+            store.slots['1'].empty = false;
+            store.slots['1'].updatedAt = Date.now();
+          }
+        }
+      } catch (e) {}
+      writeStore();
+    }
+
+    var active = getSlotObj(store.activeSlotId);
+    if (active.empty || !active.persist) {
+      active.persist = clone(DEFAULT_PERSIST);
+      active.empty = false;
+      active.updatedAt = Date.now();
+      writeStore();
+    }
+    persist = active.persist;
   }
 
   function save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(persist));
-    } catch (e) {}
+    var active = getSlotObj(store.activeSlotId);
+    active.persist = persist;
+    active.empty = false;
+    active.updatedAt = Date.now();
+    writeStore();
   }
 
+  // ==================== 슬롯 관리 API ====================
+  function summarizeSlot(slot) {
+    var p = slot && !slot.empty && slot.persist ? slot.persist : null;
+    return {
+      id: slot.id,
+      name: slot.name,
+      empty: Boolean(slot.empty || !p),
+      isTestSlot: Boolean(slot.isTestSlot),
+      isActive: slot.id === store.activeSlotId,
+      updatedAt: slot.updatedAt || 0,
+      charId: p ? (p.selectedCharId || 'kini') : 'kini',
+      unlockedCount: p ? (p.unlockedCharacters || []).length : 0,
+      clearedCount: p ? (p.defeatedBosses || []).length : 0,
+      highestStageCleared: p ? (p.highestStageCleared || 0) : 0,
+      starShards: p ? (p.starShards || 0) : 0,
+      permGold: p ? (p.permGold || 0) : 0,
+      totalRuns: p ? (p.totalRuns || 0) : 0,
+      bestKills: p ? (p.bestKills || 0) : 0
+    };
+  }
+
+  function getSlots() {
+    return SLOT_IDS.map(function (id) { return summarizeSlot(getSlotObj(id)); });
+  }
+
+  function getActiveSlotId() {
+    return store.activeSlotId;
+  }
+
+  function getActiveSlot() {
+    return summarizeSlot(getSlotObj(store.activeSlotId));
+  }
+
+  function selectSlot(slotId, autoInit) {
+    var id = validSlotId(slotId);
+    var slot = getSlotObj(id);
+    if ((slot.empty || !slot.persist) && autoInit !== false) {
+      slot.persist = clone(DEFAULT_PERSIST);
+      slot.empty = false;
+      slot.isTestSlot = false;
+      slot.updatedAt = Date.now();
+    }
+    store.activeSlotId = id;
+    if (slot.persist) {
+      persist = slot.persist;
+    }
+    run = makeFreshRun();
+    writeStore();
+    return { ok: true, slot: summarizeSlot(slot) };
+  }
+
+  function initTestSlot(slotId) {
+    var id = validSlotId(slotId);
+    var slot = getSlotObj(id);
+    var allCharIds = (AjunGame.DATA.CHARACTERS || []).map(function (c) { return c.id; });
+    if (!allCharIds.length) {
+      allCharIds = ['kini', 'gramong', 'lug', 'tor', 'hani', 'atomy', 'heatraptor', 'timos', 'makeobi', 'enos'];
+    }
+    var testPersist = {
+      starShards: 999,
+      permGold: 5000,
+      upgrades: {
+        max_hp: 2,
+        attack_power: 2,
+        dash_mastery: 1,
+        death_defiance: 2,
+        loot_luck: 1,
+        starting_coins: 2
+      },
+      unlockedCharacters: allCharIds,
+      selectedCharId: 'kini',
+      ownedCampItems: ['cozy_tent', 'warm_campfire', 'storybook_shelf', 'star_lamp', 'flower_garden', 'wooden_bench', 'trophy_flag', 'mini_fountain'],
+      placedCampItems: ['cozy_tent', 'warm_campfire', 'storybook_shelf', 'star_lamp'],
+      highestStageCleared: 10,
+      defeatedBosses: [],
+      bestKills: 0,
+      bestTimeSec: 0,
+      totalRuns: 0
+    };
+    slot.empty = false;
+    slot.isTestSlot = true;
+    slot.persist = testPersist;
+    slot.updatedAt = Date.now();
+    store.activeSlotId = id;
+    persist = testPersist;
+    run = makeFreshRun();
+    writeStore();
+    return { ok: true, slot: summarizeSlot(slot) };
+  }
+
+  function renameSlot(slotId, newName) {
+    var id = validSlotId(slotId);
+    var clean = String(newName || '').trim().slice(0, 14);
+    if (!clean) return { ok: false, msg: '슬롯 이름을 1글자 이상 입력해 주세요.' };
+    var slot = getSlotObj(id);
+    slot.name = clean;
+    writeStore();
+    return { ok: true, slot: summarizeSlot(slot) };
+  }
+
+  function resetSlot(slotId) {
+    var id = validSlotId(slotId);
+    var slot = getSlotObj(id);
+    if (id === store.activeSlotId) {
+      slot.empty = false;
+      slot.isTestSlot = false;
+      slot.persist = clone(DEFAULT_PERSIST);
+      slot.updatedAt = Date.now();
+      persist = slot.persist;
+      run = makeFreshRun();
+    } else {
+      slot.empty = true;
+      slot.isTestSlot = false;
+      slot.persist = null;
+      slot.updatedAt = 0;
+    }
+    writeStore();
+    return { ok: true, slot: summarizeSlot(slot) };
+  }
+
+  function toBase64Utf8(str) {
+    if (typeof Buffer !== 'undefined') {
+      return Buffer.from(str, 'utf8').toString('base64');
+    }
+    var bytes = new TextEncoder().encode(str);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function fromBase64Utf8(b64) {
+    if (typeof Buffer !== 'undefined') {
+      return Buffer.from(b64, 'base64').toString('utf8');
+    }
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function exportSlotCode(slotId) {
+    var slot = getSlotObj(slotId || store.activeSlotId);
+    if (slot.empty || !slot.persist) return '';
+    var payload = {
+      v: 3,
+      name: slot.name,
+      isTestSlot: Boolean(slot.isTestSlot),
+      updatedAt: slot.updatedAt || Date.now(),
+      persist: slot.persist
+    };
+    return BACKUP_PREFIX + toBase64Utf8(JSON.stringify(payload));
+  }
+
+  function importSlotCode(slotId, codeStr) {
+    var id = validSlotId(slotId || store.activeSlotId);
+    var raw = String(codeStr || '').trim();
+    if (!raw) return { ok: false, msg: '백업 코드를 붙여 넣어 주세요.' };
+    try {
+      var jsonStr = raw.indexOf(BACKUP_PREFIX) === 0
+        ? fromBase64Utf8(raw.slice(BACKUP_PREFIX.length).trim())
+        : raw;
+      var parsed = JSON.parse(jsonStr);
+      if (!parsed || typeof parsed !== 'object') {
+        return { ok: false, msg: '백업 코드 형식이 올바르지 않아요.' };
+      }
+      var pData = parsed.persist && typeof parsed.persist === 'object' ? parsed.persist : parsed;
+      var slot = getSlotObj(id);
+      slot.persist = normalizePersist(pData);
+      slot.empty = false;
+      slot.isTestSlot = Boolean(parsed.isTestSlot);
+      if (typeof parsed.name === 'string' && parsed.name.trim()) {
+        slot.name = parsed.name.trim().slice(0, 14);
+      }
+      slot.updatedAt = Date.now();
+      if (id === store.activeSlotId) {
+        persist = slot.persist;
+        run = makeFreshRun();
+      }
+      writeStore();
+      return { ok: true, slot: summarizeSlot(slot), msg: slot.name + ' 슬롯으로 복원했어요!' };
+    } catch (e) {
+      return { ok: false, msg: '백업 코드를 읽을 수 없어요. 복사한 코드를 다시 확인해 주세요.' };
+    }
+  }
+
+  // ==================== 기존 게임 진행 API (100% 호환) ====================
   function getUpgradeData(id) {
     return (AjunGame.DATA.UPGRADES || []).find(function (u) { return u.id === id; }) || null;
   }
@@ -176,7 +490,6 @@ AjunGame.Save = (function () {
       isNewTimeRecord: isNewTimeRecord
     };
 
-    // 임시 탐험 재화 초기화 + 베이스캠프 복귀
     run.active = false;
     run.inBasecamp = true;
     run.chamberIndex = 0;
@@ -454,6 +767,15 @@ AjunGame.Save = (function () {
     getRun: function () { return run; },
     save: save,
     load: load,
+    getSlots: getSlots,
+    getActiveSlotId: getActiveSlotId,
+    getActiveSlot: getActiveSlot,
+    selectSlot: selectSlot,
+    initTestSlot: initTestSlot,
+    renameSlot: renameSlot,
+    resetSlot: resetSlot,
+    exportSlotCode: exportSlotCode,
+    importSlotCode: importSlotCode,
     getUpgradeLevel: getUpgradeLevel,
     getUpgradeCost: getUpgradeCost,
     buyMirrorUpgrade: buyMirrorUpgrade,

@@ -1007,6 +1007,148 @@ html, body {
 }
 .clear-rewards { font-size: 15px; font-weight: 800; margin-top: 10px; color: var(--walnut-dark); }
 
+/* ==================== 타이틀 3슬롯 선택 & 보조 버튼 ==================== */
+.title-hero-stage { padding: 4px 20px 8px; margin-bottom: 6px; }
+.title-hero-row img { width: 82px; height: 82px; }
+.title-slot-strip {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  width: 100%; max-width: 660px; margin: 0 0 12px;
+}
+.title-slot-card {
+  display: flex; align-items: center; gap: 9px; text-align: left;
+  padding: 8px 10px; border-radius: 7px;
+  border: 2px solid rgba(154, 118, 56, 0.55);
+  background: linear-gradient(180deg, rgba(44, 30, 20, 0.88), rgba(26, 18, 13, 0.92)), var(--tex-wood);
+  background-blend-mode: overlay;
+  color: #f0e1c0; font-family: inherit; cursor: pointer;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+.title-slot-card:hover { border-color: var(--brass-bright); transform: translateY(-2px); }
+.title-slot-card.is-selected {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, rgba(84, 58, 28, 0.95), rgba(48, 32, 16, 0.96)), var(--tex-wood);
+  background-blend-mode: overlay;
+  box-shadow: 0 0 0 1.5px rgba(228, 194, 116, 0.45), 0 0 18px rgba(228, 194, 116, 0.25), 0 8px 18px rgba(0,0,0,0.5);
+}
+.tslot-portrait {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(20, 28, 44, 0.85); border: 2px solid var(--brass-dark);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  color: #b79f75; font-size: 11px; font-weight: 800;
+}
+.tslot-portrait img { width: 92%; height: 92%; object-fit: contain; }
+.title-slot-card.is-selected .tslot-portrait { border-color: var(--brass-bright); }
+.tslot-info { min-width: 0; flex: 1; }
+.tslot-top { display: flex; align-items: center; gap: 5px; }
+.tslot-top strong {
+  font-family: var(--font-display); font-size: 13px; color: #f6e7c4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tslot-badge {
+  font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 3px;
+  background: #2b6a4b; color: #e6fcf0; flex-shrink: 0;
+}
+.tslot-badge.is-test { background: #1e5b7d; color: #e3f5ff; }
+.tslot-meta { font-size: 10.5px; color: #d1bfa0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.title-secondary-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+.title-sub-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 13px; border-radius: 5px;
+  border: 1.5px solid rgba(196, 155, 78, 0.55);
+  background: rgba(26, 20, 16, 0.72);
+  color: #e8d7b2; font-family: inherit; font-size: 11.5px; font-weight: 700;
+  cursor: pointer;
+}
+.title-sub-btn:hover { border-color: var(--brass-bright); color: #fff4d8; background: rgba(58, 38, 22, 0.85); }
+.title-keys { margin-top: 12px; }
+
+/* ==================== 설정 모달 (3슬롯 세이브 & 키 리바인딩) ==================== */
+.slot-list { display: flex; flex-direction: column; gap: 10px; }
+.slot-card {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 12px 14px; border-radius: 6px;
+  border: 1.5px solid rgba(114, 78, 40, 0.5);
+  background: rgba(250, 241, 222, 0.72);
+}
+.slot-card.is-active-slot {
+  border: 2px solid var(--moss);
+  background: rgba(220, 238, 224, 0.82);
+}
+.slot-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+.slot-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.slot-name-input {
+  width: 140px; padding: 3px 7px; border-radius: 4px;
+  border: 1.5px solid rgba(114, 78, 40, 0.5);
+  background: rgba(255, 251, 242, 0.9);
+  font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--walnut-dark);
+}
+.slot-stats-line { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+.slot-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.backup-bar {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 11px 13px; border-radius: 5px;
+  border: 1.5px solid rgba(114, 78, 40, 0.45);
+  background: rgba(250, 241, 222, 0.62);
+}
+.backup-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.backup-input {
+  flex: 1; min-width: 220px; padding: 6px 9px; border-radius: 4px;
+  border: 1.5px solid rgba(114, 78, 40, 0.48);
+  background: rgba(255, 252, 244, 0.92);
+  font-family: monospace; font-size: 11.5px; color: var(--ink);
+}
+.backup-note { font-size: 11.5px; color: var(--ink-soft); margin: 0; }
+
+.preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+.preset-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 11px 13px; border-radius: 6px;
+  border: 2px solid rgba(114, 78, 40, 0.48);
+  background: rgba(250, 241, 222, 0.72);
+  color: var(--ink); font-family: inherit; cursor: pointer;
+}
+.preset-card.is-selected {
+  border-color: var(--moss);
+  background: rgba(216, 236, 222, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(43, 106, 75, 0.3);
+}
+.preset-card strong { font-family: var(--font-display); font-size: 15px; color: var(--walnut-dark); }
+.preset-card small { font-size: 11.5px; font-weight: 700; color: var(--moss-dark); }
+.preset-card p { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-soft); line-height: 1.38; }
+
+.toggle-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 9px 13px; margin-bottom: 12px; border-radius: 5px;
+  border: 1.5px solid rgba(114, 78, 40, 0.45);
+  background: rgba(250, 241, 222, 0.64);
+  font-size: 12.5px;
+}
+.toggle-label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; color: var(--walnut-dark); }
+.toggle-label input { width: 17px; height: 17px; accent-color: #2b6a4b; }
+
+.keybind-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.keybind-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 11px; border-radius: 4px;
+  border: 1.5px solid rgba(114, 78, 40, 0.38);
+  background: rgba(252, 245, 229, 0.72);
+  font-size: 12.5px; font-weight: 700; color: var(--ink);
+}
+.key-cap-btn {
+  min-width: 86px; padding: 4px 10px; border-radius: 4px;
+  border: 1.5px solid #5d4020;
+  background: linear-gradient(180deg, #f4e8ce, #dec89c);
+  color: #342010; font-family: inherit; font-size: 12px; font-weight: 800;
+  cursor: pointer; text-align: center;
+  box-shadow: 0 2px 0 rgba(58, 36, 18, 0.35);
+}
+.key-cap-btn.is-listening {
+  background: linear-gradient(180deg, #275d7b, #1a3f54);
+  color: #fff8e6; border-color: var(--brass-bright);
+}
+
 /* ==================== 세로 화면 회전 안내 ==================== */
 .rotate-overlay {
   display: none; position: fixed; inset: 0;
@@ -1027,6 +1169,8 @@ html, body {
   .boon-cards { grid-template-columns: 1fr; }
   .inv-grid { grid-template-columns: repeat(2, 1fr); }
   .stage-grid { grid-template-columns: repeat(2, 1fr); }
+  .title-slot-strip { grid-template-columns: 1fr; max-width: 360px; }
+  .preset-grid, .keybind-grid { grid-template-columns: 1fr; }
   .boss-hud { min-width: 240px; }
   .brass-medallion { width: 39px; height: 41px; }
 }

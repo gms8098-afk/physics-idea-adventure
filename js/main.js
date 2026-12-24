@@ -12,7 +12,19 @@
   var ctx = canvas.getContext('2d');
   var controlsLayer = document.getElementById('controls-layer');
   var titleOverlay = document.getElementById('title-overlay');
+  var titleSlotStrip = document.getElementById('title-slot-strip');
   var btnStartGame = document.getElementById('btn-start-game');
+  var btnStartLabel = document.getElementById('btn-start-label');
+  var btnTitleSaves = document.getElementById('btn-title-saves');
+  var btnTitleKeys = document.getElementById('btn-title-keys');
+  var titleKeysEl = document.getElementById('title-keys');
+
+  var hintSpell = document.getElementById('hint-spell');
+  var hintAttack = document.getElementById('hint-attack');
+  var hintDash = document.getElementById('hint-dash');
+  var hintJump = document.getElementById('hint-jump');
+  var hintLeft = document.getElementById('hint-left');
+  var hintRight = document.getElementById('hint-right');
 
   var hudPortrait = document.getElementById('hud-portrait');
   var hudCharName = document.getElementById('hud-char-name');
@@ -52,6 +64,7 @@
   var btnSwapHands = document.getElementById('btn-swap-hands');
   var btnToggleTouch = document.getElementById('btn-toggle-touch');
   var btnToggleSound = document.getElementById('btn-toggle-sound');
+  var btnOpenSettings = document.getElementById('btn-open-settings');
   var kbdFocusPill = document.getElementById('kbd-focus-pill');
   var gameToast = document.getElementById('game-toast');
   var bossIntroBanner = document.getElementById('boss-intro-banner');
@@ -255,11 +268,11 @@
       if (boss && !boss.dead) arr.push(boss);
       return arr;
     },
-    damageTarget: function (target, dmg, knockDir, isCrit, label) {
+    damageTarget: function (target, dmg, knockDir, isCrit, label, attackDir) {
       if (target.isBoss) {
         AjunGame.Boss.damage(dmg, knockDir, player, isCrit, label, handleBossDefeat);
       } else {
-        AjunGame.Monsters.damage(target, dmg, knockDir, player, isCrit, label, handleMonsterDeath);
+        AjunGame.Monsters.damage(target, dmg, knockDir, player, isCrit, label, handleMonsterDeath, attackDir);
       }
     }
   };
@@ -378,11 +391,113 @@
     }
   });
 
+  function findCharById(charId) {
+    var list = AjunGame.DATA.CHARACTERS || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === charId) return list[i];
+    }
+    return list[0] || player.character;
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderTitleSlots() {
+    if (!titleSlotStrip || !AjunGame.Save || !AjunGame.Save.getSlots) return;
+    var slots = AjunGame.Save.getSlots();
+    var activeSlot = AjunGame.Save.getActiveSlot();
+    if (btnStartLabel) {
+      btnStartLabel.textContent = (!activeSlot || activeSlot.empty)
+        ? '새 모험 시작하기'
+        : (activeSlot.name + ' 시작하기');
+    }
+    titleSlotStrip.innerHTML = slots.map(function (s) {
+      var ch = findCharById(s.charId || 'kini');
+      var badgeCls = s.isTestSlot ? ' is-test' : '';
+      var badgeTxt = s.isActive ? '사용 중' : (s.isTestSlot ? '테스트' : '');
+      var meta = s.empty
+        ? '새로 시작하기'
+        : ('캐릭터 ' + s.unlockedCount + '/10 · 보스 ' + s.clearedCount + '/10');
+      var portHtml = s.empty
+        ? (AjunGame.Icons ? AjunGame.Icons.svg('save', 'ico-sm') : '빈 칸')
+        : AjunGame.Assets.getIconHtml(ch, ch.fallbackEmoji || '');
+      return '<button type="button" class="title-slot-card' + (s.isActive ? ' is-selected' : '') + (s.empty ? ' is-empty' : '') + '" data-title-slot="' + s.id + '">' +
+        '<span class="tslot-portrait">' + portHtml + '</span>' +
+        '<span class="tslot-info">' +
+          '<span class="tslot-top">' +
+            '<strong>' + escapeHtml(s.name) + '</strong>' +
+            (badgeTxt ? '<span class="tslot-badge' + badgeCls + '">' + badgeTxt + '</span>' : '') +
+          '</span>' +
+          '<div class="tslot-meta">' + meta + '</div>' +
+        '</span>' +
+      '</button>';
+    }).join('');
+    titleSlotStrip.querySelectorAll('[data-title-slot]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btn.blur();
+        var sid = parseInt(btn.getAttribute('data-title-slot'), 10);
+        var res = AjunGame.Save.selectSlot(sid, true);
+        if (AjunGame.Sound) AjunGame.Sound.ui();
+        handleSlotChanged(res.slot);
+        showToast(res.slot.name + ' 슬롯을 선택했어요!', 1600);
+      });
+    });
+  }
+
+  function handleSlotChanged() {
+    player.setCharacter(AjunGame.Save.getSelectedCharacter());
+    enterBasecamp(true);
+    renderCharHud();
+    renderTitleSlots();
+    syncHud(true);
+  }
+
+  function syncKeyHints() {
+    if (!AjunGame.Input || !AjunGame.Input.getBindingLabel) return;
+    var leftLbl = AjunGame.Input.getBindingLabel('left', 1) || '←';
+    var rightLbl = AjunGame.Input.getBindingLabel('right', 1) || '→';
+    var upLbl = AjunGame.Input.getBindingLabel('up', 1) || '↑';
+    var downLbl = AjunGame.Input.getBindingLabel('down', 1) || '↓';
+    var jumpLbl = AjunGame.Input.getBindingLabel('jump', 2) || 'Z · Space';
+    var attackLbl = AjunGame.Input.getBindingLabel('attack', 1) || 'X';
+    var dashLbl = AjunGame.Input.getBindingLabel('dash', 2) || 'C · Shift';
+    var focusLbl = AjunGame.Input.getBindingLabel('focus', 1) || 'A';
+    var spellLbl = AjunGame.Input.getBindingLabel('spell', 1) || 'S';
+    var potionLbl = AjunGame.Input.getBindingLabel('potion', 1) || 'Q';
+    var invLbl = AjunGame.Input.getBindingLabel('inventory', 1) || 'Tab';
+    var interactLbl = AjunGame.Input.getBindingLabel('interact', 2) || 'F';
+
+    if (hintLeft) hintLeft.textContent = leftLbl;
+    if (hintRight) hintRight.textContent = rightLbl;
+    if (hintJump) hintJump.textContent = jumpLbl;
+    if (hintAttack) hintAttack.textContent = attackLbl;
+    if (hintDash) hintDash.textContent = dashLbl;
+    if (hintSpell) hintSpell.textContent = spellLbl;
+    if (btnFocus) btnFocus.title = '이데아 에너지 33으로 집중 회복 (' + focusLbl + ')';
+    if (btnQuickPotion) btnQuickPotion.title = '달콤 열매 물약 마시기 (' + potionLbl + ')';
+    if (btnOpenInv) btnOpenInv.title = '모험 가방 열기 (' + invLbl + ')';
+    if (titleKeysEl) {
+      titleKeysEl.innerHTML =
+        '<span>이동 ' + leftLbl + ' ' + rightLbl + ' (' + upLbl + ' 위베기 · ' + downLbl + '+점프 내려가기)</span>' +
+        '<span>점프 ' + jumpLbl + '</span>' +
+        '<span>공격 ' + attackLbl + '</span>' +
+        '<span>회피 ' + dashLbl + '</span>' +
+        '<span>회복 ' + focusLbl + ' · 필살기 ' + spellLbl + '</span>' +
+        '<span>상호작용 ' + interactLbl + ' · 가방 ' + invLbl + '</span>';
+    }
+  }
+
   // 모달 콜백
   AjunGame.Modals.init({
     onUsePotion: useBerryPotion,
     onStatsChanged: function () { player.applyStats(false); syncHud(true); },
-    onCharacterChanged: function (ch) { player.setCharacter(ch); renderCharHud(); syncHud(true); },
+    onCharacterChanged: function (ch) { player.setCharacter(ch); renderCharHud(); renderTitleSlots(); syncHud(true); },
+    onSlotChanged: handleSlotChanged,
     onCampDecorChanged: function () {
       if (world.mode === 'basecamp') {
         world = AjunGame.ChamberBuilder.buildBasecamp(AjunGame.Save.getPersist());
@@ -408,6 +523,9 @@
   btnSwitchChar.addEventListener('click', function () { btnSwitchChar.blur(); AjunGame.Modals.openCamp('characters'); });
   btnOpenInv.addEventListener('click', function () { btnOpenInv.blur(); AjunGame.Modals.openInventory(); });
   btnOpenCamp.addEventListener('click', function () { btnOpenCamp.blur(); AjunGame.Modals.openCamp('forge'); });
+  if (btnOpenSettings) btnOpenSettings.addEventListener('click', function () { btnOpenSettings.blur(); AjunGame.Modals.openSettings('saves'); });
+  if (btnTitleSaves) btnTitleSaves.addEventListener('click', function () { btnTitleSaves.blur(); AjunGame.Modals.openSettings('saves'); });
+  if (btnTitleKeys) btnTitleKeys.addEventListener('click', function () { btnTitleKeys.blur(); AjunGame.Modals.openSettings('keys'); });
   btnQuickPotion.addEventListener('click', function () { btnQuickPotion.blur(); useBerryPotion(); AjunGame.Input.focusGame(); });
 
   var isSwapped = false, isTouchHidden = false;
@@ -553,11 +671,14 @@
     }
   }
 
+  AjunGame.Input.onConfigChange(syncKeyHints);
   renderCharHud();
+  renderTitleSlots();
+  syncKeyHints();
   applyPrefs();
   syncHud(true);
 
-  // QA 자동 검증 전용 URL 쿼리(?qa=boon|boss|stage2|report|doors|camp|inv) — 일반 화면엔 디버그 버튼 없음!
+  // QA 자동 검증 전용 URL 쿼리(?qa=boon|boss|stage2|report|doors|camp|inv|settings|keys|monsters) — 일반 화면엔 디버그 버튼 없음!
   var qaMode = new URLSearchParams(window.location.search).get('qa');
   if (qaMode) {
     gameStarted = true;
@@ -566,6 +687,17 @@
     AjunGame.Input.setModalLocked(false);
     if (qaMode === 'camp') {
       AjunGame.Modals.openCamp('characters');
+    } else if (qaMode === 'settings') {
+      AjunGame.Modals.openSettings('saves');
+    } else if (qaMode === 'keys') {
+      AjunGame.Modals.openSettings('keys');
+    } else if (qaMode === 'monsters') {
+      startRunAtStage(0);
+      AjunGame.Monsters.clear();
+      world.spawnWaves = [];
+      AjunGame.Monsters.spawnSpecificList(world, ['acorn_boar', 'bouncy_frog', 'leaf_fox', 'thorn_hedgehog'], 560, 210);
+      player.x = 220;
+      camera.snapTo(player);
     } else if (qaMode === 'inv') {
       AjunGame.Save.addRunCoins(250);
       AjunGame.Save.addRunItem('slime_gel', 3);
@@ -616,7 +748,9 @@
     } else if (gameStarted) {
       if (input.inventory.pressed) AjunGame.Modals.openInventory();
       else if (input.potion.pressed) useBerryPotion();
-      else if (input.interact.pressed) tryInteract();
+      else if (input.interact.pressed || (input.up.pressed && !AjunGame.Input.getConfig().upAsJump && player.grounded)) {
+        tryInteract();
+      }
 
       if (hitStopTimer > 0) {
         hitStopTimer = Math.max(0, hitStopTimer - dt);

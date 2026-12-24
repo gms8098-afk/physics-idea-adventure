@@ -26,6 +26,8 @@ AjunGame.Player = function (world, spawnX, spawnY) {
   this.jumpBufferTimer = 0;
   this.maxAirJumps = 0;
   this.airJumpsLeft = 0;
+  this.dropThroughTimer = 0;
+  this.standingOnPlatform = false;
 
   // 4방향 공격 상태 (side / up / down-pogo)
   this.attackTimer = 0;
@@ -430,9 +432,7 @@ AjunGame.Player.prototype.startAttack = function (input) {
 
   if (!this.grounded && input.down && input.down.down) {
     this.attackDir = 'down';
-  } else if (input.up && input.up.down && !this.grounded) {
-    this.attackDir = 'up';
-  } else if (input.up && input.up.down && !input.left.down && !input.right.down) {
+  } else if (input.up && input.up.down) {
     this.attackDir = 'up';
   } else {
     this.attackDir = 'side';
@@ -518,6 +518,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
   if (this.hurtInvulnTimer > 0) this.hurtInvulnTimer = Math.max(0, this.hurtInvulnTimer - dt);
   if (this.enlargeTimer > 0) this.enlargeTimer = Math.max(0, this.enlargeTimer - dt);
   if (this.postDashCritTimer > 0) this.postDashCritTimer = Math.max(0, this.postDashCritTimer - dt);
+  if (this.dropThroughTimer > 0) this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
 
   // 맥스웰 프리즘 보호막 재충전
   if (boon.shieldCooldown > 0 && !this.prismShieldReady) {
@@ -627,9 +628,18 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     }
 
     var jumpSpd = this.getJumpSpeed();
-    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+    if (input.down && input.down.down && this.grounded && this.standingOnPlatform && this.jumpBufferTimer > 0) {
+      this.dropThroughTimer = 0.24;
+      this.y += 4;
+      this.grounded = false;
+      this.standingOnPlatform = false;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
+      this.vy = 95;
+    } else if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       this.vy = -jumpSpd;
       this.grounded = false;
+      this.standingOnPlatform = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
       this.scaleX = 0.78;
@@ -670,6 +680,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
   var prevBottom = this.y + this.h;
   this.y += this.vy * dt;
   this.grounded = false;
+  this.standingOnPlatform = false;
 
   for (i = 0; i < this.world.solids.length; i++) {
     s = this.world.solids[i];
@@ -681,12 +692,12 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
       }
     }
   }
-  if (this.vy >= 0 && !(input.down && input.down.down && input.jump.pressed)) {
+  if (this.vy >= 0 && this.dropThroughTimer <= 0) {
     for (i = 0; i < this.world.platforms.length; i++) {
       var p = this.world.platforms[i];
       if (this.x + this.w - 8 > p.x && this.x + 8 < p.x + p.w) {
         if (prevBottom <= p.y + 12 && this.y + this.h >= p.y) {
-          this.y = p.y - this.h; this.vy = 0; this.grounded = true;
+          this.y = p.y - this.h; this.vy = 0; this.grounded = true; this.standingOnPlatform = true;
         }
       }
     }
@@ -749,7 +760,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
         var isFin = self.comboStep === 0 && self.attackDir === 'side';
         var info = self.getAttackDamageInfo(isFin, self.attackDir);
         var kbMult = boon.knockbackMult || 1;
-        combatHooks.damageTarget(t, info.damage, self.facing * kbMult, info.isCrit);
+        combatHooks.damageTarget(t, info.damage, self.facing * kbMult, info.isCrit, null, self.attackDir);
 
         if (self.attackDir === 'down') {
           self.vy = -pCfg.pogoBounceSpeed;

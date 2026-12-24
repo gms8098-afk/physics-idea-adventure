@@ -384,12 +384,13 @@ AjunGame.Renderer = (function () {
 
       var near = Math.abs((player.x + player.w / 2) - st.x) < 92;
       if (!world.hideLabels) {
+        var iLbl = (AjunGame.Input && AjunGame.Input.getBindingLabel) ? AjunGame.Input.getBindingLabel('interact', 2) : 'F';
         drawPillLabel(
           ctx,
           st.x,
           st.y - drawH - 22,
           st.label,
-          near ? '[E] 열기 · 탭' : null,
+          near ? ('[' + iLbl + '] 열기 · 탭') : null,
           near,
           st.id === 'depart' ? '#6ac08b' : '#d4a64c'
         );
@@ -632,31 +633,223 @@ AjunGame.Renderer = (function () {
     // 드랍 전리품
     if (AjunGame.Loot) drawLootDrops(ctx, AjunGame.Loot.getAll(), time);
 
-    // 몬스터
+    // 몬스터 (10종 고유 예고 · 가시 방어 · 기절 별 · 개구리 혀 · 투사체 · 수정 충격파)
     if (AjunGame.Monsters) {
       AjunGame.Monsters.getAll().forEach(function (m) {
+        var mcx = m.x + m.w / 2;
+        var mcy = m.y + m.h / 2;
+        var id = m.data.id;
+
         ctx.fillStyle = 'rgba(30,20,10,0.22)';
         ctx.beginPath();
-        ctx.ellipse(m.x + m.w / 2, world.groundY + 2, m.w * 0.45, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(mcx, world.groundY + 2, m.w * 0.45, 6, 0, 0, Math.PI * 2);
         ctx.fill();
 
+        // 고유 텔레그래프 시각 신호
         if (m.telegraphTimer > 0) {
           ctx.save();
-          ctx.strokeStyle = '#ff6b6b';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(m.x + m.w / 2, m.y + m.h / 2, m.w * 0.68 + Math.sin(time * 28) * 4, 0, Math.PI * 2);
-          ctx.stroke();
+          if (id === 'acorn_boar' || m.telegraphKind === 'charge') {
+            ctx.strokeStyle = '#ff5252';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(mcx, mcy + 8);
+            ctx.lineTo(mcx + m.facing * 92, mcy + 8);
+            ctx.stroke();
+            ctx.fillStyle = '#ffe066';
+            ctx.font = '900 18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('!!', mcx, m.y - 16);
+          } else if (id === 'bouncy_frog' && m.telegraphKind === 'tongue') {
+            ctx.strokeStyle = 'rgba(247, 131, 172, 0.72)';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 5]);
+            ctx.beginPath();
+            ctx.moveTo(mcx, mcy);
+            ctx.lineTo(mcx + m.facing * m.tongueMaxLen, mcy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (id === 'moon_owl') {
+            ctx.strokeStyle = '#ffd43b';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 26 + Math.sin(time * 24) * 3, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (id === 'lantern_bat') {
+            var lg = ctx.createRadialGradient(mcx, mcy + 12, 4, mcx, mcy + 12, 42);
+            lg.addColorStop(0, 'rgba(255, 212, 59, 0.75)');
+            lg.addColorStop(1, 'rgba(255, 146, 43, 0)');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.arc(mcx, mcy + 12, 42, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (id === 'crystal_bear') {
+            ctx.strokeStyle = '#38d9a9';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.ellipse(mcx, world.groundY, 54 + Math.sin(time * 22) * 6, 10, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (id === 'shadow_wolf') {
+            ctx.strokeStyle = '#9775fa';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(mcx, mcy + 4, m.w * 0.65, m.h * 0.56, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (id === 'starlight_stag') {
+            ctx.strokeStyle = '#74c0fc';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 4]);
+            ctx.beginPath();
+            ctx.arc(mcx, mcy - 12, m.w * 0.62 + Math.sin(time * 26) * 4, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            ctx.strokeStyle = id === 'leaf_fox' ? '#51cf66' : '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(mcx, mcy, m.w * 0.62 + Math.sin(time * 28) * 4, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           ctx.restore();
         }
+
+        // 가시 고슴도치 가시 방어 오라
+        if (m.guardTimer > 0) {
+          ctx.save();
+          ctx.translate(mcx, mcy);
+          ctx.fillStyle = '#adb5bd';
+          ctx.strokeStyle = '#343a40';
+          ctx.lineWidth = 1.6;
+          for (var si = 0; si < 9; si++) {
+            var sang = Math.PI + (si / 8) * Math.PI;
+            var r0 = m.w * 0.44;
+            var r1 = m.w * 0.8 + Math.sin(time * 18 + si) * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(sang - 0.14) * r0, Math.sin(sang - 0.14) * r0);
+            ctx.lineTo(Math.cos(sang) * r1, Math.sin(sang) * r1);
+            ctx.lineTo(Math.cos(sang + 0.14) * r0, Math.sin(sang + 0.14) * r0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 몬스터 본체 (그림자 점멸 투명도 · 고슴도치 구르기 회전 반영)
+        ctx.save();
+        if (m.shadowAlpha < 0.99) ctx.globalAlpha = m.shadowAlpha;
+        if (Math.abs(m.rollAngle) > 0.01) {
+          ctx.translate(mcx, mcy);
+          ctx.rotate(m.rollAngle);
+          ctx.translate(-mcx, -mcy);
+        }
         AjunGame.Assets.drawMonsterSprite(ctx, m, time);
+        ctx.restore();
+
+        // 통통 개구리 혀 채찍
+        if (m.tongueTimer > 0) {
+          var tp = Math.sin((m.tongueTimer / 0.30) * Math.PI);
+          var tLen = m.tongueMaxLen * tp;
+          var tx = mcx + m.facing * tLen;
+          ctx.save();
+          ctx.strokeStyle = '#f06595';
+          ctx.lineWidth = 9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(mcx + m.facing * 12, mcy);
+          ctx.lineTo(tx, mcy);
+          ctx.stroke();
+          ctx.fillStyle = '#fcc2d7';
+          ctx.beginPath();
+          ctx.arc(tx, mcy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 기절 별 회전 (멧돼지 돌진 후 / 고슴도치 포고 격파 후)
+        if (m.stunTimer > 0) {
+          ctx.save();
+          for (var di = 0; di < 3; di++) {
+            var dang = time * 8 + di * (Math.PI * 2 / 3);
+            var sx = mcx + Math.cos(dang) * 22;
+            var sy = m.y - 12 + Math.sin(dang) * 6;
+            ctx.fillStyle = '#ffe066';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
         if (m.hp < m.maxHp) {
           var bw = Math.max(46, m.w);
           ctx.fillStyle = '#3a2618';
-          ctx.fillRect(m.x + m.w / 2 - bw / 2, m.y - 16, bw, 8);
-          ctx.fillStyle = '#ff6b6b';
-          ctx.fillRect(m.x + m.w / 2 - bw / 2 + 1, m.y - 15, (bw - 2) * Math.max(0, m.hp / m.maxHp), 6);
+          ctx.fillRect(mcx - bw / 2, m.y - 16, bw, 8);
+          ctx.fillStyle = m.guardTimer > 0 ? '#adb5bd' : '#ff6b6b';
+          ctx.fillRect(mcx - bw / 2 + 1, m.y - 15, (bw - 2) * Math.max(0, m.hp / m.maxHp), 6);
         }
+      });
+
+      // 몬스터 투사체 (나뭇잎 부메랑 / 등불 불티 / 별빛 구체)
+      (AjunGame.Monsters.getProjectiles ? AjunGame.Monsters.getProjectiles() : []).forEach(function (pr) {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        if (pr.kind === 'leaf_blade') {
+          ctx.rotate(pr.spin);
+          ctx.fillStyle = '#40c057';
+          ctx.strokeStyle = '#1f5e2c';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pr.radius + 5, pr.radius * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (pr.kind === 'lantern_ember') {
+          var eg = ctx.createRadialGradient(0, 0, 2, 0, 0, pr.radius + 8);
+          eg.addColorStop(0, '#fff3bf');
+          eg.addColorStop(0.5, '#ff922b');
+          eg.addColorStop(1, 'rgba(255, 146, 43, 0)');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius + 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffe066';
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.rotate(pr.spin * 0.5);
+          ctx.fillStyle = pr.color || '#38bdf8';
+          ctx.strokeStyle = '#fff9db';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, -pr.radius - 4); ctx.lineTo(0, pr.radius + 4);
+          ctx.moveTo(-pr.radius - 4, 0); ctx.lineTo(pr.radius + 4, 0);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // 수정 곰 지면 수정 충격파
+      (AjunGame.Monsters.getWaves ? AjunGame.Monsters.getWaves() : []).forEach(function (wv) {
+        ctx.save();
+        ctx.fillStyle = '#38d9a9';
+        ctx.strokeStyle = '#0c5944';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(wv.x - 18, wv.y);
+        ctx.lineTo(wv.x - 8, wv.y - wv.h * 0.72);
+        ctx.lineTo(wv.x, wv.y - wv.h);
+        ctx.lineTo(wv.x + 10, wv.y - wv.h * 0.65);
+        ctx.lineTo(wv.x + 18, wv.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       });
     }
 
