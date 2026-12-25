@@ -2,15 +2,15 @@
  * 에셋 매니저 — 4동작 애니메이션 스트립 + PNG/SVG 통합 로더 (콘솔 404 제로 설계)
  * - 물리 이데아 10종 전원(키니·그라몽·루그·또르·하니·아토미·히트랩터·티모스·마꺼비·에노스): 책 화풍 2D 카툰 / 셀 셰이딩 4동작 원화 완료
  * - 주기율표 원소 보스 10종 전원(1 H ~ 10 Ne): assets/monsters/boss_*.png (책 화풍 2D 카툰 원화 완료)
- * - 필드 몬스터 10종: assets/svg/mon_*.svg (책 화풍 2D 카툰 / 셀 셰이딩 SVG 완료)
- * - 과학자/캠프 장식: assets/svg/*.svg
+ * - 필드 동물·몬스터 10종 전원: assets/monsters/mon_*.png (책 화풍 2D 카툰 원화 완료)
+ * - 과학자 7명/캠프 장식: assets/svg/*.svg (과학자 7명 2D 카툰 원화는 이미지 한도 초기화 후 교체 예정)
  *   추후 같은 이름의 PNG 파일을 assets/ 폴더에 넣으면 코드 수정 없이 즉시 교체되도록 README에 안내됨.
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=boss1';
+  var ASSET_VER = 'v=mon1';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -117,8 +117,8 @@ AjunGame.Assets = (function () {
   }
 
   function getMonsterPath(monsterData) {
-    if (!monsterData) return 'assets/svg/mon_forest_slime.svg';
-    return 'assets/svg/mon_' + monsterData.id + '.svg';
+    if (!monsterData) return 'assets/monsters/mon_forest_slime.png';
+    return monsterData.assetPath || ('assets/monsters/mon_' + monsterData.id + '.png');
   }
 
   function getBossPath(bossData) {
@@ -368,9 +368,8 @@ AjunGame.Assets = (function () {
     if (face > 0) ctx.scale(-1, 1);
 
     if (img) {
-      var drawW = m.w * 1.32;
-      var drawH = m.h * 1.32;
-      ctx.drawImage(img, -drawW / 2, -drawH + 6, drawW, drawH);
+      var drawSize = Math.max(m.w, m.h) * 1.48;
+      ctx.drawImage(img, -drawSize / 2, -drawSize + 10, drawSize, drawSize);
     } else {
       ctx.fillStyle = m.data.primaryColor || '#40c057';
       ctx.beginPath();
