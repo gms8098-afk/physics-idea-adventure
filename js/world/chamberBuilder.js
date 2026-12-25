@@ -155,7 +155,7 @@ AjunGame.ChamberBuilder = (function () {
     };
   }
 
-  function makeDoorsForNext(stageIndex, chamberIndex, solids) {
+  function makeDoorsForNext(stageIndex, chamberIndex, solids, compactMode) {
     var boss = AjunGame.DATA.BOSSES[stageIndex];
     var doorY = function (dx) { return getSurfaceYAt(solids, dx - 30, 60, groundY); };
     if (chamberIndex === 0) {
@@ -164,6 +164,22 @@ AjunGame.ChamberBuilder = (function () {
         { id: 'door_star', rewardType: 'stars', label: '별조각 보물방', iconKey: 'star', color: '#0ea5e9', x: 1620, y: doorY(1620), unlocked: false },
         { id: 'door_gold', rewardType: 'permGold', label: '영구 머니 방', iconKey: 'gem', color: '#10b981', x: 1780, y: doorY(1780), unlocked: false }
       ];
+    }
+    if (compactMode) {
+      if (chamberIndex === 1) {
+        return [
+          {
+            id: 'door_boss',
+            rewardType: 'boss',
+            label: boss.atomicNumber + '번 ' + boss.symbol + ' ' + boss.bossName,
+            iconKey: 'boss',
+            color: boss.primaryColor || '#e03131',
+            x: 1580, y: doorY(1580),
+            unlocked: false
+          }
+        ];
+      }
+      return [];
     }
     if (chamberIndex === 1) {
       return [
@@ -408,12 +424,14 @@ AjunGame.ChamberBuilder = (function () {
     return props;
   }
 
-  function buildChamber(stageIndex, chamberIndex, rewardType, nightChallenge) {
+  function buildChamber(stageIndex, chamberIndex, rewardType, nightChallenge, opts) {
     var bosses = AjunGame.DATA.BOSSES;
     var boss = bosses[Math.max(0, Math.min(bosses.length - 1, stageIndex))];
     var theme = boss.stageTheme || {};
-    var isBossRoom = chamberIndex === 3;
-    var isShopRoom = chamberIndex === 2 && rewardType === 'shop';
+    var compactMode = Boolean(opts && opts.compactBoardMode);
+    var totalChambers = compactMode ? 3 : 4;
+    var isBossRoom = compactMode ? (chamberIndex === 2) : (chamberIndex === 3);
+    var isShopRoom = !compactMode && chamberIndex === 2 && rewardType === 'shop';
     var width = isBossRoom ? 1480 : (isShopRoom ? 1660 : 1920);
     var layoutIdx = stageIndex % 10;
 
@@ -433,7 +451,7 @@ AjunGame.ChamberBuilder = (function () {
       platforms = geom.platforms;
     }
 
-    var doors = makeDoorsForNext(stageIndex, chamberIndex, solids);
+    var doors = makeDoorsForNext(stageIndex, chamberIndex, solids, compactMode);
     if (isShopRoom) {
       doors.forEach(function (d) { d.unlocked = true; });
     }
@@ -461,6 +479,8 @@ AjunGame.ChamberBuilder = (function () {
       mode: isBossRoom ? 'boss' : (isShopRoom ? 'shop' : 'combat'),
       stageIndex: stageIndex,
       chamberIndex: chamberIndex,
+      compactBoardMode: compactMode,
+      totalChambers: totalChambers,
       layoutIdx: layoutIdx,
       rewardType: rewardType || 'boon',
       nightChallenge: Boolean(nightChallenge),

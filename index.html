@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23275d7b' stroke='%23c8a258' stroke-width='4'/%3E%3Cpath d='M32 14l5.4 11.2L50 27l-9 8.8 2.2 12.6L32 42.4 20.8 48.4 23 35.8 14 27l12.6-1.8z' fill='%23e5be65' stroke='%233d2814' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="assets/characters/char_01_kini.png?v=cartoon3">
   <title>물리 이데아 모험 — 원소의 계곡</title>
-  <link rel="stylesheet" href="css/style.css?v=24">
+  <link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
   <main id="game-root" class="is-title" aria-label="물리 이데아 모험 게임 화면">
@@ -530,6 +530,64 @@
       </div>
     </div>
 
+    <!-- 9. 주기율표 보드게임 월드맵 모달 -->
+    <div id="modal-board" class="modal-backdrop" role="dialog" aria-label="주기율표 보드게임 월드맵">
+      <div class="modal-panel ledger-frame modal-board-xl">
+        <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+        <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+        <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+        <span class="corner-bracket corner-br" aria-hidden="true"></span>
+        <div class="modal-header board-modal-header">
+          <div class="board-head-left">
+            <h2>
+              <svg class="ico ico-sm header-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z" fill="currentColor"/></svg>
+              주기율표 보드게임 원정 지도
+            </h2>
+            <span id="board-progress-pill" class="board-progress-pill">정복 원소 0 / 4</span>
+            <span id="board-time-pill" class="board-time-pill is-day">낮 · 합성대 -15% 할인</span>
+          </div>
+          <div class="board-head-right">
+            <div id="board-length-pills" class="board-length-pills" aria-label="원정 길이 선택"></div>
+            <button id="btn-board-close" class="modal-close" type="button" aria-label="닫기 (ESC)">
+              <svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              닫기
+            </button>
+          </div>
+        </div>
+        <div class="board-body parchment-body">
+          <div id="board-buff-bar" class="board-buff-bar"></div>
+          <div id="board-grid-stage" class="board-grid-stage">
+            <svg id="board-bridge-svg" class="board-bridge-svg" aria-hidden="true"></svg>
+            <div id="board-periodic-grid" class="board-periodic-grid"></div>
+            <svg id="board-bridge-pills-svg" class="board-bridge-pills-svg" aria-hidden="true"></svg>
+          </div>
+          <div id="board-fog-strip" class="board-fog-strip"></div>
+          <div id="board-inspector" class="board-inspector"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10. 원소 퀴즈 보물상자 모달 -->
+    <div id="modal-quiz" class="modal-backdrop" role="dialog" aria-label="원소 퀴즈 보물상자">
+      <div class="modal-panel ledger-frame modal-quiz-card">
+        <span class="corner-bracket corner-tl" aria-hidden="true"></span>
+        <span class="corner-bracket corner-tr" aria-hidden="true"></span>
+        <span class="corner-bracket corner-bl" aria-hidden="true"></span>
+        <span class="corner-bracket corner-br" aria-hidden="true"></span>
+        <div class="modal-header">
+          <h2>
+            <svg class="ico ico-sm header-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a2 2 0 0 1 0 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 10h6M8 14h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            원소 퀴즈 보물상자
+          </h2>
+          <button id="btn-quiz-close" class="modal-close" type="button" aria-label="닫기 (ESC)">
+            <svg class="ico ico-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            닫기
+          </button>
+        </div>
+        <div id="quiz-body" class="modal-body parchment-body"></div>
+      </div>
+    </div>
+
     <!-- 세로 화면 회전 안내 -->
     <div class="rotate-overlay" role="dialog" aria-label="가로 화면 안내">
       <div class="rotate-card ledger-frame">
@@ -545,33 +603,38 @@
     </div>
   </main>
 
-  <script defer src="js/config.js?v=25"></script>
-  <script defer src="js/data/characters.js?v=25"></script>
-  <script defer src="js/data/reactions.js?v=25"></script>
-  <script defer src="js/data/items.js?v=25"></script>
-  <script defer src="js/data/monsters.js?v=25"></script>
-  <script defer src="js/data/bosses.js?v=25"></script>
-  <script defer src="js/data/weapons.js?v=25"></script>
-  <script defer src="js/data/boons.js?v=25"></script>
-  <script defer src="js/data/upgrades.js?v=25"></script>
-  <script defer src="js/data/campItems.js?v=25"></script>
-  <script defer src="js/data/achievements.js?v=25"></script>
-  <script defer src="js/engine/sound.js?v=25"></script>
-  <script defer src="js/engine/save.js?v=25"></script>
-  <script defer src="js/engine/assets.js?v=25"></script>
-  <script defer src="js/engine/timeOfDay.js?v=25"></script>
-  <script defer src="js/engine/input.js?v=25"></script>
-  <script defer src="js/engine/camera.js?v=25"></script>
-  <script defer src="js/engine/vfx.js?v=25"></script>
-  <script defer src="js/engine/charVfx.js?v=25"></script>
-  <script defer src="js/world/chamberBuilder.js?v=25"></script>
-  <script defer src="js/entities/loot.js?v=25"></script>
-  <script defer src="js/entities/monsters.js?v=25"></script>
-  <script defer src="js/entities/boss.js?v=25"></script>
-  <script defer src="js/entities/player.js?v=25"></script>
-  <script defer src="js/engine/renderer.js?v=25"></script>
-  <script defer src="js/ui/icons.js?v=25"></script>
-  <script defer src="js/ui/modals.js?v=25"></script>
-  <script defer src="js/main.js?v=25"></script>
+  <script defer src="js/config.js?v=26"></script>
+  <script defer src="js/data/characters.js?v=26"></script>
+  <script defer src="js/data/reactions.js?v=26"></script>
+  <script defer src="js/data/elements.js?v=26"></script>
+  <script defer src="js/data/compounds.js?v=26"></script>
+  <script defer src="js/data/quizzes.js?v=26"></script>
+  <script defer src="js/data/boardMap.js?v=26"></script>
+  <script defer src="js/data/items.js?v=26"></script>
+  <script defer src="js/data/monsters.js?v=26"></script>
+  <script defer src="js/data/bosses.js?v=26"></script>
+  <script defer src="js/data/weapons.js?v=26"></script>
+  <script defer src="js/data/boons.js?v=26"></script>
+  <script defer src="js/data/upgrades.js?v=26"></script>
+  <script defer src="js/data/campItems.js?v=26"></script>
+  <script defer src="js/data/achievements.js?v=26"></script>
+  <script defer src="js/engine/sound.js?v=26"></script>
+  <script defer src="js/engine/save.js?v=26"></script>
+  <script defer src="js/engine/assets.js?v=26"></script>
+  <script defer src="js/engine/timeOfDay.js?v=26"></script>
+  <script defer src="js/engine/input.js?v=26"></script>
+  <script defer src="js/engine/camera.js?v=26"></script>
+  <script defer src="js/engine/vfx.js?v=26"></script>
+  <script defer src="js/engine/charVfx.js?v=26"></script>
+  <script defer src="js/world/chamberBuilder.js?v=26"></script>
+  <script defer src="js/entities/loot.js?v=26"></script>
+  <script defer src="js/entities/monsters.js?v=26"></script>
+  <script defer src="js/entities/boss.js?v=26"></script>
+  <script defer src="js/entities/player.js?v=26"></script>
+  <script defer src="js/engine/renderer.js?v=26"></script>
+  <script defer src="js/ui/icons.js?v=26"></script>
+  <script defer src="js/ui/modals.js?v=26"></script>
+  <script defer src="js/ui/boardModal.js?v=26"></script>
+  <script defer src="js/main.js?v=26"></script>
 </body>
 </html>

@@ -57,7 +57,11 @@ AjunGame.Save = (function () {
     seenScientists: [],
     discoveredReactions: [],
     discoveredBoons: [],
-    discoveredDuos: []
+    discoveredDuos: [],
+    discoveredBridges: [],
+    completedQuizzes: [],
+    quizAttempts: 0,
+    quizCorrect: 0
   };
 
   function clone(obj) {
@@ -102,6 +106,10 @@ AjunGame.Save = (function () {
     if (!Array.isArray(p.discoveredReactions)) p.discoveredReactions = [];
     if (!Array.isArray(p.discoveredBoons)) p.discoveredBoons = [];
     if (!Array.isArray(p.discoveredDuos)) p.discoveredDuos = [];
+    if (!Array.isArray(p.discoveredBridges)) p.discoveredBridges = [];
+    if (!Array.isArray(p.completedQuizzes)) p.completedQuizzes = [];
+    p.quizAttempts = Math.max(0, Math.round(Number(p.quizAttempts) || 0));
+    p.quizCorrect = Math.max(0, Math.round(Number(p.quizCorrect) || 0));
     return p;
   }
 
@@ -120,6 +128,10 @@ AjunGame.Save = (function () {
     return {
       active: false,
       inBasecamp: true,
+      boardMode: false,
+      boardRun: null,
+      activeCompounds: [],
+      dayShopDiscount: false,
       stageIndex: 0,
       chamberIndex: 0,
       chamberRewardType: 'boon',
@@ -714,6 +726,10 @@ AjunGame.Save = (function () {
       if (!Array.isArray(persist.discoveredDuos)) persist.discoveredDuos = [];
       return persist.discoveredDuos;
     }
+    if (kind === 'bridge') {
+      if (!Array.isArray(persist.discoveredBridges)) persist.discoveredBridges = [];
+      return persist.discoveredBridges;
+    }
     if (!Array.isArray(persist.discoveredBoons)) persist.discoveredBoons = [];
     return persist.discoveredBoons;
   }
@@ -742,6 +758,9 @@ AjunGame.Save = (function () {
     } else if (kind === 'duo') {
       var dObj = (AjunGame.DATA.DUO_BOONS || []).find(function (d) { return d.id === id; });
       if (dObj) { title = dObj.name; icon = 'sparkles'; subtitle = '과학자 합체 발견!'; }
+    } else if (kind === 'bridge') {
+      var cObj = AjunGame.Compounds && AjunGame.Compounds.getById ? AjunGame.Compounds.getById(id) : null;
+      if (cObj) { title = cObj.formula + ' ' + cObj.name; icon = 'flask'; subtitle = '화학 다리·화합물 발견!'; }
     } else {
       var bObj = (AjunGame.DATA.BOONS || []).find(function (b) { return b.id === id; });
       if (bObj) { title = bObj.name; icon = 'scroll'; subtitle = bObj.scientist + ' 축복 발견!'; }
@@ -757,11 +776,58 @@ AjunGame.Save = (function () {
     var rxTotal = (AjunGame.DATA.REACTIONS || []).length || 6;
     var boonTotal = (AjunGame.DATA.BOONS || []).length || 35;
     var duoTotal = (AjunGame.DATA.DUO_BOONS || []).length || 21;
+    var bridgeTotal = (AjunGame.Compounds && AjunGame.Compounds.getAct1Bridges)
+      ? AjunGame.Compounds.getAct1Bridges().length
+      : 5;
     return {
       reactions: { found: getDiscoveryArray('reaction').length, total: rxTotal },
       boons: { found: getDiscoveryArray('boon').length, total: boonTotal },
-      duos: { found: getDiscoveryArray('duo').length, total: duoTotal }
+      duos: { found: getDiscoveryArray('duo').length, total: duoTotal },
+      bridges: { found: getDiscoveryArray('bridge').length, total: bridgeTotal }
     };
+  }
+
+  function startBoardRun(targetElements, isNight) {
+    startNewRun(0, isNight);
+    run.boardMode = true;
+    run.boardRun = (AjunGame.BoardMap && AjunGame.BoardMap.createRun)
+      ? AjunGame.BoardMap.createRun(targetElements, persist)
+      : { active: true, targetElements: targetElements || 4, currentNodeId: 'camp_start', visitedNodeIds: [], clearedElementZs: [], traversedBridgeIds: [], elementsCleared: 0, stepsTaken: 0, finished: false };
+    run.activeCompounds = [];
+    run.dayShopDiscount = false;
+    return run.boardRun;
+  }
+
+  function activateRunCompound(compoundId) {
+    var comp = (AjunGame.Compounds && AjunGame.Compounds.getById) ? AjunGame.Compounds.getById(compoundId) : null;
+    if (!comp) return { ok: false, added: false, firstDiscovery: false, compound: null };
+    if (!Array.isArray(run.activeCompounds)) run.activeCompounds = [];
+    var added = false;
+    if (run.activeCompounds.indexOf(compoundId) === -1) {
+      run.activeCompounds.push(compoundId);
+      added = true;
+    }
+    var firstDiscovery = recordDiscovery('bridge', compoundId);
+    return { ok: true, added: added, firstDiscovery: firstDiscovery, compound: comp };
+  }
+
+  function recordQuizResult(quizId, isCorrect) {
+    var ok = Boolean(isCorrect);
+    persist.quizAttempts = (persist.quizAttempts || 0) + 1;
+    if (!Array.isArray(persist.completedQuizzes)) persist.completedQuizzes = [];
+    var firstSolve = false;
+    if (ok) {
+      persist.quizCorrect = (persist.quizCorrect || 0) + 1;
+      if (quizId && persist.completedQuizzes.indexOf(quizId) === -1) {
+        persist.completedQuizzes.push(quizId);
+        firstSolve = true;
+      }
+    }
+    var rewardGold = ok ? 40 : 15;
+    persist.permGold += rewardGold;
+    run.earnedPermGold += rewardGold;
+    save();
+    return { isCorrect: ok, rewardGold: rewardGold, firstSolve: firstSolve };
   }
 
   function addBoon(boon) {
@@ -1113,6 +1179,7 @@ AjunGame.Save = (function () {
       armorPierceAll: false,
       quantumDoubleHit: false,
       reactionBonusMult: 1,
+      roomClearHeal: 0,
       resonantCount: 0,
       // 기존 듀오 플래그 보존
       duoOrbitalDrop: false,
@@ -1207,6 +1274,21 @@ AjunGame.Save = (function () {
       if (e.duoFusionCore) eff.duoFusionCore = true;
       if (e.duoQuantumFlash) eff.duoQuantumFlash = true;
     });
+    if (AjunGame.Compounds && AjunGame.Compounds.getById && Array.isArray(run.activeCompounds)) {
+      run.activeCompounds.forEach(function (cid) {
+        var comp = AjunGame.Compounds.getById(cid);
+        var ce = comp && comp.effect ? comp.effect : null;
+        if (!ce) return;
+        if (ce.roomClearHeal) eff.roomClearHeal += ce.roomClearHeal;
+        if (ce.reactionBonusMult) eff.reactionBonusMult *= ce.reactionBonusMult;
+        if (ce.attackDamageMult) eff.attackDamageMult *= ce.attackDamageMult;
+        if (ce.critChanceBonus) eff.critChanceBonus += ce.critChanceBonus;
+        if (ce.dashCooldownMult) eff.dashCooldownMult *= ce.dashCooldownMult;
+        if (ce.jumpForceMult) eff.jumpForceMult *= ce.jumpForceMult;
+        if (ce.moveSpeedMult) eff.moveSpeedMult *= ce.moveSpeedMult;
+        if (ce.spellMult) eff.spellMult *= ce.spellMult;
+      });
+    }
     return eff;
   }
 
@@ -1252,6 +1334,9 @@ AjunGame.Save = (function () {
     isDiscovered: isDiscovered,
     recordDiscovery: recordDiscovery,
     getDiscoverySummary: getDiscoverySummary,
+    startBoardRun: startBoardRun,
+    activateRunCompound: activateRunCompound,
+    recordQuizResult: recordQuizResult,
     getUpgradeLevel: getUpgradeLevel,
     getUpgradeCost: getUpgradeCost,
     buyMirrorUpgrade: buyMirrorUpgrade,

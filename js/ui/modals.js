@@ -651,19 +651,30 @@ AjunGame.Modals = (function () {
   }
 
   // ==================== 5. 스테이지 클리어 ====================
-  function openStageClear(bossData, hasNext) {
+  function openStageClear(bossData, hasNext, opts) {
     var body = el('clear-body');
     if (!body) return;
+    opts = opts || {};
     var run = AjunGame.Save.getRun();
     var persist = AjunGame.Save.getPersist();
-    var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
     var bossSrc = AjunGame.Assets.resolveSrc(AjunGame.Assets.getBossPath(bossData));
-    var grandBanner = !hasNext
-      ? ('<div class="grand-clear-banner">' +
+    var grandBanner = '';
+    if (opts.boardMode && opts.expeditionVictory) {
+      grandBanner = '<div class="grand-clear-banner">' +
+          '<strong>주기율표 보드 원정 완주! (' + (opts.elementsCleared || 4) + '개 원소 정복!)</strong>' +
+          '<span>완주 보너스 별조각과 영구 머니를 챙겨 베이스캠프로 돌아갈 수 있어요.</span>' +
+        '</div>';
+    } else if (opts.boardMode && (opts.boardRemaining || 0) > 0) {
+      grandBanner = '<div class="grand-clear-banner is-board-next">' +
+          '<strong>원소 거점 클리어! (남은 거점 ' + opts.boardRemaining + '개)</strong>' +
+          '<span>보드게임 지도로 돌아가 다음 원소나 화학 다리를 골라 보세요!</span>' +
+        '</div>';
+    } else if (!hasNext) {
+      grandBanner = '<div class="grand-clear-banner">' +
           '<strong>주기율표 1~10번 완전 정복! (' + Math.max(1, persist.clearCount || 1) + '회차 완주!)</strong>' +
           '<span>해금한 캐릭터와 영구 강화를 그대로 유지한 채 1번 수소부터 다시 모험할 수 있어요.</span>' +
-        '</div>')
-      : '';
+        '</div>';
+    }
     var noHitBanner = !run.bossTookDamage
       ? '<div class="no-hit-badge">' + ico('star', 'ico-sm') + ' 무피해 격파 · NO HIT!</div>'
       : '';
@@ -681,7 +692,13 @@ AjunGame.Modals = (function () {
     var nextBtn = el('btn-clear-next');
     if (nextBtn) {
       nextBtn.style.display = 'inline-flex';
-      nextBtn.textContent = hasNext ? '다음 원소 스테이지 출발' : '1번 수소부터 다시 처음부터 도전!';
+      if (opts.boardMode && !opts.expeditionVictory) {
+        nextBtn.textContent = '주기율표 보드 지도로 이동';
+      } else if (opts.boardMode && opts.expeditionVictory) {
+        nextBtn.textContent = '새 보드 원정 떠나기!';
+      } else {
+        nextBtn.textContent = hasNext ? '다음 원소 스테이지 출발' : '1번 수소부터 다시 처음부터 도전!';
+      }
     }
     openModal('modal-stage-clear');
   }
@@ -1189,12 +1206,41 @@ AjunGame.Modals = (function () {
           '</div>' +
         '</div>';
       }).join('');
+      var bridges = (AjunGame.Compounds && AjunGame.Compounds.getAct1Bridges) ? AjunGame.Compounds.getAct1Bridges() : [];
+      var previews = (AjunGame.Compounds && AjunGame.Compounds.getPreviewRecipes) ? AjunGame.Compounds.getPreviewRecipes() : [];
+      var discBridges = persist.discoveredBridges || [];
+      var foundBridgeCnt = bridges.filter(function (c) { return discBridges.indexOf(c.id) >= 0; }).length;
+      var bridgeCards = bridges.map(function (c) {
+        var found = discBridges.indexOf(c.id) >= 0;
+        return '<div class="secret-card ' + (found ? 'is-found' : 'is-mystery') + '">' +
+          '<div class="secret-card-head">' +
+            '<strong>' + (found ? (c.formula + ' · ' + c.name) : '???') + '</strong>' +
+            '<span class="codex-tag ' + (found ? 'is-clear' : 'is-lock') + '">' + (found ? '발견!' : '비밀') + '</span>' +
+          '</div>' +
+          (found
+            ? ('<div class="secret-formula">' + c.buffDesc + '</div><p class="secret-effect">' + c.scienceTip + '</p>')
+            : ('<p class="secret-riddle">힌트: ' + c.riddle + '</p>')) +
+        '</div>';
+      }).join('');
+      var previewCards = previews.map(function (c) {
+        return '<div class="secret-card is-mystery">' +
+          '<div class="secret-card-head">' +
+            '<strong>' + c.formula + ' · ' + c.name + '</strong>' +
+            '<span class="codex-tag is-lock">Act ' + c.act + ' 예정</span>' +
+          '</div>' +
+          '<p class="secret-riddle">' + c.riddle + ' · ' + c.buffDesc + '</p>' +
+        '</div>';
+      }).join('');
       body.innerHTML =
         '<div class="codex-progress-bar">' +
           '<span>' + ico('flame', 'ico-sm') + ' 격파한 주기율표 원소 보스 · <b>' + defCnt + ' / ' + bosses.length + '</b> (' + bPct + '%)</span>' +
           '<div class="codex-meter"><div class="codex-meter-fill" style="width:' + bPct + '%"></div></div>' +
         '</div>' +
-        '<div class="codex-grid">' + bCards + '</div>';
+        '<div class="codex-grid">' + bCards + '</div>' +
+        '<div class="secret-section-title"><span>화학 다리 비밀 도감 (최초 발견 +30 영구 머니)</span><small>' + foundBridgeCnt + ' / ' + bridges.length + '</small></div>' +
+        '<div class="secret-grid">' + bridgeCards + '</div>' +
+        '<div class="secret-section-title"><span>확장 예정 화합물 미리보기 (Act 2 · Act 3)</span><small>' + previews.length + '종</small></div>' +
+        '<div class="secret-grid">' + previewCards + '</div>';
     } else if (currentCodexTab === 'scientists') {
       var scientists = AjunGame.DATA.SCIENTISTS || [];
       var boons = AjunGame.DATA.BOONS || [];
@@ -1358,6 +1404,10 @@ AjunGame.Modals = (function () {
   }
 
   function handleHotkeys(input) {
+    if (AjunGame.BoardModal && AjunGame.BoardModal.isOpen && AjunGame.BoardModal.isOpen()) {
+      AjunGame.BoardModal.handleHotkeys(input);
+      return;
+    }
     if (!activeModalId) return;
     if (AjunGame.Input && AjunGame.Input.isRebinding && AjunGame.Input.isRebinding()) return;
     if (activeModalId === 'modal-pause' && (input.cancel.pressed || (input.pause && input.pause.pressed))) {
@@ -1380,7 +1430,9 @@ AjunGame.Modals = (function () {
 
   return {
     init: init,
-    isOpen: function () { return activeModalId !== null; },
+    isOpen: function () {
+      return activeModalId !== null || Boolean(AjunGame.BoardModal && AjunGame.BoardModal.isOpen && AjunGame.BoardModal.isOpen());
+    },
     getActiveId: function () { return activeModalId; },
     closeAll: closeAll,
     openInventory: openInventory,
