@@ -36,6 +36,10 @@
             </div>
             <span id="hud-trait-badge" class="trait-sub">관성 2단 점프</span>
           </div>
+          <span id="hud-partner-badge" class="partner-badge is-hidden" title="2인 교대 태그 파트너 (R / V)">
+            <span id="hud-partner-portrait" class="partner-mini-portrait"></span>
+            <kbd id="hint-tag-hud">R</kbd>
+          </span>
         </button>
 
         <div class="vitals-rack">
@@ -194,6 +198,13 @@
     <!-- 하단 컨트롤 오버레이 (아준이 스케치 배치 유지 · 매트 구아슈 에나멜 + 황동 베젤) -->
     <div id="controls-layer" class="controls-layer">
       <section id="action-pad" class="action-pad" aria-label="액션 버튼">
+        <button id="btn-tag" class="tag-btn enamel-token is-hidden" type="button" aria-label="파트너 교대 태그">
+          <span id="tag-btn-portrait" class="tag-btn-portrait" aria-hidden="true"></span>
+          <span id="tag-btn-cd" class="tag-cd-mask" aria-hidden="true"></span>
+          <span class="btn-label">교대</span>
+          <span id="hint-tag" class="key-hint">R</span>
+        </button>
+
         <button id="btn-spell" class="spell-btn enamel-token" type="button" aria-label="이데아 필살기">
           <svg class="ctrl-svg spell-svg" viewBox="0 0 36 36" aria-hidden="true">
             <path d="M18 3l3.6 10.6L32.5 18l-10.9 4.4L18 33l-3.6-10.6L3.5 18l10.9-4.4L18 3z" fill="#f3e6c8" stroke="#2d1f44" stroke-width="2" stroke-linejoin="round"/>
@@ -534,32 +545,33 @@
     </div>
   </main>
 
-  <script defer src="js/config.js?v=24"></script>
-  <script defer src="js/data/characters.js?v=16"></script>
-  <script defer src="js/data/items.js?v=13"></script>
-  <script defer src="js/data/monsters.js?v=17"></script>
-  <script defer src="js/data/bosses.js?v=20"></script>
-  <script defer src="js/data/weapons.js?v=13"></script>
-  <script defer src="js/data/boons.js?v=13"></script>
-  <script defer src="js/data/upgrades.js?v=13"></script>
-  <script defer src="js/data/campItems.js?v=13"></script>
-  <script defer src="js/data/achievements.js?v=24"></script>
-  <script defer src="js/engine/sound.js?v=24"></script>
-  <script defer src="js/engine/save.js?v=24"></script>
-  <script defer src="js/engine/assets.js?v=24"></script>
-  <script defer src="js/engine/timeOfDay.js?v=20"></script>
-  <script defer src="js/engine/input.js?v=24"></script>
-  <script defer src="js/engine/camera.js?v=24"></script>
-  <script defer src="js/engine/vfx.js?v=24"></script>
-  <script defer src="js/engine/charVfx.js?v=16"></script>
-  <script defer src="js/world/chamberBuilder.js?v=18"></script>
-  <script defer src="js/entities/loot.js?v=17"></script>
-  <script defer src="js/entities/monsters.js?v=17"></script>
-  <script defer src="js/entities/boss.js?v=24"></script>
-  <script defer src="js/entities/player.js?v=24"></script>
-  <script defer src="js/engine/renderer.js?v=24"></script>
-  <script defer src="js/ui/icons.js?v=13"></script>
-  <script defer src="js/ui/modals.js?v=24"></script>
-  <script defer src="js/main.js?v=24"></script>
+  <script defer src="js/config.js?v=25"></script>
+  <script defer src="js/data/characters.js?v=25"></script>
+  <script defer src="js/data/reactions.js?v=25"></script>
+  <script defer src="js/data/items.js?v=25"></script>
+  <script defer src="js/data/monsters.js?v=25"></script>
+  <script defer src="js/data/bosses.js?v=25"></script>
+  <script defer src="js/data/weapons.js?v=25"></script>
+  <script defer src="js/data/boons.js?v=25"></script>
+  <script defer src="js/data/upgrades.js?v=25"></script>
+  <script defer src="js/data/campItems.js?v=25"></script>
+  <script defer src="js/data/achievements.js?v=25"></script>
+  <script defer src="js/engine/sound.js?v=25"></script>
+  <script defer src="js/engine/save.js?v=25"></script>
+  <script defer src="js/engine/assets.js?v=25"></script>
+  <script defer src="js/engine/timeOfDay.js?v=25"></script>
+  <script defer src="js/engine/input.js?v=25"></script>
+  <script defer src="js/engine/camera.js?v=25"></script>
+  <script defer src="js/engine/vfx.js?v=25"></script>
+  <script defer src="js/engine/charVfx.js?v=25"></script>
+  <script defer src="js/world/chamberBuilder.js?v=25"></script>
+  <script defer src="js/entities/loot.js?v=25"></script>
+  <script defer src="js/entities/monsters.js?v=25"></script>
+  <script defer src="js/entities/boss.js?v=25"></script>
+  <script defer src="js/entities/player.js?v=25"></script>
+  <script defer src="js/engine/renderer.js?v=25"></script>
+  <script defer src="js/ui/icons.js?v=25"></script>
+  <script defer src="js/ui/modals.js?v=25"></script>
+  <script defer src="js/main.js?v=25"></script>
 </body>
 </html>

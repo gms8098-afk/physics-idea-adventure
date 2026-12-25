@@ -768,6 +768,11 @@ AjunGame.Boss = (function () {
       b.shieldTimer = Math.max(0, b.shieldTimer - dt);
       if (b.shieldTimer === 0) b.shieldActive = false;
     }
+    if (b.reactionCooldown > 0) b.reactionCooldown = Math.max(0, b.reactionCooldown - dt);
+    if (b.appliedElementTimer > 0) {
+      b.appliedElementTimer = Math.max(0, b.appliedElementTimer - dt);
+      if (b.appliedElementTimer === 0) b.appliedElementTag = null;
+    }
 
     // 그로기(Stagger) 상태
     if (b.state === 'stagger') {
@@ -1075,14 +1080,14 @@ AjunGame.Boss = (function () {
     var popupLabel = label;
     var popupColor = isCrit ? '#ffe066' : '#fffdf4';
 
-    // 붕소(B) 유리 방패: 정면 공격 35%, 포고/뒤치기/관통으로 격파 시 큰 그로기
+    // 붕소(B) 유리 방패: 정면 공격 35%, 포고/뒤치기/관통/공진 파쇄로 격파 시 큰 그로기
     if (current.shieldActive) {
       var fromFront = (knockDir || 1) === -current.facing;
-      if (attackDir === 'down' || opts.armorPierce || !fromFront) {
+      if (attackDir === 'down' || opts.armorPierce || opts.shatterShield || !fromFront) {
         current.shieldActive = false;
         current.shieldTimer = 0;
-        finalDmg = Math.round(amount * 1.35);
-        popupLabel = '방패 격파! ' + finalDmg;
+        finalDmg = Math.round(amount * (opts.shatterShield ? 1.5 : 1.35));
+        popupLabel = (opts.shatterShield ? '공진 파쇄! ' : '방패 격파! ') + finalDmg;
         popupColor = '#63e6be';
         addStagger(current.maxStagger * 0.55, player, null);
         if (AjunGame.Sound) AjunGame.Sound.crit();
@@ -1091,6 +1096,12 @@ AjunGame.Boss = (function () {
         popupLabel = '유리 반사 ' + finalDmg;
         popupColor = '#99e9f2';
       }
+    } else if (current.diamondArmor && (opts.shatterShield)) {
+      current.diamondArmor = false;
+      finalDmg = Math.round(amount * 1.45);
+      popupLabel = '다이아 파쇄! ' + finalDmg;
+      popupColor = '#63e6be';
+      addStagger(current.maxStagger * 0.45, player, null);
     } else if (current.diamondArmor && !opts.armorPierce) {
       finalDmg = Math.max(1, Math.round(amount * 0.4));
       popupLabel = '다이아 방어 ' + finalDmg;

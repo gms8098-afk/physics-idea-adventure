@@ -12,7 +12,7 @@ AjunGame.Input = (function () {
 
   var ACTIONS = [
     'left', 'right', 'up', 'down',
-    'jump', 'attack', 'dash', 'spell', 'focus',
+    'jump', 'attack', 'dash', 'spell', 'focus', 'tag',
     'interact', 'inventory', 'potion', 'cancel', 'pause',
     'choice1', 'choice2', 'choice3'
   ];
@@ -20,7 +20,7 @@ AjunGame.Input = (function () {
   var REBINDABLE_ACTIONS = [
     'left', 'right', 'up', 'down',
     'jump', 'attack', 'dash', 'focus',
-    'spell', 'potion', 'interact', 'inventory'
+    'spell', 'tag', 'potion', 'interact', 'inventory'
   ];
 
   var MODAL_ALLOWED = { cancel: true, pause: true, choice1: true, choice2: true, choice3: true, inventory: true };
@@ -119,6 +119,7 @@ AjunGame.Input = (function () {
         dash: ['KeyC', 'ShiftLeft', 'ShiftRight'],
         focus: ['KeyA'],
         spell: ['KeyS'],
+        tag: ['KeyR', 'KeyV'],
         potion: ['KeyQ'],
         interact: ['KeyF', 'KeyE'],
         inventory: ['Tab', 'KeyI']
@@ -128,7 +129,7 @@ AjunGame.Input = (function () {
       id: 'wasd_jkl',
       name: 'WASD + J / K / L',
       desc: '양손 액션 · PC 플랫포머 표준',
-      summary: 'A/D 이동 · W 위/문 · S 포고 · Space 점프 · J 공격 · K/Shift 회피 · L 필살기 · U 회복',
+      summary: 'A/D 이동 · W 위/문 · S 포고 · Space 점프 · J 공격 · K/Shift 회피 · L 필살기 · R 교대 · U 회복',
       bindings: {
         left: ['KeyA', 'ArrowLeft'],
         right: ['KeyD', 'ArrowRight'],
@@ -139,6 +140,7 @@ AjunGame.Input = (function () {
         dash: ['KeyK', 'ShiftLeft', 'ShiftRight'],
         focus: ['KeyU'],
         spell: ['KeyL'],
+        tag: ['KeyR', 'KeyV'],
         potion: ['KeyQ'],
         interact: ['KeyE', 'KeyF'],
         inventory: ['Tab', 'KeyI']
@@ -596,6 +598,7 @@ AjunGame.Input = (function () {
     bindActionButton(document.getElementById('btn-jump'), 'jump');
     bindActionButton(document.getElementById('btn-dash'), 'dash');
     bindActionButton(document.getElementById('btn-spell'), 'spell');
+    bindActionButton(document.getElementById('btn-tag'), 'tag');
     bindActionButton(document.getElementById('btn-focus'), 'focus');
     bindMovePad(
       document.getElementById('move-pad'),

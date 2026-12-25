@@ -23,11 +23,16 @@ AjunGame.Monsters = (function () {
 
   function pickSpecies(stageIndex, isNight, isElite, preferFlying) {
     var all = AjunGame.DATA.MONSTERS || [];
+    var st = typeof stageIndex === 'number' ? stageIndex : 0;
     var pool = all.filter(function (m) {
-      if (isElite && m.isRare) return true;
-      if (isNight) return m.timeOfDay === 'night' || m.timeOfDay === 'both';
+      var nightAllowed = (m.minNightStage || 0) <= st;
+      if (isElite && m.isRare && (!isNight || nightAllowed)) return true;
+      if (isNight) return (m.timeOfDay === 'night' || m.timeOfDay === 'both') && nightAllowed;
       return m.timeOfDay === 'day' || m.timeOfDay === 'both';
     });
+    if (!pool.length) {
+      pool = all.filter(function (m) { return m.timeOfDay === 'both' || m.timeOfDay === 'day'; });
+    }
     if (!pool.length) pool = all;
     if (preferFlying) {
       var flyers = pool.filter(function (m) { return m.behavior === 'swoop' || m.behavior === 'flutter'; });
@@ -37,7 +42,7 @@ AjunGame.Monsters = (function () {
       var nonRare = pool.filter(function (m) { return !m.isRare; });
       if (nonRare.length) pool = nonRare;
     }
-    if (stageIndex === 0 && !isNight) {
+    if (st === 0 && !isNight) {
       var early = pool.filter(function (m) { return m.timeOfDay === 'day' || m.id === 'thorn_hedgehog'; });
       if (early.length) return early[Math.floor(Math.random() * early.length)];
     }

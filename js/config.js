@@ -65,11 +65,21 @@ window.GAME_CONFIG = {
   },
 
   ROGUELITE: {
+    preset: 'A',
     convertRunCoinsOnDeath: true,  // 사망 복귀 시 탐험 코인 일부를 영구 머니로 정산
-    runCoinConversionRate: 0.25,   // 25% 자동 정산
+    runCoinConversionRate: 0.35,   // 패배 복귀 시 35% 자동 정산 (안 A)
+    clearCoinConversionRate: 0.25, // 자진/완주 복귀 시 25% 정산 (안 A)
     deathDefianceHealRatio: 0.5,   // 죽음 거부 발동 시 최대 체력의 50%로 제자리 부활
+    bossRewardMult: 0.52,          // 보스 단일 지급 기준 배율 (중복 지급 제거)
+    firstClearBossMult: 1.4,       // 첫 격파 보너스 배율
+    repeatBossMult: 0.65,          // 재도전 보스 보상 배율
+    clearBonusGold: 360,           // 10번 네온 완주 보너스 영구 머니
+    clearBonusStars: 4,            // 10번 네온 완주 보너스 별조각
     potionCostCoins: 80,
-    boonBoxCostCoins: 200
+    boonBoxCostCoins: 160,
+    boonBoxCosts: [160, 240, 340], // 점진적 축복 상자 가격 (3회 이후 +100씩)
+    discoveryBonusGold: 30,        // 최초 발견 보너스 영구 머니
+    tagCooldownSec: 6.0            // 2인 교대 태그 쿨타임 (초)
   },
 
   SOUL: {

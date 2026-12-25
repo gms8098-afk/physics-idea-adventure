@@ -37,6 +37,9 @@
   var hudCharName = document.getElementById('hud-char-name');
   var hudIdeaType = document.getElementById('hud-idea-type');
   var hudTraitBadge = document.getElementById('hud-trait-badge');
+  var hudPartnerBadge = document.getElementById('hud-partner-badge');
+  var hudPartnerPortrait = document.getElementById('hud-partner-portrait');
+  var hintTagHud = document.getElementById('hint-tag-hud');
   var hudHpTrail = document.getElementById('hud-hp-trail');
   var hudHpFill = document.getElementById('hud-hp-fill');
   var hudHpText = document.getElementById('hud-hp-text');
@@ -44,6 +47,10 @@
   var hudSoulText = document.getElementById('hud-soul-text');
   var btnFocus = document.getElementById('btn-focus');
   var btnSpell = document.getElementById('btn-spell');
+  var btnTag = document.getElementById('btn-tag');
+  var tagBtnPortrait = document.getElementById('tag-btn-portrait');
+  var tagBtnCd = document.getElementById('tag-btn-cd');
+  var hintTag = document.getElementById('hint-tag');
   var hudDdBadge = document.getElementById('hud-dd-badge');
   var hudDdCnt = document.getElementById('hud-dd-cnt');
   var btnQuickPotion = document.getElementById('btn-quick-potion');
@@ -213,6 +220,20 @@
     hudPortrait.style.borderColor = '';
     hudPortrait.innerHTML = AjunGame.Assets.getIconHtml(ch, ch.fallbackEmoji);
     hudTraitBadge.textContent = ch.traitName;
+
+    var partner = (AjunGame.Save && AjunGame.Save.getPartnerCharacter) ? AjunGame.Save.getPartnerCharacter() : null;
+    if (hudPartnerBadge) {
+      hudPartnerBadge.classList.toggle('is-hidden', !partner);
+      if (partner && hudPartnerPortrait) {
+        hudPartnerPortrait.innerHTML = AjunGame.Assets.getIconHtml(partner, partner.fallbackEmoji);
+      }
+    }
+    if (btnTag) {
+      btnTag.classList.toggle('is-hidden', !partner);
+      if (partner && tagBtnPortrait) {
+        tagBtnPortrait.innerHTML = AjunGame.Assets.getIconHtml(partner, partner.fallbackEmoji);
+      }
+    }
   }
 
   function doEnterBasecamp(resetToSpawn) {
@@ -364,11 +385,29 @@
       AjunGame.Save.recordDeathDefianceWin();
       run.usedDeathDefianceThisRoom = false;
     }
+    var rCfg = window.GAME_CONFIG.ROGUELITE || {};
+    var persistBefore = AjunGame.Save.getPersist();
+    var wasDefeated = (persistBefore.defeatedBosses || []).indexOf(boss.data.id) >= 0;
     var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
+    var clearMult = wasDefeated ? (rCfg.repeatBossMult || 0.65) : (rCfg.firstClearBossMult || 1.4);
+    var payoutMult = (rCfg.bossRewardMult || 0.52) * clearMult * rewMult;
+    var starGain = Math.max(1, Math.round((boss.data.rewards.starShards || 6) * payoutMult));
+    var goldGain = Math.max(25, Math.round((boss.data.rewards.permGold || 100) * payoutMult));
+    var isFinalStage = world.stageIndex >= AjunGame.DATA.BOSSES.length - 1;
+    if (isFinalStage) {
+      starGain += (rCfg.clearBonusStars || 4);
+      goldGain += (rCfg.clearBonusGold || 360);
+    }
+
     AjunGame.Loot.spawnBossLoot(boss);
-    AjunGame.Save.addStarShards(Math.round((boss.data.rewards.starShards || 8) * rewMult));
-    AjunGame.Save.addPermGold(Math.round((boss.data.rewards.permGold || 120) * rewMult));
+    AjunGame.Save.addStarShards(starGain);
+    AjunGame.Save.addPermGold(goldGain);
     AjunGame.Save.markBossDefeated(boss.data.id, world.stageIndex);
+
+    var rewardTag = wasDefeated ? '재도전 보상' : '첫 격파 보너스!';
+    if (isFinalStage) rewardTag += ' · 완주 보너스!';
+    showToast(rewardTag + ' 별조각 +' + starGain + ' · 영구 머니 +' + goldGain, 3200);
+
     world.cleared = true;
     var hasNext = world.stageIndex + 1 < AjunGame.DATA.BOSSES.length;
     setTimeout(function () {
@@ -583,6 +622,7 @@
     var dashLbl = AjunGame.Input.getBindingLabel('dash', 2) || 'C · Shift';
     var focusLbl = AjunGame.Input.getBindingLabel('focus', 1) || 'A';
     var spellLbl = AjunGame.Input.getBindingLabel('spell', 1) || 'S';
+    var tagLbl = AjunGame.Input.getBindingLabel('tag', 1) || 'R';
     var potionLbl = AjunGame.Input.getBindingLabel('potion', 1) || 'Q';
     var invLbl = AjunGame.Input.getBindingLabel('inventory', 1) || 'Tab';
     var interactLbl = AjunGame.Input.getBindingLabel('interact', 2) || 'F';
@@ -593,6 +633,8 @@
     if (hintAttack) hintAttack.textContent = attackLbl;
     if (hintDash) hintDash.textContent = dashLbl;
     if (hintSpell) hintSpell.textContent = spellLbl;
+    if (hintTag) hintTag.textContent = tagLbl;
+    if (hintTagHud) hintTagHud.textContent = tagLbl;
     if (btnFocus) btnFocus.title = '이데아 에너지 33으로 집중 회복 (' + focusLbl + ')';
     if (btnQuickPotion) btnQuickPotion.title = '달콤 열매 물약 마시기 (' + potionLbl + ')';
     if (btnOpenInv) btnOpenInv.title = '모험 가방 열기 (' + invLbl + ')';
@@ -604,6 +646,7 @@
         '<span class="tk-item"><kbd>' + dashLbl + '</kbd> 회피</span>' +
         '<span class="tk-item"><kbd>' + focusLbl + '</kbd> 회복</span>' +
         '<span class="tk-item"><kbd>' + spellLbl + '</kbd> 필살기</span>' +
+        '<span class="tk-item"><kbd>' + tagLbl + '</kbd> 교대</span>' +
         '<span class="tk-item"><kbd>' + interactLbl + '</kbd> 열기</span>' +
         '<span class="tk-item"><kbd>' + invLbl + '</kbd> 가방</span>';
     }
@@ -780,6 +823,17 @@
   if (AjunGame.Save && AjunGame.Save.onAchievementUnlocked) {
     AjunGame.Save.onAchievementUnlocked(enqueueAchievementToast);
   }
+  if (AjunGame.Save && AjunGame.Save.onDiscoveryUnlocked) {
+    AjunGame.Save.onDiscoveryUnlocked(function (payload) {
+      enqueueAchievementToast({
+        name: payload.title,
+        category: payload.subtitle || '비밀 발견!',
+        icon: payload.icon || 'sparkles',
+        rewardStars: 0,
+        rewardGold: payload.rewardGold || 30
+      });
+    });
+  }
   if (AjunGame.Input && AjunGame.Input.onGamepadChange) {
     AjunGame.Input.onGamepadChange(function (connected, name) {
       showToast(connected ? ('게임패드 연결됨: ' + name) : '게임패드 연결이 해제되었어요.', 2400);
@@ -825,6 +879,11 @@
     hudSoulText.textContent = '에너지 ' + Math.round(player.soul);
     btnFocus.classList.toggle('is-ready', player.soul >= window.GAME_CONFIG.SOUL.healCost && player.hp < player.maxHp);
     btnSpell.classList.toggle('is-ready', player.soul >= window.GAME_CONFIG.SOUL.spellCost);
+    if (btnTag && tagBtnCd) {
+      var tcd = player.tagCooldown || 0;
+      btnTag.classList.toggle('is-cooldown', tcd > 0);
+      tagBtnCd.textContent = tcd > 0 ? String(Math.ceil(tcd)) : '';
+    }
 
     if (btnAttack) {
       var cr = player.getChargeRatio ? player.getChargeRatio() : 0;
@@ -1013,8 +1072,10 @@
       AjunGame.Modals.openBoonChooser();
     } else if (qaMode === 'duo') {
       startRunAtStage(0, true);
-      AjunGame.Save.addBoon(AjunGame.DATA.BOONS[0]); // 갈릴레오
-      AjunGame.Save.addBoon(AjunGame.DATA.BOONS[2]); // 뉴턴
+      var bGal = (AjunGame.DATA.BOONS || []).find(function (b) { return b.id === 'galileo_freefall_drop'; }) || AjunGame.DATA.BOONS[0];
+      var bNew = (AjunGame.DATA.BOONS || []).find(function (b) { return b.id === 'newton_gravity_stomp'; }) || AjunGame.DATA.BOONS[5];
+      if (bGal) AjunGame.Save.addBoon(bGal);
+      if (bNew) AjunGame.Save.addBoon(bNew);
       AjunGame.Modals.openBoonChooser({ forceDuo: true });
     } else if (qaMode === 'doors') {
       startRunAtStage(0, true);
@@ -1046,6 +1107,33 @@
       AjunGame.Save.getRun().parryCount = 3;
       AjunGame.Save.getRun().elapsedSec = 94;
       AjunGame.Modals.openReport(AjunGame.Save.finalizeReturnReport('defeat'));
+    } else if (qaMode === 'tag') {
+      var pTag = AjunGame.Save.getPersist();
+      if (pTag.unlockedCharacters.indexOf('gramong') === -1) pTag.unlockedCharacters.push('gramong');
+      AjunGame.Save.setPartnerCharacter('gramong');
+      AjunGame.Save.save();
+      renderCharHud();
+      startRunAtStage(0, true);
+      AjunGame.Monsters.clear();
+      world.spawnWaves = [];
+      AjunGame.Monsters.spawnSpecificList(world, ['forest_slime', 'bouncy_frog'], 520, 210);
+      player.x = 240;
+      camera.snapTo(player);
+    } else if (qaMode === 'reaction') {
+      var pRx = AjunGame.Save.getPersist();
+      if (pRx.unlockedCharacters.indexOf('heatraptor') === -1) pRx.unlockedCharacters.push('heatraptor');
+      if (pRx.unlockedCharacters.indexOf('tor') === -1) pRx.unlockedCharacters.push('tor');
+      AjunGame.Save.selectCharacter('heatraptor');
+      AjunGame.Save.setPartnerCharacter('tor');
+      player.setCharacter(AjunGame.Save.getSelectedCharacter());
+      renderCharHud();
+      startRunAtStage(0, true);
+      enterChamber(0, 3, 'boss', true);
+      var hb = AjunGame.Boss.getCurrent();
+      if (hb) {
+        player.x = Math.max(120, hb.x - 120);
+        player.triggerPhysicsReaction(hb, ['heat'], 40, camera, combatHooks, 'gas_flammable');
+      }
     }
     syncHud(true);
   }
@@ -1088,7 +1176,13 @@
       } else {
         if (input.inventory.pressed) AjunGame.Modals.openInventory();
         else if (input.potion.pressed) useBerryPotion();
-        else if (input.interact.pressed || (input.up.pressed && !AjunGame.Input.getConfig().upAsJump && player.grounded)) {
+        else if (input.tag && input.tag.pressed) {
+          var tagRes = player.performTagSwitch(camera, combatHooks);
+          if (tagRes && tagRes.ok) {
+            renderCharHud();
+            syncHud(true);
+          }
+        } else if (input.interact.pressed || (input.up.pressed && !AjunGame.Input.getConfig().upAsJump && player.grounded)) {
           tryInteract();
         }
 

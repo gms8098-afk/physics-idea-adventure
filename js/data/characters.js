@@ -14,6 +14,7 @@ AjunGame.DATA.CHARACTERS = [
     tier: 0,
     name: '키니',
     ideaType: '운동 이데아',
+    physicsTag: 'kinetic',
     subtitle: '기본 캐릭터',
     grade: 1,
     unlockCost: 0,
@@ -29,16 +30,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#339af0',
     attackStyle: 'wind_spiral',
     vfxSecondary: '#99e9f2',
-    bonus: { maxHp: 0, attack: 0, moveSpeedPct: 4, dashCooldownPct: 0, extraJumps: 1 }
+    bonus: { maxHp: 10, attack: 2, moveSpeedPct: 4, dashCooldownPct: 0, extraJumps: 1 }
   },
   {
     id: 'gramong',
     tier: 1,
     name: '그라몽',
     ideaType: '중력 이데아',
+    physicsTag: 'gravity',
     subtitle: '1단계 해금',
     grade: 1,
-    unlockCost: 500,
+    unlockCost: 350,
     isBonus: false,
     traitId: 'gravity_slam',
     traitName: '만유인력 끌어당김 · 사과 낙하',
@@ -51,16 +53,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#37b24d',
     attackStyle: 'gravity_smash',
     vfxSecondary: '#ff6b6b',
-    bonus: { maxHp: 25, attack: 2, moveSpeedPct: 0, dashCooldownPct: 0, landingShockwave: true }
+    bonus: { maxHp: 14, attack: 3, moveSpeedPct: 0, dashCooldownPct: 0, landingShockwave: true }
   },
   {
     id: 'lug',
     tier: 2,
     name: '루그',
     ideaType: '빛 이데아',
+    physicsTag: 'light',
     subtitle: '2단계 해금',
     grade: 2,
-    unlockCost: 1000,
+    unlockCost: 700,
     isBonus: false,
     traitId: 'light_beam',
     traitName: '직진 프리즘 레이저 · 3갈래 굴절',
@@ -73,16 +76,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#fab005',
     attackStyle: 'prism_beam',
     vfxSecondary: '#74c0fc',
-    bonus: { maxHp: 15, attack: 5, moveSpeedPct: 12, dashCooldownPct: 8, rangeBonus: 36 }
+    bonus: { maxHp: 16, attack: 5, moveSpeedPct: 12, dashCooldownPct: 8, rangeBonus: 36 }
   },
   {
     id: 'tor',
     tier: 3,
     name: '또르',
     ideaType: '전기 이데아',
+    physicsTag: 'electric',
     subtitle: '3단계 해금',
     grade: 3,
-    unlockCost: 1500,
+    unlockCost: 1000,
     isBonus: false,
     traitId: 'lightning_rush',
     traitName: '대전 표식 · 연쇄 방전 · 테슬라구',
@@ -95,16 +99,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#2f9e44',
     attackStyle: 'lightning_claw',
     vfxSecondary: '#ffe066',
-    bonus: { maxHp: 20, attack: 7, moveSpeedPct: 12, dashCooldownPct: 18, attackSpeedPct: 22, lightningBonus: 6 }
+    bonus: { maxHp: 18, attack: 6, moveSpeedPct: 12, dashCooldownPct: 18, attackSpeedPct: 22, lightningBonus: 6 }
   },
   {
     id: 'hani',
     tier: 4,
     name: '하니',
     ideaType: '소리 이데아',
+    physicsTag: 'wave',
     subtitle: '4단계 해금',
     grade: 3,
-    unlockCost: 2000,
+    unlockCost: 1300,
     isBonus: false,
     traitId: 'sound_wave',
     traitName: '메아리 반사 음파 · 탄환 소거',
@@ -117,16 +122,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#e64980',
     attackStyle: 'sonic_rings',
     vfxSecondary: '#f06595',
-    bonus: { maxHp: 25, attack: 9, moveSpeedPct: 18, dashCooldownPct: 15, projectile: 'sound_wave' }
+    bonus: { maxHp: 22, attack: 7, moveSpeedPct: 18, dashCooldownPct: 15, projectile: 'sound_wave' }
   },
   {
     id: 'atomy',
     tier: 5,
     name: '아토미',
     ideaType: '원자 이데아',
+    physicsTag: 'atomic',
     subtitle: '5단계 해금',
     grade: 3,
-    unlockCost: 2500,
+    unlockCost: 1600,
     isBonus: false,
     traitId: 'atom_enlarge',
     traitName: '단계적 거대화 · 핵분열 파편',
@@ -139,16 +145,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#228be6',
     attackStyle: 'atom_orbit',
     vfxSecondary: '#228be6',
-    bonus: { maxHp: 40, attack: 14, moveSpeedPct: 8, dashCooldownPct: 10, comboEnlarge: true }
+    bonus: { maxHp: 24, attack: 8, moveSpeedPct: 8, dashCooldownPct: 10, comboEnlarge: true }
   },
   {
     id: 'heatraptor',
     tier: 6,
     name: '히트랩터',
     ideaType: '열 이데아',
+    physicsTag: 'heat',
     subtitle: '6단계 해금',
     grade: 4,
-    unlockCost: 2700,
+    unlockCost: 1800,
     isBonus: false,
     traitId: 'flame_burst',
     traitName: '화상 누적 · 3타 열폭발',
@@ -161,16 +168,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#c92a2a',
     attackStyle: 'flame_claw',
     vfxSecondary: '#ff922b',
-    bonus: { maxHp: 45, attack: 19, moveSpeedPct: 10, dashCooldownPct: 12, projectile: 'flame_burst' }
+    bonus: { maxHp: 26, attack: 9, moveSpeedPct: 10, dashCooldownPct: 12, projectile: 'flame_burst' }
   },
   {
     id: 'timos',
     tier: 7,
     name: '티모스',
     ideaType: '시간 이데아',
+    physicsTag: 'time',
     subtitle: '7단계 최종 해금',
     grade: 5,
-    unlockCost: 2900,
+    unlockCost: 1950,
     isBonus: false,
     traitId: 'time_double_dash',
     traitName: '광역 시계 베기 · 0.55초 시간차',
@@ -183,16 +191,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#5c3c1e',
     attackStyle: 'clock_sweep',
     vfxSecondary: '#9775fa',
-    bonus: { maxHp: 60, attack: 20, moveSpeedPct: 14, dashCooldownPct: 25, extraDashCharges: 1, invulnBonusPct: 45 }
+    bonus: { maxHp: 28, attack: 10, moveSpeedPct: 14, dashCooldownPct: 25, extraDashCharges: 1, invulnBonusPct: 45 }
   },
   {
     id: 'makeobi',
     tier: 8,
     name: '마꺼비',
     ideaType: '자기 이데아',
+    physicsTag: 'magnet',
     subtitle: '보너스 해금',
     grade: 1,
-    unlockCost: 3100,
+    unlockCost: 2000,
     isBonus: true,
     traitId: 'magnetic_pulse',
     traitName: 'N극 인력 ↔ S극 척력 · 쌍극 폭발',
@@ -205,16 +214,17 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#5f3dc4',
     attackStyle: 'magnet_field',
     vfxSecondary: '#fa5252',
-    bonus: { maxHp: 55, attack: 17, moveSpeedPct: 10, dashCooldownPct: 18, rangeBonus: 24, magnetRadius: 190 }
+    bonus: { maxHp: 32, attack: 11, moveSpeedPct: 10, dashCooldownPct: 18, rangeBonus: 24, magnetRadius: 190 }
   },
   {
     id: 'enos',
     tier: 9,
     name: '에노스',
     ideaType: '에너지 이데아',
+    physicsTag: 'energy',
     subtitle: '보너스 해금',
     grade: 5,
-    unlockCost: 3300,
+    unlockCost: 2100,
     isBonus: true,
     traitId: 'energy_orb',
     traitName: '자동 유도 에너지 구체 · 충전 +50%',
@@ -227,6 +237,6 @@ AjunGame.DATA.CHARACTERS = [
     capeColor: '#e67700',
     attackStyle: 'energy_nova',
     vfxSecondary: '#ffe066',
-    bonus: { maxHp: 80, attack: 26, moveSpeedPct: 16, dashCooldownPct: 24, projectile: 'energy_orb' }
+    bonus: { maxHp: 36, attack: 13, moveSpeedPct: 16, dashCooldownPct: 24, projectile: 'energy_orb' }
   }
 ];

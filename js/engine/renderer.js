@@ -2008,6 +2008,32 @@ AjunGame.Renderer = (function () {
       ctx.restore();
     });
 
+    // 갈릴레오·뉴턴·맥스웰 공전 미니 행성 / 빛 사과 위성
+    var rBoon = player.getBoon ? player.getBoon() : null;
+    if (rBoon && rBoon.orbitSatellites > 0) {
+      var oCx = player.x + player.w / 2;
+      var oCy = player.y + player.h / 2;
+      for (var oi = 0; oi < rBoon.orbitSatellites; oi++) {
+        var oAng = (player.orbitAngle || 0) + (oi * Math.PI * 2) / rBoon.orbitSatellites;
+        var sx = oCx + Math.cos(oAng) * 78;
+        var sy = oCy + Math.sin(oAng) * 52;
+        ctx.save();
+        ctx.fillStyle = oi % 2 === 0 ? '#ffd43b' : '#63e6be';
+        ctx.strokeStyle = '#3d2817';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#fff9db';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 18, 6, -0.35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // 충격파 (캐릭터별 스타일)
     player.shockwaves.forEach(function (sw) {
       if (AjunGame.CharVfx && AjunGame.CharVfx.drawShockwave) {

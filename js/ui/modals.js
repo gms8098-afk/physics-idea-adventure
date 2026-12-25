@@ -191,7 +191,7 @@ AjunGame.Modals = (function () {
           ? '<img class="weapon-art-icon" src="' + AjunGame.Assets.resolveSrc(AjunGame.Assets.getWeaponIconPath(w)) + '" alt="' + w.name + '">'
           : ico('sword', 'ico-md');
         return '<div class="hub-card ' + (eq ? 'is-equipped' : '') + '">' +
-          '<div class="hub-card-head"><span class="hub-emblem">' + wIconHtml + '</span><div><strong>' + w.name + '</strong><small>공격 +' + w.damageBonus + ' · 사거리 +' + w.rangeBonus + '</small></div></div>' +
+          '<div class="hub-card-head"><span class="hub-emblem">' + wIconHtml + '</span><div><strong>' + w.name + (w.elementSymbol && w.elementSymbol !== '·' ? (' <span class="elem-reactor-pill">' + w.elementSymbol + '</span>') : '') + '</strong><small>공격 +' + w.damageBonus + ' · 사거리 +' + w.rangeBonus + '</small></div></div>' +
           (w.perkLabel ? '<div class="weapon-perk-tag">' + w.perkLabel + '</div>' : '') +
           '<p>' + w.description + '</p>' +
           '<div class="hub-cost">' + (owned ? '제작 완료' : ('코인 ' + w.craftCost.runCoins + '원' + (matText ? ' · ' + matText : ''))) + '</div>' +
@@ -201,12 +201,13 @@ AjunGame.Modals = (function () {
           '</div>';
       }).join('');
 
+      var boonBoxCost = (save.getBoonBoxCost && save.getBoonBoxCost()) || rCfg.boonBoxCostCoins || 160;
       content.innerHTML =
         '<div class="ledger-bar">' +
           '<span>' + ico('coin', 'ico-sm') + ' 탐험 코인 상점 · 보유 <b>' + run.runCoins + '원</b></span>' +
           '<div class="bar-actions">' +
             '<button class="ledger-btn btn-wax" id="btn-buy-potion">' + ico('potion', 'ico-xs') + ' 열매 물약 (' + rCfg.potionCostCoins + '원)</button>' +
-            '<button class="ledger-btn btn-slate" id="btn-buy-boonbox">' + ico('flask', 'ico-xs') + ' 축복 상자 (' + rCfg.boonBoxCostCoins + '원)</button>' +
+            '<button class="ledger-btn btn-slate" id="btn-buy-boonbox">' + ico('flask', 'ico-xs') + ' 축복 상자 (' + boonBoxCost + '원)</button>' +
           '</div>' +
         '</div>' +
         '<div class="hub-grid">' + wHtml + '</div>';
@@ -235,11 +236,13 @@ AjunGame.Modals = (function () {
       });
       var bb = el('btn-buy-boonbox');
       if (bb) bb.addEventListener('click', function () {
-        if (run.runCoins < rCfg.boonBoxCostCoins) {
+        var curCost = (save.getBoonBoxCost && save.getBoonBoxCost()) || rCfg.boonBoxCostCoins || 160;
+        if (run.runCoins < curCost) {
           if (callbacks.onToast) callbacks.onToast('탐험 코인이 부족합니다.');
           return;
         }
-        run.runCoins -= rCfg.boonBoxCostCoins;
+        run.runCoins -= curCost;
+        if (save.incrementBoonBoxBuyCount) save.incrementBoonBoxBuyCount();
         openBoonChooser();
       });
     } else if (currentCampTab === 'mirror') {
@@ -275,25 +278,37 @@ AjunGame.Modals = (function () {
       });
     } else if (currentCampTab === 'characters') {
       var nextLockedId = save.getNextLockedCharacterId();
+      var partnerChar = save.getPartnerCharacter ? save.getPartnerCharacter() : null;
+      var hasMulti = (persist.unlockedCharacters || []).length >= 2;
       var cHtml = (AjunGame.DATA.CHARACTERS || []).map(function (ch) {
         var unlocked = save.isCharacterUnlocked(ch.id);
         var selected = persist.selectedCharId === ch.id;
+        var isPartner = Boolean(partnerChar && partnerChar.id === ch.id);
         var isNext = ch.id === nextLockedId;
         var portraitSrc = AjunGame.Assets.resolveSrc(AjunGame.Assets.getCharacterPortraitPath(ch));
-        var btnText = selected ? '출전 중' : (unlocked ? '선택하기' : (isNext ? ('영구 머니 ' + ch.unlockCost + ' 해금') : '이전 단계 해금 필요'));
+        var btnText = selected ? '출전 중' : (unlocked ? '출전하기' : (isNext ? ('영구 머니 ' + ch.unlockCost + ' 해금') : '이전 단계 해금 필요'));
         var canAct = selected ? false : (unlocked || (isNext && persist.permGold >= ch.unlockCost));
-        return '<div class="hub-card char-hub-card ' + (selected ? 'is-equipped' : '') + '">' +
+        var actionsHtml = '';
+        if (unlocked && hasMulti) {
+          actionsHtml = '<div class="char-action-row">' +
+            '<button class="ledger-btn ' + (selected ? 'btn-moss' : 'btn-brass') + '" data-char="' + ch.id + '">' + (selected ? '출전 중' : '출전하기') + '</button>' +
+            '<button class="ledger-btn ' + (isPartner ? 'btn-slate' : 'btn-stone') + '" data-partner="' + ch.id + '"' + (selected ? ' disabled' : '') + '>' + (isPartner ? '파트너 중' : '파트너 지정') + '</button>' +
+          '</div>';
+        } else {
+          actionsHtml = '<button class="ledger-btn ' + (selected ? 'btn-moss' : (canAct ? 'btn-brass' : 'btn-stone')) + '" data-char="' + ch.id + '">' + btnText + '</button>';
+        }
+        return '<div class="hub-card char-hub-card ' + (selected ? 'is-equipped' : (isPartner ? 'is-partner' : '')) + '">' +
           '<div class="hub-card-head">' +
             '<div class="mini-portrait" style="border-color:' + ch.primaryColor + '"><img src="' + portraitSrc + '" alt="' + ch.name + '"></div>' +
-            '<div><strong>' + ch.name + ' <em class="grade-tag">' + (ch.grade || 1) + '등급</em></strong>' +
+            '<div><strong>' + ch.name + ' <em class="grade-tag">' + (ch.grade || 1) + '등급</em>' + (isPartner ? ' <span class="partner-pill">파트너</span>' : '') + '</strong>' +
             '<small>' + ch.ideaType + ' · ' + ch.traitName + '</small></div>' +
           '</div>' +
           '<p>' + ch.traitDesc + '</p>' +
-          '<button class="ledger-btn ' + (selected ? 'btn-moss' : (canAct ? 'btn-brass' : 'btn-stone')) + '" data-char="' + ch.id + '">' + btnText + '</button>' +
+          actionsHtml +
           '</div>';
       }).join('');
       content.innerHTML =
-        '<div class="ledger-bar"><span>' + ico('gem', 'ico-sm') + ' 《물리 이데아 도감》 · 보유 영구 머니 <b>' + persist.permGold + '</b> (기본 1종 + 순차 7단계 + 보너스 2종)</span></div>' +
+        '<div class="ledger-bar"><span>' + ico('gem', 'ico-sm') + ' 《물리 이데아 도감》 · 보유 영구 머니 <b>' + persist.permGold + '</b> (2명 이상 해금 시 <b>R</b> 키 교대 태그!)</span></div>' +
         '<div class="hub-grid">' + cHtml + '</div>';
       content.querySelectorAll('[data-char]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -315,6 +330,17 @@ AjunGame.Modals = (function () {
             if (callbacks.onToast) callbacks.onToast(res.character.name + ' 친구가 합류했습니다!');
             renderCampTab();
           } else if (callbacks.onToast) callbacks.onToast(res.msg);
+        });
+      });
+      content.querySelectorAll('[data-partner]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-partner');
+          if (save.setPartnerCharacter && save.setPartnerCharacter(id)) {
+            if (AjunGame.Sound) AjunGame.Sound.ui();
+            if (callbacks.onCharacterChanged) callbacks.onCharacterChanged(save.getSelectedCharacter());
+            if (callbacks.onToast) callbacks.onToast('교대 태그 파트너가 변경되었어요! (R 키)');
+            renderCampTab();
+          }
         });
       });
     } else if (currentCampTab === 'camp') {
@@ -410,11 +436,51 @@ AjunGame.Modals = (function () {
     });
   }
 
-  function pickThreeDistinctBoons(forceDuo) {
+  function hasUndiscoveredDuoHint(sciId, ownedSci) {
+    var duos = AjunGame.DATA.DUO_BOONS || [];
+    for (var i = 0; i < duos.length; i++) {
+      var d = duos[i];
+      if (!d || !Array.isArray(d.requires) || d.requires.length < 2) continue;
+      if (AjunGame.Save && AjunGame.Save.isDiscovered && AjunGame.Save.isDiscovered('duo', d.id)) continue;
+      if (d.requires.indexOf(sciId) >= 0) {
+        var other = d.requires.find(function (s) { return s !== sciId; });
+        if (other && ownedSci[other]) return true;
+      }
+    }
+    return false;
+  }
+
+  function isScientistResonant(sci) {
+    if (!sci || !Array.isArray(sci.relatedIdeas) || !AjunGame.Save) return false;
+    var active = AjunGame.Save.getSelectedCharacter ? AjunGame.Save.getSelectedCharacter() : null;
+    var partner = AjunGame.Save.getPartnerCharacter ? AjunGame.Save.getPartnerCharacter() : null;
+    if (active && sci.relatedIdeas.indexOf(active.name) >= 0) return true;
+    if (partner && sci.relatedIdeas.indexOf(partner.name) >= 0) return true;
+    return false;
+  }
+
+  function pickThreeDistinctBoons(forceDuo, opts) {
+    opts = opts || {};
     var run = AjunGame.Save.getRun();
     var ownedIds = {};
-    run.activeBoons.forEach(function (b) { ownedIds[b.id] = true; });
-    var available = (AjunGame.DATA.BOONS || []).filter(function (b) { return !ownedIds[b.id]; });
+    var ownedBySci = {};
+    var ownedSci = {};
+    run.activeBoons.forEach(function (b) {
+      ownedIds[b.id] = true;
+      if (b.scientistId) {
+        ownedSci[b.scientistId] = true;
+        ownedBySci[b.scientistId] = (ownedBySci[b.scientistId] || 0) + 1;
+      }
+      if (b.partnerId) ownedSci[b.partnerId] = true;
+    });
+    var available = (AjunGame.DATA.BOONS || []).filter(function (b) {
+      if (ownedIds[b.id]) return false;
+      if (b.slot === 'legendary' && !opts.allowLegendary && (ownedBySci[b.scientistId] || 0) < 2) return false;
+      return true;
+    });
+    if (available.length < 3) {
+      available = (AjunGame.DATA.BOONS || []).filter(function (b) { return !ownedIds[b.id]; });
+    }
     if (available.length < 3) available = (AjunGame.DATA.BOONS || []).slice();
 
     var rarities = AjunGame.DATA.BOON_RARITIES || {};
@@ -424,7 +490,16 @@ AjunGame.Modals = (function () {
 
     var duos = findEligibleDuos();
     if (duos.length > 0 && (forceDuo || Math.random() < 0.65)) {
-      picks.push(Object.assign({}, duos[0], { rarity: 'duo', rarityMult: 1.0, rarityLabel: '전설 합체' }));
+      var chosenDuo = duos[Math.floor(Math.random() * duos.length)];
+      var dSci = (AjunGame.DATA.SCIENTISTS || []).find(function (s) { return s.id === chosenDuo.scientistId; });
+      var pSci = (AjunGame.DATA.SCIENTISTS || []).find(function (s) { return s.id === chosenDuo.partnerId; });
+      picks.push(Object.assign({}, chosenDuo, {
+        rarity: 'duo',
+        rarityMult: 1.0,
+        rarityLabel: '전설 합체',
+        resonant: isScientistResonant(dSci) || isScientistResonant(pSci),
+        isNewDiscovery: !(AjunGame.Save && AjunGame.Save.isDiscovered && AjunGame.Save.isDiscovered('duo', chosenDuo.id))
+      }));
     }
 
     var bySci = {};
@@ -434,14 +509,19 @@ AjunGame.Modals = (function () {
     });
     var sciIds = Object.keys(bySci).sort(function () { return Math.random() - 0.5; });
     for (var i = 0; i < sciIds.length && picks.length < 3; i++) {
-      var list = bySci[sciIds[i]];
+      var sid = sciIds[i];
+      var list = bySci[sid];
       var raw = list[Math.floor(Math.random() * list.length)];
-      var rKey = rollBoonRarity(isElite, isNight);
+      var rKey = raw.slot === 'legendary' ? 'epic' : rollBoonRarity(isElite, isNight);
       var rMeta = rarities[rKey] || { label: '일반', mult: 1.0 };
+      var sciObj = (AjunGame.DATA.SCIENTISTS || []).find(function (s) { return s.id === sid; });
       picks.push(Object.assign({}, raw, {
         rarity: rKey,
         rarityMult: rMeta.mult || 1.0,
-        rarityLabel: rMeta.label || '일반'
+        rarityLabel: rMeta.label || '일반',
+        resonant: isScientistResonant(sciObj),
+        undiscoveredDuoHint: hasUndiscoveredDuoHint(sid, ownedSci),
+        isNewDiscovery: !(AjunGame.Save && AjunGame.Save.isDiscovered && AjunGame.Save.isDiscovered('boon', raw.id))
       }));
     }
     return picks;
@@ -452,6 +532,7 @@ AjunGame.Modals = (function () {
     var container = el('boon-cards');
     if (!container) return;
     var rarities = AjunGame.DATA.BOON_RARITIES || {};
+    var slotMetaMap = AjunGame.DATA.BOON_SLOTS || {};
     var numerals = ['I', 'II', 'III'];
     container.innerHTML = currentBoonChoices.map(function (b, idx) {
       if (b.scientistId && AjunGame.Save && AjunGame.Save.recordScientistSeen) {
@@ -461,12 +542,20 @@ AjunGame.Modals = (function () {
       var pSrc = AjunGame.Assets.getScientistPortraitSrc(b.scientistId);
       var rKey = b.isDuo ? 'duo' : (b.rarity || 'common');
       var rMeta = rarities[rKey] || { label: b.rarityLabel || '일반', badgeColor: '#495057', badgeBg: '#f1f3f5' };
+      var sKey = b.isDuo ? 'duo' : (b.slot || 'attack');
+      var sMeta = slotMetaMap[sKey] || { label: '축복', color: '#495057', bg: '#f1f3f5' };
       var powerNote = (b.rarityMult && b.rarityMult > 1) ? (' · 효과 ' + Math.round(b.rarityMult * 100) + '%') : '';
-      return '<button class="boon-scroll is-' + rKey + (b.isDuo ? ' is-duo' : '') + '" type="button" data-boon-idx="' + idx + '" style="--boon-accent:' + b.color + '">' +
+      var badges = '<span class="boon-slot-pill" style="background:' + sMeta.bg + ';color:' + sMeta.color + '">' + sMeta.label + '</span>';
+      if (b.resonant) badges += '<span class="boon-resonant-pill">공명 진화 +20%</span>';
+      if (b.undiscoveredDuoHint) badges += '<span class="boon-duo-hint-pill">? 새로운 합체 예감!</span>';
+      if (b.isNewDiscovery) badges += '<span class="boon-new-pill">NEW! +30</span>';
+
+      return '<button class="boon-scroll is-' + rKey + (b.isDuo ? ' is-duo' : '') + (b.resonant ? ' is-resonant' : '') + '" type="button" data-boon-idx="' + idx + '" style="--boon-accent:' + b.color + '">' +
         '<div class="scroll-crest">' +
           '<span class="scroll-roman">' + numerals[idx] + '</span>' +
           '<div class="scroll-portrait-ring"><img src="' + pSrc + '" alt="' + b.scientist + '"></div>' +
           '<span class="boon-rarity-pill is-' + rKey + '" style="background:' + rMeta.badgeBg + ';color:' + rMeta.badgeColor + '">' + rMeta.label + powerNote + '</span>' +
+          '<div class="boon-badges-row">' + badges + '</div>' +
           '<strong class="scroll-sci-name">' + b.scientist + '</strong>' +
           '<small class="scroll-sci-era">' + (b.isDuo ? '합체 시너지' : ((sci.era || '') + ' · ' + b.discovery)) + '</small>' +
         '</div>' +
@@ -587,7 +676,7 @@ AjunGame.Modals = (function () {
       '</div>' +
       '<h3>' + bossData.bossName + ' 격파</h3>' +
       '<p class="sci-tip">과학 상식: ' + bossData.scienceTip + '</p>' +
-      '<div class="clear-rewards">보상 · 별조각 +' + Math.round(bossData.rewards.starShards * rewMult) + ' / 영구 머니 +' + Math.round(bossData.rewards.permGold * rewMult) + '</div>' +
+      '<div class="clear-rewards">보상 · 별조각 +' + (run.earnedStarShards || 0) + ' / 영구 머니 +' + (run.earnedPermGold || 0) + ' (이번 탐험 누적)</div>' +
       '<div class="clear-rewards" style="margin-top:6px;background:#fff9db">최고 콤보 ' + (run.maxCombo || 0) + '연타 · 패리 반사 ' + (run.parryCount || 0) + '회 · 완벽 회피 ' + (run.perfectDodgeCount || 0) + '회</div>';
     var nextBtn = el('btn-clear-next');
     if (nextBtn) {
@@ -608,6 +697,7 @@ AjunGame.Modals = (function () {
     dash: '회피 (대시)',
     focus: '집중 회복',
     spell: '이데아 필살기',
+    tag: '2인 교대 태그',
     potion: '열매 물약',
     interact: '거점 · 문 열기',
     inventory: '모험 가방'
@@ -1108,28 +1198,86 @@ AjunGame.Modals = (function () {
     } else if (currentCodexTab === 'scientists') {
       var scientists = AjunGame.DATA.SCIENTISTS || [];
       var boons = AjunGame.DATA.BOONS || [];
+      var duos = AjunGame.DATA.DUO_BOONS || [];
+      var reactions = AjunGame.DATA.REACTIONS || [];
+      var slotMetaMap = AjunGame.DATA.BOON_SLOTS || {};
       var seenScis = persist.seenScientists || [];
-      var sCnt = scientists.filter(function (s) { return seenScis.indexOf(s.id) >= 0; }).length;
-      var sPct = scientists.length > 0 ? Math.round((sCnt / scientists.length) * 100) : 0;
+      var discSummary = (AjunGame.Save && AjunGame.Save.getDiscoverySummary) ? AjunGame.Save.getDiscoverySummary() : {
+        reactions: { found: (persist.discoveredReactions || []).length, total: reactions.length },
+        boons: { found: (persist.discoveredBoons || []).length, total: boons.length },
+        duos: { found: (persist.discoveredDuos || []).length, total: duos.length }
+      };
+      var isDisc = function (k, id) {
+        return AjunGame.Save && AjunGame.Save.isDiscovered ? AjunGame.Save.isDiscovered(k, id) : false;
+      };
+      var rxBonusGold = (window.GAME_CONFIG && window.GAME_CONFIG.ROGUELITE && window.GAME_CONFIG.ROGUELITE.discoveryBonusGold) || 30;
+
+      // 1) 6대 물리×원소 대반응 노트
+      var rxCards = reactions.map(function (rx) {
+        var found = isDisc('reaction', rx.id);
+        return '<div class="secret-card ' + (found ? 'is-found' : 'is-mystery') + '">' +
+          '<div class="secret-card-head">' +
+            '<strong>' + (found ? rx.name : '???') + '</strong>' +
+            '<span class="codex-tag ' + (found ? 'is-clear' : 'is-lock') + '">' + (found ? '발견!' : '미발견') + '</span>' +
+          '</div>' +
+          (found
+            ? ('<div class="secret-formula">' + rx.formula + '</div><p class="secret-effect">' + rx.effectText + '</p>')
+            : ('<p class="secret-riddle">힌트: ' + rx.riddle + '</p>')) +
+        '</div>';
+      }).join('');
+
+      // 2) 21종 과학자 합체 비밀 도감
+      var sciMap = {};
+      scientists.forEach(function (s) { sciMap[s.id] = s; });
+      var duoCards = duos.map(function (d) {
+        var found = isDisc('duo', d.id);
+        var pairLabel = (d.requires || []).map(function (sid) { return (sciMap[sid] && sciMap[sid].name) || sid; }).join(' × ');
+        return '<div class="secret-card ' + (found ? 'is-found' : 'is-mystery') + '">' +
+          '<div class="secret-card-head">' +
+            '<strong>' + (found ? d.name : '???') + '</strong>' +
+            '<span class="codex-tag ' + (found ? 'is-clear' : 'is-lock') + '">' + (found ? '합체!' : '비밀') + '</span>' +
+          '</div>' +
+          '<div class="secret-formula">' + pairLabel + '</div>' +
+          (found
+            ? ('<p class="secret-effect">' + d.description + '</p>')
+            : ('<p class="secret-riddle">힌트: ' + (d.riddle || '두 과학자의 축복을 함께 모아 보자!') + '</p>')) +
+        '</div>';
+      }).join('');
+
+      // 3) 7인 과학자 축복 35종 (5슬롯 칩)
       var sCards = scientists.map(function (s) {
         var met = seenScis.indexOf(s.id) >= 0;
         var src = AjunGame.Assets.getScientistPortraitSrc(s.id);
-        var boonNames = boons.filter(function (b) { return b.scientistId === s.id; }).map(function (b) { return b.name; }).join(' · ');
-        return '<div class="codex-card">' +
+        var myBoons = boons.filter(function (b) { return b.scientistId === s.id; });
+        var myFound = myBoons.filter(function (b) { return isDisc('boon', b.id); }).length;
+        var chipsHtml = myBoons.map(function (b) {
+          var found = isDisc('boon', b.id);
+          var sl = (slotMetaMap[b.slot] && slotMetaMap[b.slot].label) || b.slot || '축복';
+          return '<div class="sci-slot-chip ' + (found ? '' : 'is-mystery') + '" title="' + (found ? b.description : (b.riddle || '모험에서 발견해 보세요!')) + '">' +
+            '<div>' + sl + '</div>' +
+            '<div>' + (found ? b.name : '???') + '</div>' +
+          '</div>';
+        }).join('');
+        return '<div class="codex-card" style="grid-column:span 1">' +
           '<div class="codex-portrait is-round" style="border-color:' + s.color + '"><img src="' + src + '" alt="' + s.name + '"></div>' +
           '<div class="codex-info">' +
-            '<div class="codex-title-row"><strong>' + s.name + '</strong><span class="codex-tag ' + (met ? 'is-clear' : 'is-lock') + '">' + (met ? '만남 완료' : '미조우') + '</span></div>' +
-            '<div class="codex-sub">' + s.era + ' · ' + s.discovery + ' · ' + s.title + '</div>' +
-            '<p class="codex-tip">“' + s.quote + '”</p>' +
-            (boonNames ? '<div class="codex-sub">축복: ' + boonNames + '</div>' : '') +
+            '<div class="codex-title-row"><strong>' + s.name + '</strong><span class="codex-tag ' + (met ? 'is-clear' : 'is-lock') + '">' + myFound + '/' + myBoons.length + ' 발견</span></div>' +
+            '<div class="codex-sub">' + s.era + ' · ' + s.discovery + ' · 공명: ' + (s.relatedIdeas || []).join(', ') + '</div>' +
+            '<div class="sci-slot-row">' + chipsHtml + '</div>' +
           '</div>' +
         '</div>';
       }).join('');
+
       body.innerHTML =
-        '<div class="codex-progress-bar">' +
-          '<span>' + ico('sparkles', 'ico-sm') + ' 조우한 축복의 과학자 · <b>' + sCnt + ' / ' + scientists.length + '</b> (' + sPct + '%)</span>' +
-          '<div class="codex-meter"><div class="codex-meter-fill" style="width:' + sPct + '%"></div></div>' +
+        '<div class="discovery-summary-bar">' +
+          '<span>' + ico('sparkles', 'ico-sm') + ' 비밀 발견 도감 · 최초 발견마다 영구 머니 <b>+' + rxBonusGold + '</b>!</span>' +
+          '<span>대반응 <b>' + discSummary.reactions.found + '/' + discSummary.reactions.total + '</b> · 축복 <b>' + discSummary.boons.found + '/' + discSummary.boons.total + '</b> · 합체 <b>' + discSummary.duos.found + '/' + discSummary.duos.total + '</b></span>' +
         '</div>' +
+        '<div class="secret-section-title"><span>6대 물리×원소 대반응 노트</span><small>' + discSummary.reactions.found + ' / ' + discSummary.reactions.total + '</small></div>' +
+        '<div class="secret-grid">' + rxCards + '</div>' +
+        '<div class="secret-section-title"><span>21종 과학자 합체 비밀 도감</span><small>' + discSummary.duos.found + ' / ' + discSummary.duos.total + '</small></div>' +
+        '<div class="secret-grid">' + duoCards + '</div>' +
+        '<div class="secret-section-title"><span>7인 과학자 축복 35종</span><small>' + discSummary.boons.found + ' / ' + discSummary.boons.total + '</small></div>' +
         '<div class="codex-grid">' + sCards + '</div>';
     }
   }

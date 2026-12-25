@@ -63,12 +63,11 @@ AjunGame.Loot = (function () {
 
   function spawnBossLoot(boss) {
     var r = boss.data.rewards || { runCoins: 240, starShards: 8, permGold: 120 };
-    var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
     var cx = boss.x + boss.w / 2;
     var cy = boss.y + boss.h / 2;
+    // 별조각/영구 머니는 handleBossDefeat에서 단일 정산하므로, 여기서는 축하용 코인과 회복 하트만 드랍 (중복 지급 버그 방지)
     for (var i = 0; i < 4; i++) spawnDrop('coin', cx, cy, Math.round(r.runCoins / 4));
-    for (var s = 0; s < 3; s++) spawnDrop('star', cx, cy, Math.max(1, Math.round((r.starShards * rewMult) / 3)));
-    for (var g = 0; g < 3; g++) spawnDrop('gem', cx, cy, Math.max(10, Math.round((r.permGold * rewMult) / 3)));
+    spawnDrop('heart', cx, cy - 10, 30);
   }
 
   function pullAllToward(tx, ty, speed) {

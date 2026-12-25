@@ -30,6 +30,7 @@ AjunGame.Save = (function () {
     },
     unlockedCharacters: ['kini'],
     selectedCharId: 'kini',
+    partnerCharId: null,
     ownedCampItems: ['cozy_tent', 'warm_campfire'],
     placedCampItems: ['cozy_tent', 'warm_campfire'],
     highestStageCleared: 0,             // 0..10 (1번 수소 H = stageIndex 0)
@@ -53,7 +54,10 @@ AjunGame.Save = (function () {
       deathDefianceWins: 0
     },
     bestiary: {},
-    seenScientists: []
+    seenScientists: [],
+    discoveredReactions: [],
+    discoveredBoons: [],
+    discoveredDuos: []
   };
 
   function clone(obj) {
@@ -73,6 +77,13 @@ AjunGame.Save = (function () {
     if (!p.selectedCharId || p.unlockedCharacters.indexOf(p.selectedCharId) === -1) {
       p.selectedCharId = p.unlockedCharacters[0] || 'kini';
     }
+    if (p.unlockedCharacters.length >= 2) {
+      if (!p.partnerCharId || p.partnerCharId === p.selectedCharId || p.unlockedCharacters.indexOf(p.partnerCharId) === -1) {
+        p.partnerCharId = p.unlockedCharacters.find(function (cid) { return cid !== p.selectedCharId; }) || null;
+      }
+    } else {
+      p.partnerCharId = null;
+    }
     if (!Array.isArray(p.ownedCampItems)) p.ownedCampItems = ['cozy_tent', 'warm_campfire'];
     if (!Array.isArray(p.placedCampItems)) p.placedCampItems = p.ownedCampItems.slice();
     if (!Array.isArray(p.defeatedBosses)) p.defeatedBosses = [];
@@ -88,6 +99,9 @@ AjunGame.Save = (function () {
     p.stats = Object.assign(clone(DEFAULT_PERSIST.stats), (parsed.stats && typeof parsed.stats === 'object') ? parsed.stats : {});
     if (!p.bestiary || typeof p.bestiary !== 'object') p.bestiary = {};
     if (!Array.isArray(p.seenScientists)) p.seenScientists = [];
+    if (!Array.isArray(p.discoveredReactions)) p.discoveredReactions = [];
+    if (!Array.isArray(p.discoveredBoons)) p.discoveredBoons = [];
+    if (!Array.isArray(p.discoveredDuos)) p.discoveredDuos = [];
     return p;
   }
 
@@ -115,6 +129,7 @@ AjunGame.Save = (function () {
       craftedWeapons: ['wood_sword'],
       equippedWeaponId: 'wood_sword',
       activeBoons: [],
+      boonBoxBuyCount: 0,
       deathDefiancesLeft: 0,
       rerollsLeft: 1,
       maxCombo: 0,
@@ -314,6 +329,7 @@ AjunGame.Save = (function () {
       },
       unlockedCharacters: allCharIds,
       selectedCharId: 'kini',
+      partnerCharId: allCharIds[1] || 'gramong',
       ownedCampItems: ['cozy_tent', 'warm_campfire', 'storybook_shelf', 'star_lamp', 'flower_garden', 'wooden_bench', 'trophy_flag', 'mini_fountain'],
       placedCampItems: ['cozy_tent', 'warm_campfire', 'storybook_shelf', 'star_lamp'],
       highestStageCleared: 10,
@@ -326,7 +342,10 @@ AjunGame.Save = (function () {
       achievements: [],
       stats: clone(DEFAULT_PERSIST.stats),
       bestiary: testBestiary,
-      seenScientists: testSci
+      seenScientists: testSci,
+      discoveredReactions: [],
+      discoveredBoons: [],
+      discoveredDuos: []
     };
     slot.empty = false;
     slot.isTestSlot = true;
@@ -480,6 +499,7 @@ AjunGame.Save = (function () {
       craftedWeapons: ['wood_sword'],
       equippedWeaponId: 'wood_sword',
       activeBoons: [],
+      boonBoxBuyCount: 0,
       deathDefiancesLeft: ddLevel,
       rerollsLeft: 1 + extraReroll,
       maxCombo: 0,
@@ -510,8 +530,10 @@ AjunGame.Save = (function () {
 
     var convertedPerm = 0;
     var rCfg = (window.GAME_CONFIG && window.GAME_CONFIG.ROGUELITE) || {};
+    var isDefeat = (reason || 'defeat') === 'defeat';
     if (rCfg.convertRunCoinsOnDeath && lostCoins > 0) {
-      convertedPerm = Math.floor(lostCoins * (rCfg.runCoinConversionRate || 0.25));
+      var rate = isDefeat ? (rCfg.runCoinConversionRate || 0.35) : (rCfg.clearCoinConversionRate || 0.25);
+      convertedPerm = Math.floor(lostCoins * rate);
       if (convertedPerm > 0) {
         persist.permGold += convertedPerm;
       }
@@ -562,6 +584,7 @@ AjunGame.Save = (function () {
     run.craftedWeapons = ['wood_sword'];
     run.equippedWeaponId = 'wood_sword';
     run.activeBoons = [];
+    run.boonBoxBuyCount = 0;
     run.rerollsLeft = 1 + (getUpgradeLevel('loot_luck') >= 3 ? 1 : 0);
     run.maxCombo = 0;
     run.parryCount = 0;
@@ -664,12 +687,90 @@ AjunGame.Save = (function () {
     return true;
   }
 
+  function getBoonBoxCost() {
+    var rCfg = (window.GAME_CONFIG && window.GAME_CONFIG.ROGUELITE) || {};
+    var costs = Array.isArray(rCfg.boonBoxCosts) && rCfg.boonBoxCosts.length ? rCfg.boonBoxCosts : [160, 240, 340];
+    var idx = Math.max(0, run.boonBoxBuyCount || 0);
+    if (idx < costs.length) return costs[idx];
+    return costs[costs.length - 1] + (idx - costs.length + 1) * 100;
+  }
+
+  function incrementBoonBoxBuyCount() {
+    run.boonBoxBuyCount = (run.boonBoxBuyCount || 0) + 1;
+    return run.boonBoxBuyCount;
+  }
+
+  var discoveryListeners = [];
+  function onDiscoveryUnlocked(cb) {
+    if (typeof cb === 'function') discoveryListeners.push(cb);
+  }
+
+  function getDiscoveryArray(kind) {
+    if (kind === 'reaction') {
+      if (!Array.isArray(persist.discoveredReactions)) persist.discoveredReactions = [];
+      return persist.discoveredReactions;
+    }
+    if (kind === 'duo') {
+      if (!Array.isArray(persist.discoveredDuos)) persist.discoveredDuos = [];
+      return persist.discoveredDuos;
+    }
+    if (!Array.isArray(persist.discoveredBoons)) persist.discoveredBoons = [];
+    return persist.discoveredBoons;
+  }
+
+  function isDiscovered(kind, id) {
+    return getDiscoveryArray(kind).indexOf(id) >= 0;
+  }
+
+  function recordDiscovery(kind, id) {
+    if (!id) return false;
+    var arr = getDiscoveryArray(kind);
+    if (arr.indexOf(id) >= 0) return false;
+    arr.push(id);
+    var rCfg = (window.GAME_CONFIG && window.GAME_CONFIG.ROGUELITE) || {};
+    var rewardGold = rCfg.discoveryBonusGold || 30;
+    persist.permGold += rewardGold;
+    run.earnedPermGold += rewardGold;
+    save();
+
+    var title = id;
+    var subtitle = '비밀 발견!';
+    var icon = 'sparkles';
+    if (kind === 'reaction' && AjunGame.Reactions && AjunGame.Reactions.getById) {
+      var rx = AjunGame.Reactions.getById(id);
+      if (rx) { title = rx.name; icon = rx.icon || 'flask'; subtitle = '물리×원소 대반응 발견!'; }
+    } else if (kind === 'duo') {
+      var dObj = (AjunGame.DATA.DUO_BOONS || []).find(function (d) { return d.id === id; });
+      if (dObj) { title = dObj.name; icon = 'sparkles'; subtitle = '과학자 합체 발견!'; }
+    } else {
+      var bObj = (AjunGame.DATA.BOONS || []).find(function (b) { return b.id === id; });
+      if (bObj) { title = bObj.name; icon = 'scroll'; subtitle = bObj.scientist + ' 축복 발견!'; }
+    }
+    var payload = { kind: kind, id: id, rewardGold: rewardGold, title: title, subtitle: subtitle, icon: icon };
+    discoveryListeners.forEach(function (cb) {
+      try { cb(payload); } catch (e) {}
+    });
+    return true;
+  }
+
+  function getDiscoverySummary() {
+    var rxTotal = (AjunGame.DATA.REACTIONS || []).length || 6;
+    var boonTotal = (AjunGame.DATA.BOONS || []).length || 35;
+    var duoTotal = (AjunGame.DATA.DUO_BOONS || []).length || 21;
+    return {
+      reactions: { found: getDiscoveryArray('reaction').length, total: rxTotal },
+      boons: { found: getDiscoveryArray('boon').length, total: boonTotal },
+      duos: { found: getDiscoveryArray('duo').length, total: duoTotal }
+    };
+  }
+
   function addBoon(boon) {
     if (!boon) return false;
     if (run.activeBoons.some(function (b) { return b.id === boon.id; })) return false;
     run.activeBoons.push(boon);
     if (boon.scientistId) recordScientistSeen(boon.scientistId);
     if (boon.partnerId) recordScientistSeen(boon.partnerId);
+    recordDiscovery(boon.isDuo ? 'duo' : 'boon', boon.id);
     if (boon.isDuo) {
       persist.stats.duoBoonsPicked = (persist.stats.duoBoonsPicked || 0) + 1;
       save();
@@ -690,20 +791,37 @@ AjunGame.Save = (function () {
     return null;
   }
 
+  function ensurePartnerValid() {
+    if (persist.unlockedCharacters.length < 2) {
+      persist.partnerCharId = null;
+      return;
+    }
+    if (!persist.partnerCharId || persist.partnerCharId === persist.selectedCharId || persist.unlockedCharacters.indexOf(persist.partnerCharId) === -1) {
+      persist.partnerCharId = persist.unlockedCharacters.find(function (cid) { return cid !== persist.selectedCharId; }) || null;
+    }
+  }
+
   function unlockCharacter(charId) {
     var ch = (AjunGame.DATA.CHARACTERS || []).find(function (c) { return c.id === charId; });
     if (!ch) return { ok: false, msg: '캐릭터를 찾을 수 없어요.' };
     if (isCharacterUnlocked(charId)) {
+      if (persist.partnerCharId === charId) persist.partnerCharId = persist.selectedCharId;
       persist.selectedCharId = charId;
+      ensurePartnerValid();
       save();
       return { ok: true, selectedOnly: true, character: ch };
     }
     if (persist.permGold < ch.unlockCost) {
       return { ok: false, msg: '영구 게임 머니가 ' + (ch.unlockCost - persist.permGold) + '개 부족해요!' };
     }
+    var prevActive = persist.selectedCharId;
     persist.permGold -= ch.unlockCost;
     persist.unlockedCharacters.push(charId);
     persist.selectedCharId = charId;
+    if (!persist.partnerCharId && prevActive && prevActive !== charId) {
+      persist.partnerCharId = prevActive;
+    }
+    ensurePartnerValid();
     save();
     if (persist.unlockedCharacters.length >= 5) unlockAchievement('idea_collector');
     if (persist.unlockedCharacters.length >= 10) unlockAchievement('idea_all');
@@ -712,7 +830,9 @@ AjunGame.Save = (function () {
 
   function selectCharacter(charId) {
     if (!isCharacterUnlocked(charId)) return false;
+    if (persist.partnerCharId === charId) persist.partnerCharId = persist.selectedCharId;
     persist.selectedCharId = charId;
+    ensurePartnerValid();
     save();
     return true;
   }
@@ -720,6 +840,30 @@ AjunGame.Save = (function () {
   function getSelectedCharacter() {
     var list = AjunGame.DATA.CHARACTERS || [];
     return list.find(function (c) { return c.id === persist.selectedCharId; }) || list[0];
+  }
+
+  function getPartnerCharacter() {
+    ensurePartnerValid();
+    if (!persist.partnerCharId || persist.partnerCharId === persist.selectedCharId) return null;
+    var list = AjunGame.DATA.CHARACTERS || [];
+    return list.find(function (c) { return c.id === persist.partnerCharId; }) || null;
+  }
+
+  function setPartnerCharacter(charId) {
+    if (!isCharacterUnlocked(charId) || charId === persist.selectedCharId) return false;
+    persist.partnerCharId = charId;
+    save();
+    return true;
+  }
+
+  function swapActiveAndPartner() {
+    var partner = getPartnerCharacter();
+    if (!partner) return null;
+    var prevActiveId = persist.selectedCharId;
+    persist.selectedCharId = partner.id;
+    persist.partnerCharId = prevActiveId;
+    save();
+    return { active: getSelectedCharacter(), partner: getPartnerCharacter() };
   }
 
   function buyCampItem(itemId) {
@@ -951,6 +1095,26 @@ AjunGame.Save = (function () {
       scatterDamage: 0,
       finisherScaleMult: 1,
       finisherRadiusBonus: 0,
+      // Phase 2 신규 35축복 + 21듀오 효과
+      dashShockwave: 0,
+      dashLightning: 0,
+      dashFlameTrail: 0,
+      prismLaserOnDash: 0,
+      spellMult: 1,
+      spellNova: false,
+      spellHeal: 0,
+      orbitSatellites: 0,
+      satelliteDamage: 0,
+      airLightning: 0,
+      airSlowProjectiles: false,
+      burnOnHit: false,
+      wallSlamFlame: false,
+      blackHoleField: false,
+      armorPierceAll: false,
+      quantumDoubleHit: false,
+      reactionBonusMult: 1,
+      resonantCount: 0,
+      // 기존 듀오 플래그 보존
       duoOrbitalDrop: false,
       duoEmStorm: false,
       duoFusionCore: false,
@@ -958,7 +1122,9 @@ AjunGame.Save = (function () {
     };
     run.activeBoons.forEach(function (b) {
       var e = b.effect || {};
-      var rm = Number(b.rarityMult) || 1;
+      var resMult = b.resonant ? 1.2 : 1.0;
+      if (b.resonant) eff.resonantCount += 1;
+      var rm = (Number(b.rarityMult) || 1) * resMult;
       if (e.moveSpeedMult) eff.moveSpeedMult *= 1 + (e.moveSpeedMult - 1) * rm;
       if (e.jumpForceMult) eff.jumpForceMult *= 1 + (e.jumpForceMult - 1) * rm;
       if (e.airControlMult) eff.airControlMult *= 1 + (e.airControlMult - 1) * rm;
@@ -969,6 +1135,8 @@ AjunGame.Save = (function () {
         eff.shockwaveRadius = Math.max(eff.shockwaveRadius, e.shockwaveRadius || 120);
         eff.shockwaveDamage += Math.round((e.shockwaveDamage || 16) * rm);
         eff.airborneForce = Math.max(eff.airborneForce, e.airborneForce || 280);
+      } else if (e.shockwaveDamage) {
+        eff.shockwaveDamage += Math.round(e.shockwaveDamage * rm);
       }
       if (e.knockbackMult) eff.knockbackMult *= 1 + (e.knockbackMult - 1) * rm;
       if (e.attackDamageBonus) eff.attackDamageBonus += Math.round(e.attackDamageBonus * rm);
@@ -990,12 +1158,19 @@ AjunGame.Save = (function () {
       if (e.twinWave) {
         eff.twinWave = true;
         eff.waveDamageRatio = Math.max(eff.waveDamageRatio, (e.waveDamageRatio || 0.55) * (rm > 1 ? 1 + (rm - 1) * 0.5 : 1));
-        eff.attackRangeBonus += Math.round((e.attackRangeBonus || 26) * rm);
+        eff.attackRangeBonus += Math.round((e.attackRangeBonus || 0) * rm);
+      } else if (e.attackRangeBonus) {
+        eff.attackRangeBonus += Math.round(e.attackRangeBonus * rm);
       }
-      if (e.shieldCooldown) eff.shieldCooldown = Math.max(8, Math.round(e.shieldCooldown / (rm > 1 ? 1 + (rm - 1) * 0.4 : 1)));
+      if (e.shieldCooldown) {
+        var nextCd = Math.max(8, Math.round(e.shieldCooldown / (rm > 1 ? 1 + (rm - 1) * 0.4 : 1)));
+        eff.shieldCooldown = eff.shieldCooldown > 0 ? Math.min(eff.shieldCooldown, nextCd) : nextCd;
+      }
       if (e.dashAfterimageDamage) {
         eff.dashAfterimageDamage += Math.round(e.dashAfterimageDamage * rm);
-        eff.slowFactor = Math.min(eff.slowFactor, e.slowFactor || 0.5);
+      }
+      if (e.slowFactor && e.slowFactor < 1) {
+        eff.slowFactor = Math.min(eff.slowFactor, e.slowFactor);
         eff.slowDuration = Math.max(eff.slowDuration, e.slowDuration || 2.0);
       }
       if (e.dashCooldownMult) eff.dashCooldownMult *= Math.max(0.55, 1 - (1 - e.dashCooldownMult) * rm);
@@ -1008,6 +1183,25 @@ AjunGame.Save = (function () {
       }
       if (e.finisherScaleMult) eff.finisherScaleMult *= 1 + (e.finisherScaleMult - 1) * rm;
       if (e.finisherRadiusBonus) eff.finisherRadiusBonus += Math.round(e.finisherRadiusBonus * rm);
+      if (e.dashShockwave) eff.dashShockwave += Math.round(e.dashShockwave * rm);
+      if (e.dashLightning) eff.dashLightning += Math.round(e.dashLightning * rm);
+      if (e.dashFlameTrail) eff.dashFlameTrail += Math.round(e.dashFlameTrail * rm);
+      if (e.prismLaserOnDash) eff.prismLaserOnDash += Math.round(e.prismLaserOnDash * rm);
+      if (e.spellMult) eff.spellMult *= 1 + (e.spellMult - 1) * rm;
+      if (e.spellNova) eff.spellNova = true;
+      if (e.spellHeal) eff.spellHeal += Math.round(e.spellHeal * rm);
+      if (e.orbitSatellites) {
+        eff.orbitSatellites = Math.min(4, Math.max(eff.orbitSatellites, e.orbitSatellites));
+        eff.satelliteDamage += Math.round((e.satelliteDamage || 14) * rm);
+      }
+      if (e.airLightning) eff.airLightning += Math.round(e.airLightning * rm);
+      if (e.airSlowProjectiles) eff.airSlowProjectiles = true;
+      if (e.burnOnHit) eff.burnOnHit = true;
+      if (e.wallSlamFlame) eff.wallSlamFlame = true;
+      if (e.blackHoleField) eff.blackHoleField = true;
+      if (e.armorPierceAll) eff.armorPierceAll = true;
+      if (e.quantumDoubleHit) eff.quantumDoubleHit = true;
+      if (e.reactionBonusMult) eff.reactionBonusMult *= 1 + (e.reactionBonusMult - 1) * rm;
       if (e.duoOrbitalDrop) eff.duoOrbitalDrop = true;
       if (e.duoEmStorm) eff.duoEmStorm = true;
       if (e.duoFusionCore) eff.duoFusionCore = true;
@@ -1040,6 +1234,8 @@ AjunGame.Save = (function () {
     getEnemyScaleMult: getEnemyScaleMult,
     getRewardMult: getRewardMult,
     useReroll: useReroll,
+    getBoonBoxCost: getBoonBoxCost,
+    incrementBoonBoxBuyCount: incrementBoonBoxBuyCount,
     recordCombo: recordCombo,
     recordParry: recordParry,
     recordPerfectDodge: recordPerfectDodge,
@@ -1052,6 +1248,10 @@ AjunGame.Save = (function () {
     isAchievementUnlocked: isAchievementUnlocked,
     unlockAchievement: unlockAchievement,
     getAchievementProgress: getAchievementProgress,
+    onDiscoveryUnlocked: onDiscoveryUnlocked,
+    isDiscovered: isDiscovered,
+    recordDiscovery: recordDiscovery,
+    getDiscoverySummary: getDiscoverySummary,
     getUpgradeLevel: getUpgradeLevel,
     getUpgradeCost: getUpgradeCost,
     buyMirrorUpgrade: buyMirrorUpgrade,
@@ -1073,6 +1273,9 @@ AjunGame.Save = (function () {
     unlockCharacter: unlockCharacter,
     selectCharacter: selectCharacter,
     getSelectedCharacter: getSelectedCharacter,
+    getPartnerCharacter: getPartnerCharacter,
+    setPartnerCharacter: setPartnerCharacter,
+    swapActiveAndPartner: swapActiveAndPartner,
     buyCampItem: buyCampItem,
     toggleCampItem: toggleCampItem,
     getBoonEffects: getBoonEffects
