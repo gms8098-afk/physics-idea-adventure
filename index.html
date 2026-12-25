@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23275d7b' stroke='%23c8a258' stroke-width='4'/%3E%3Cpath d='M32 14l5.4 11.2L50 27l-9 8.8 2.2 12.6L32 42.4 20.8 48.4 23 35.8 14 27l12.6-1.8z' fill='%23e5be65' stroke='%233d2814' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="assets/characters/char_01_kini.png?v=cartoon3">
   <title>물리 이데아 모험 — 원소의 계곡</title>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
   <main id="game-root" class="is-title" aria-label="물리 이데아 모험 게임 화면">
@@ -145,9 +145,9 @@
             <span class="med-ico"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L3 20h18L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 20L12 13l2.5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
             <span class="med-lbl">캠프</span>
           </button>
-          <button id="btn-night-mode" class="brass-medallion" type="button" title="밤 유지 모드 전환" aria-label="밤 유지 전환">
+          <button id="btn-night-mode" class="brass-medallion" type="button" title="낮(3분) ↔ 밤(2분) 즉시 전환" aria-label="낮밤 즉시 전환">
             <span class="med-ico"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8.2 8.2 0 1 0 10 10z" fill="currentColor"/></svg></span>
-            <span class="med-lbl">밤</span>
+            <span class="med-lbl">낮→밤</span>
           </button>
           <button id="btn-swap-hands" class="brass-medallion" type="button" title="좌우 조작 버튼 위치 전환" aria-label="손 전환">
             <span class="med-ico"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -456,31 +456,31 @@
     </div>
   </main>
 
-  <script defer src="js/config.js?v=13"></script>
+  <script defer src="js/config.js?v=20"></script>
   <script defer src="js/data/characters.js?v=16"></script>
   <script defer src="js/data/items.js?v=13"></script>
   <script defer src="js/data/monsters.js?v=17"></script>
-  <script defer src="js/data/bosses.js?v=17"></script>
+  <script defer src="js/data/bosses.js?v=20"></script>
   <script defer src="js/data/weapons.js?v=13"></script>
   <script defer src="js/data/boons.js?v=13"></script>
   <script defer src="js/data/upgrades.js?v=13"></script>
   <script defer src="js/data/campItems.js?v=13"></script>
   <script defer src="js/engine/sound.js?v=15"></script>
-  <script defer src="js/engine/save.js?v=13"></script>
-  <script defer src="js/engine/assets.js?v=19"></script>
-  <script defer src="js/engine/timeOfDay.js?v=13"></script>
+  <script defer src="js/engine/save.js?v=20"></script>
+  <script defer src="js/engine/assets.js?v=20"></script>
+  <script defer src="js/engine/timeOfDay.js?v=20"></script>
   <script defer src="js/engine/input.js?v=13"></script>
-  <script defer src="js/engine/camera.js?v=13"></script>
+  <script defer src="js/engine/camera.js?v=21"></script>
   <script defer src="js/engine/vfx.js?v=13"></script>
   <script defer src="js/engine/charVfx.js?v=16"></script>
   <script defer src="js/world/chamberBuilder.js?v=18"></script>
   <script defer src="js/entities/loot.js?v=17"></script>
   <script defer src="js/entities/monsters.js?v=17"></script>
-  <script defer src="js/entities/boss.js?v=13"></script>
+  <script defer src="js/entities/boss.js?v=21"></script>
   <script defer src="js/entities/player.js?v=17"></script>
-  <script defer src="js/engine/renderer.js?v=18"></script>
+  <script defer src="js/engine/renderer.js?v=20"></script>
   <script defer src="js/ui/icons.js?v=13"></script>
-  <script defer src="js/ui/modals.js?v=18"></script>
-  <script defer src="js/main.js?v=17"></script>
+  <script defer src="js/ui/modals.js?v=20"></script>
+  <script defer src="js/main.js?v=21"></script>
 </body>
 </html>

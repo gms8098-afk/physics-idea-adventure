@@ -389,10 +389,11 @@ html, body {
 .star-val { color: #a5d8ff; }
 .gem-val { color: #8ce99a; }
 
-.utility-btns { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; pointer-events: auto; }
+.utility-btns { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; pointer-events: auto; position: relative; z-index: 25; }
 
 .brass-medallion {
   width: 45px; height: 44px;
+  pointer-events: auto; position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   padding: 2px 1px;
   border-radius: 9px;
@@ -465,6 +466,15 @@ html, body {
   font-size: 28px; font-weight: 400; margin: 6px 0 3px; color: var(--ink);
 }
 .boss-intro-tip { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.boss-intro-row { display: flex; align-items: center; gap: 16px; text-align: left; }
+.boss-intro-portrait {
+  width: 84px; height: 84px; object-fit: contain; flex-shrink: 0;
+  border-radius: 12px; border: 2.5px solid var(--ink);
+  background: radial-gradient(circle at 50% 40%, #fffdf6 0%, #f3e2ba 100%);
+  padding: 4px;
+  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 var(--ink);
+}
+.boss-intro-copy { display: flex; flex-direction: column; align-items: flex-start; }
 
 /* ==================== 하단 아케이드 에나멜 터치 컨트롤 (아준이 배치 유지) ==================== */
 .controls-layer {
@@ -1078,24 +1088,38 @@ html, body {
 }
 .star-pip.is-on { background: linear-gradient(135deg, #ffe066, #38b6ff); }
 
+.stage-head-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 10px;
+}
+.stage-head-bar h3 { margin: 0; }
+.clear-count-pill {
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(180deg, #ffe066 0%, #f5a623 100%);
+  color: var(--ink); font-family: var(--font-ui); font-size: 11px; font-weight: 900;
+  box-shadow: 0 2px 0 var(--ink);
+}
 .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; margin-bottom: 10px; }
 .stage-tile {
-  padding: 10px 6px; border-radius: 11px;
+  padding: 8px 6px 9px; border-radius: 11px;
   border: 2.5px solid var(--ink);
   background: linear-gradient(180deg, #fffaf0 0%, #f0deb5 100%);
   font-family: inherit; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
   color: var(--ink);
   box-shadow: inset 0 2px 0 #ffffff, 0 3.5px 0 var(--ink);
 }
 .stage-tile:hover:not(:disabled) { transform: translateY(-2px); background: linear-gradient(180deg, #fff9db 0%, #ffe599 100%); }
-.stage-tile strong { font-family: var(--font-display); font-size: 24px; font-weight: 400; }
+.stage-boss-thumb { width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(42, 30, 23, 0.25)); }
+.stage-tile.is-locked .stage-boss-thumb { filter: grayscale(1) brightness(0.45) opacity(0.65); }
+.stage-tile strong { font-family: var(--font-display); font-size: 17px; font-weight: 400; line-height: 1.1; }
 .stage-tile .st-num { font-size: 10.5px; font-weight: 900; color: var(--ink-soft); }
 .stage-tile.is-cleared {
   background: linear-gradient(180deg, #d3f9d8 0%, #8ce99a 100%);
   border-color: var(--ink);
 }
-.stage-tile.is-locked { opacity: 0.45; cursor: not-allowed; }
+.stage-tile.is-locked { opacity: 0.56; cursor: not-allowed; }
 
 /* ==================== 3택 1 과학자의 축복 (Stitch 콜렉터 포일/타로 패 — SaaS 가격표 완전 제거!) ==================== */
 .modal-boon-scrim {
@@ -1315,6 +1339,24 @@ html, body {
 .rep-keep { background: linear-gradient(180deg, #e7f5ff 0%, #c6e4ff 100%); }
 .conv-note { color: var(--mint-dark); font-weight: 900; }
 
+.grand-clear-banner {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 10px 14px; margin-bottom: 12px; border-radius: 12px;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, #fff3bf 0%, #ffd43b 100%);
+  color: var(--ink);
+  box-shadow: inset 0 2px 0 #ffffff, 0 4px 0 var(--ink);
+}
+.grand-clear-banner strong { font-family: var(--font-display); font-size: 19px; font-weight: 400; }
+.grand-clear-banner span { font-size: 12px; font-weight: 700; color: #5c3305; }
+.clear-boss-wrap { display: inline-flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.clear-boss-portrait {
+  width: 96px; height: 96px; object-fit: contain;
+  border-radius: 14px; border: 3px solid var(--ink);
+  background: radial-gradient(circle at 50% 42%, #fffdf6 0%, #f0deb5 100%);
+  padding: 4px;
+  box-shadow: inset 0 2px 0 #ffffff, 0 4px 0 var(--ink);
+}
 .clear-badge {
   display: inline-block; font-family: var(--font-display); font-size: 28px; font-weight: 400; padding: 8px 26px; border-radius: 12px;
   background: linear-gradient(180deg, #ffe577 0%, #f5a623 100%); border: 3px solid var(--ink); color: var(--ink);

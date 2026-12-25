@@ -34,6 +34,7 @@ AjunGame.Save = (function () {
     placedCampItems: ['cozy_tent', 'warm_campfire'],
     highestStageCleared: 0,             // 0..10 (1번 수소 H = stageIndex 0)
     defeatedBosses: [],
+    clearCount: 0,
     bestKills: 0,
     bestTimeSec: 0,
     bestCombo: 0,
@@ -63,6 +64,7 @@ AjunGame.Save = (function () {
     if (!Array.isArray(p.placedCampItems)) p.placedCampItems = p.ownedCampItems.slice();
     if (!Array.isArray(p.defeatedBosses)) p.defeatedBosses = [];
     p.highestStageCleared = Math.max(0, Math.min(10, Number(p.highestStageCleared) || 0));
+    p.clearCount = Math.max(0, Math.round(Number(p.clearCount) || 0));
     p.bestKills = Math.max(0, Number(p.bestKills) || 0);
     p.bestTimeSec = Math.max(0, Number(p.bestTimeSec) || 0);
     p.bestCombo = Math.max(0, Number(p.bestCombo) || 0);
@@ -231,6 +233,7 @@ AjunGame.Save = (function () {
       charId: p ? (p.selectedCharId || 'kini') : 'kini',
       unlockedCount: p ? (p.unlockedCharacters || []).length : 0,
       clearedCount: p ? (p.defeatedBosses || []).length : 0,
+      clearCount: p ? (p.clearCount || 0) : 0,
       highestStageCleared: p ? (p.highestStageCleared || 0) : 0,
       starShards: p ? (p.starShards || 0) : 0,
       permGold: p ? (p.permGold || 0) : 0,
@@ -578,6 +581,10 @@ AjunGame.Save = (function () {
     }
     if (stageIndex + 1 > (persist.highestStageCleared || 0)) {
       persist.highestStageCleared = stageIndex + 1;
+    }
+    var totalBosses = (AjunGame.DATA.BOSSES || []).length || 10;
+    if (stageIndex >= totalBosses - 1) {
+      persist.clearCount = (persist.clearCount || 0) + 1;
     }
     run.bossesKilled += 1;
     save();

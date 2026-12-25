@@ -1439,38 +1439,143 @@ AjunGame.Renderer = (function () {
       });
     }
 
-    // 주기율표 원소 보스 · 위험 구역 · 네온 레이저 · 그로기 별 · 투사체
+    // 주기율표 원소 보스 · 위험 구역/상승 기류 · 프리즘/네온 레이저 · 스킬 예고 배지 · 고유 원소 투사체
     if (AjunGame.Boss) {
-      // 1) 보스 위험 구역(hazards)
+      // 1) 보스 위험 구역 및 헬륨 상승 기류 (hazards)
       (AjunGame.Boss.getHazards ? AjunGame.Boss.getHazards() : []).forEach(function (hz) {
         ctx.save();
         if (hz.telegraphTimer > 0) {
-          ctx.strokeStyle = hz.color;
-          ctx.fillStyle = 'rgba(255, 224, 102, 0.16)';
+          ctx.strokeStyle = hz.nonDamaging ? '#74c0fc' : hz.color;
+          ctx.fillStyle = hz.nonDamaging ? 'rgba(116, 192, 252, 0.14)' : 'rgba(255, 224, 102, 0.18)';
           ctx.lineWidth = 3;
           ctx.setLineDash([8, 5]);
           ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
           ctx.strokeRect(hz.x, hz.y, hz.w, hz.h);
           ctx.setLineDash([]);
+        } else if (hz.kind === 'updraft_lift') {
+          var ug = ctx.createLinearGradient(0, hz.y, 0, hz.y + hz.h);
+          ug.addColorStop(0, 'rgba(165, 216, 255, 0)');
+          ug.addColorStop(0.55, 'rgba(116, 192, 252, 0.28)');
+          ug.addColorStop(1, 'rgba(208, 235, 255, 0.56)');
+          ctx.fillStyle = ug;
+          ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          for (var ui = 0; ui < 4; ui++) {
+            var up = (time * 1.45 + ui * 0.25) % 1;
+            var uy = hz.y + hz.h - up * hz.h;
+            var ux = hz.x + 18 + ui * 18;
+            ctx.beginPath();
+            ctx.moveTo(ux - 7, uy + 8);
+            ctx.lineTo(ux, uy);
+            ctx.lineTo(ux + 7, uy + 8);
+            ctx.stroke();
+          }
+        } else if (hz.kind === 'ember_patch') {
+          var ecnt = 3;
+          for (var efi = 0; efi < ecnt; efi++) {
+            var fx = hz.x + 8 + efi * (hz.w - 16) / (ecnt - 1);
+            var fh = hz.h + Math.sin(time * 22 + efi * 2.1) * 7;
+            ctx.fillStyle = efi === 1 ? '#ffe066' : '#ff6b6b';
+            ctx.strokeStyle = '#2a201b';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(fx - 10, hz.y + hz.h);
+            ctx.quadraticCurveTo(fx - 6, hz.y + hz.h - fh * 0.7, fx, hz.y + hz.h - fh);
+            ctx.quadraticCurveTo(fx + 6, hz.y + hz.h - fh * 0.7, fx + 10, hz.y + hz.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (hz.kind === 'crystal_pillar' || hz.kind === 'icicle_pillar') {
+          var isIce = hz.kind === 'icicle_pillar';
+          ctx.fillStyle = isIce ? '#74c0fc' : '#0ca678';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(hz.x, hz.y + hz.h);
+          ctx.lineTo(hz.x + hz.w * 0.22, hz.y + hz.h * 0.28);
+          ctx.lineTo(hz.x + hz.w * 0.5, hz.y);
+          ctx.lineTo(hz.x + hz.w * 0.8, hz.y + hz.h * 0.32);
+          ctx.lineTo(hz.x + hz.w, hz.y + hz.h);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = isIce ? '#e7f5ff' : '#96f2d7';
+          ctx.beginPath();
+          ctx.moveTo(hz.x + hz.w * 0.5, hz.y + 8);
+          ctx.lineTo(hz.x + hz.w * 0.3, hz.y + hz.h * 0.55);
+          ctx.lineTo(hz.x + hz.w * 0.5, hz.y + hz.h - 10);
+          ctx.closePath();
+          ctx.fill();
+        } else if (hz.kind === 'diamond_drop') {
+          var dg = ctx.createLinearGradient(0, hz.y, 0, hz.y + hz.h);
+          dg.addColorStop(0, 'rgba(165, 216, 255, 0.12)');
+          dg.addColorStop(1, 'rgba(116, 192, 252, 0.58)');
+          ctx.fillStyle = dg;
+          ctx.fillRect(hz.x + 8, hz.y, hz.w - 16, hz.h);
+          var dcx = hz.x + hz.w / 2;
+          var dcy = hz.y + hz.h - 54;
+          ctx.fillStyle = '#e7f5ff';
+          ctx.strokeStyle = '#1864ab';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(dcx, dcy - 44);
+          ctx.lineTo(dcx + 28, dcy);
+          ctx.lineTo(dcx, dcy + 44);
+          ctx.lineTo(dcx - 28, dcy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (hz.kind === 'floor_arc') {
+          ctx.fillStyle = hz.color || '#94d82d';
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(hz.x, hz.y + hz.h - 10, hz.w, 10);
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(hz.x + 4, hz.y + hz.h - 4);
+          for (var zs = 1; zs <= 4; zs++) {
+            var zx = hz.x + (hz.w * zs / 4);
+            var zy = hz.y + (zs % 2 === 1 ? 4 + Math.sin(time * 40 + zs) * 6 : hz.h - 10);
+            ctx.lineTo(zx, zy);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = hz.color || '#94d82d';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        } else if (hz.kind === 'cryo_mist') {
+          for (var cmi = 0; cmi < 4; cmi++) {
+            var cmx = hz.x + 30 + cmi * ((hz.w - 60) / 3) + Math.sin(time * 3 + cmi) * 6;
+            var cmy = hz.y + hz.h - 18 + Math.cos(time * 4 + cmi) * 4;
+            ctx.fillStyle = cmi % 2 === 0 ? 'rgba(231, 245, 255, 0.82)' : 'rgba(165, 216, 255, 0.72)';
+            ctx.strokeStyle = 'rgba(28, 126, 214, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cmx, cmy, 28 + (cmi % 2) * 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
         } else {
           ctx.fillStyle = hz.color;
           ctx.strokeStyle = '#2a201b';
           ctx.lineWidth = 3;
           roundRect(ctx, hz.x, hz.y, hz.w, hz.h, 8);
-          ctx.globalAlpha = hz.kind === 'cryo_mist' ? 0.65 : 0.9;
           ctx.fill();
           ctx.stroke();
         }
         ctx.restore();
       });
 
-      // 2) 네온 레이저(lasers)
+      // 2) 프리즘 & 네온 레이저 (lasers)
       (AjunGame.Boss.getLasers ? AjunGame.Boss.getLasers() : []).forEach(function (ls) {
         ctx.save();
         ctx.lineCap = 'round';
         if (ls.telegraphTimer > 0) {
-          ctx.strokeStyle = '#ff66c4';
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = ls.prism ? '#63e6be' : '#ff66c4';
+          ctx.lineWidth = 4.5;
           ctx.setLineDash([12, 8]);
           ctx.beginPath();
           ctx.moveTo(ls.x1, ls.y1);
@@ -1481,17 +1586,26 @@ AjunGame.Renderer = (function () {
           ctx.strokeStyle = '#2a201b';
           ctx.lineWidth = ls.width + 8;
           ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
-          ctx.strokeStyle = ls.color;
-          ctx.lineWidth = ls.width;
-          ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
+          if (ls.prism) {
+            ctx.strokeStyle = '#3bc9db';
+            ctx.lineWidth = ls.width;
+            ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
+            ctx.strokeStyle = '#ff66c4';
+            ctx.lineWidth = ls.width * 0.62;
+            ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1 - 3); ctx.lineTo(ls.x2, ls.y2 - 3); ctx.stroke();
+          } else {
+            ctx.strokeStyle = ls.color;
+            ctx.lineWidth = ls.width;
+            ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
+          }
           ctx.strokeStyle = '#fffdf6';
-          ctx.lineWidth = ls.width * 0.42;
+          ctx.lineWidth = ls.width * 0.36;
           ctx.beginPath(); ctx.moveTo(ls.x1, ls.y1); ctx.lineTo(ls.x2, ls.y2); ctx.stroke();
         }
         ctx.restore();
       });
 
-      // 3) 보스 본체
+      // 3) 보스 본체 & 스킬 예고 배지
       var boss = AjunGame.Boss.getCurrent();
       if (boss && !boss.dead) {
         ctx.fillStyle = 'rgba(30,20,10,0.28)';
@@ -1500,7 +1614,7 @@ AjunGame.Renderer = (function () {
         ctx.fill();
         if (boss.state === 'telegraph') {
           ctx.save();
-          ctx.strokeStyle = '#ffe066';
+          ctx.strokeStyle = boss.data.accentColor || '#ffe066';
           ctx.lineWidth = 4.5;
           ctx.setLineDash([10, 6]);
           ctx.beginPath();
@@ -1508,6 +1622,9 @@ AjunGame.Renderer = (function () {
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
+          if (boss.activePatternLabel) {
+            drawPillLabel(ctx, boss.x + boss.w / 2, boss.y - 34, boss.activePatternLabel, null, true, boss.data.primaryColor || '#ff6b6b');
+          }
         }
         AjunGame.Assets.drawBossSprite(ctx, boss, time);
 
@@ -1526,20 +1643,176 @@ AjunGame.Renderer = (function () {
         }
       }
 
-      // 4) 보스 투사체 (핑크 패리 구분!)
+      // 4) 보스 원소별 고유 투사체 (핑크 패리 구분!)
       AjunGame.Boss.getProjectiles().forEach(function (pr) {
         if (pr.parryable) {
           drawParryOrb(ctx, pr.x, pr.y, pr.radius, time);
           return;
         }
         ctx.save();
-        ctx.fillStyle = pr.color;
-        ctx.strokeStyle = '#fffdf4';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.translate(pr.x, pr.y);
+        if (pr.kind === 'h_bubble') {
+          ctx.fillStyle = 'rgba(255, 107, 107, 0.72)';
+          ctx.strokeStyle = '#ffe066';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.beginPath();
+          ctx.arc(-pr.radius * 0.32, -pr.radius * 0.32, pr.radius * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pr.kind === 'balloon') {
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, pr.radius);
+          ctx.quadraticCurveTo(5, pr.radius + 10, -3, pr.radius + 18);
+          ctx.stroke();
+          ctx.fillStyle = pr.color || '#74c0fc';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pr.radius * 0.92, pr.radius * 1.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          ctx.ellipse(-4, -5, 3.5, 5.5, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pr.kind === 'air_ring' || pr.kind === 'neon_ring') {
+          ctx.rotate(pr.spin * 0.6);
+          ctx.strokeStyle = pr.color || '#74c0fc';
+          ctx.lineWidth = pr.kind === 'neon_ring' ? 5.5 : 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#fffdf6';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        } else if (pr.kind === 'o2_fireball') {
+          var fg = ctx.createRadialGradient(0, 0, 3, 0, 0, pr.radius + 10);
+          fg.addColorStop(0, '#e7f5ff');
+          fg.addColorStop(0.35, '#ffe066');
+          fg.addColorStop(0.7, '#ff6b2b');
+          fg.addColorStop(1, 'rgba(255, 107, 43, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius + 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.6;
+          ctx.fillStyle = '#ff922b';
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff9db';
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pr.kind === 'icicle') {
+          ctx.rotate(Math.atan2(pr.vy, pr.vx));
+          ctx.fillStyle = '#a5d8ff';
+          ctx.strokeStyle = '#1864ab';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(pr.radius + 10, 0);
+          ctx.lineTo(-pr.radius, -7);
+          ctx.lineTo(-pr.radius + 4, 0);
+          ctx.lineTo(-pr.radius, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pr.kind === 'emerald_shard' || pr.kind === 'prism_shard') {
+          ctx.rotate(pr.spin);
+          ctx.fillStyle = pr.kind === 'prism_shard' ? '#66d9e8' : '#20c997';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -pr.radius - 3);
+          ctx.lineTo(pr.radius * 0.78, 0);
+          ctx.lineTo(0, pr.radius + 3);
+          ctx.lineTo(-pr.radius * 0.78, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pr.kind === 'graphite_hex') {
+          ctx.rotate(pr.spin * 0.7);
+          ctx.fillStyle = pr.color || '#495057';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (var gh = 0; gh < 6; gh++) {
+            var gha = (gh / 6) * Math.PI * 2;
+            var hx = Math.cos(gha) * pr.radius;
+            var hy = Math.sin(gha) * pr.radius;
+            if (gh === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pr.kind === 'neon_star') {
+          ctx.rotate(pr.spin);
+          ctx.fillStyle = pr.color || '#ffe066';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.4;
+          drawStarShape(ctx, 0, 0, pr.radius + 4);
+          ctx.fill();
+          ctx.stroke();
+        } else if (pr.kind === 'wind_blade') {
+          ctx.rotate(Math.atan2(pr.vy, pr.vx));
+          ctx.strokeStyle = '#74c0fc';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(-4, 0, pr.radius + 2, -1.1, 1.1);
+          ctx.stroke();
+          ctx.strokeStyle = '#fffdf6';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (pr.kind === 'flame_wave') {
+          ctx.fillStyle = '#ff6b6b';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 2, pr.radius, Math.PI, 0);
+          ctx.lineTo(pr.radius + 5, 10);
+          ctx.lineTo(-pr.radius - 5, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pr.kind === 'acid_orb') {
+          ctx.fillStyle = pr.color || '#94d82d';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#e9fac8';
+          ctx.beginPath();
+          ctx.arc(-4, -4, 4, 0, Math.PI * 2);
+          ctx.arc(5, 3, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pr.kind === 'volt_bolt' || pr.kind === 'crimson_spark') {
+          ctx.rotate(pr.spin * 1.2);
+          ctx.fillStyle = pr.color || '#ffe066';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.2;
+          drawStarShape(ctx, 0, 0, pr.radius + 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = pr.color;
+          ctx.strokeStyle = '#fffdf4';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
         ctx.restore();
       });
     }

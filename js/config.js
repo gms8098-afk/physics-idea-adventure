@@ -57,8 +57,8 @@ window.GAME_CONFIG = {
   },
 
   DAY_NIGHT: {
-    mode: 'village_night',         // 마을=밤 오로라 / 들판=낮 무지개 (+ 밤 모험 유지 토글)
-    transitionSpeed: 1.5,          // 부드러운 크로스페이드 속도
+    mode: 'cycle_timer',           // 낮 3분(180초) ↔ 밤 2분(120초) 자동 순환 (+ 수동 즉시 전환)
+    transitionSpeed: 0.55,         // 부드러운 하늘 크로스페이드 속도
     dayDurationSec: 180,
     nightDurationSec: 120,
     nightPermanentDropMultiplier: 1.8

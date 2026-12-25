@@ -110,10 +110,16 @@
   function showBossIntro(bossData) {
     if (!bossIntroBanner) return;
     var accent = bossData.primaryColor || '#e85d56';
+    var bossSrc = AjunGame.Assets.resolveSrc(AjunGame.Assets.getBossPath(bossData));
     bossIntroBanner.innerHTML =
-      '<div class="boss-intro-tag" style="background:' + accent + '">주기율표 NO.' + bossData.atomicNumber + ' · ' + bossData.symbol + ' (' + bossData.category + ')</div>' +
-      '<div class="boss-intro-name">' + bossData.bossName + '</div>' +
-      '<div class="boss-intro-tip">과학 상식 · ' + bossData.scienceTip + '</div>';
+      '<div class="boss-intro-row">' +
+        '<img class="boss-intro-portrait" src="' + bossSrc + '" alt="' + bossData.bossName + '">' +
+        '<div class="boss-intro-copy">' +
+          '<div class="boss-intro-tag" style="background:' + accent + '">주기율표 NO.' + bossData.atomicNumber + ' · ' + bossData.symbol + ' (' + bossData.category + ')</div>' +
+          '<div class="boss-intro-name">' + bossData.bossName + '</div>' +
+          '<div class="boss-intro-tip">과학 상식 · ' + bossData.scienceTip + '</div>' +
+        '</div>' +
+      '</div>';
     bossIntroBanner.classList.remove('is-hidden');
     if (introTimer) clearTimeout(introTimer);
     introTimer = setTimeout(function () {
@@ -183,7 +189,6 @@
     player.applyStats(true);
     playerHpTrail = 100;
     rebuildCameraForWorld();
-    AjunGame.TimeOfDay.snap(true);
     if (AjunGame.Sound) AjunGame.Sound.setMusicMode('basecamp');
     syncHud(true);
   }
@@ -208,7 +213,8 @@
     run.chamberRewardType = rewardType || 'boon';
     run.inBasecamp = false;
 
-    var nightMode = AjunGame.TimeOfDay.isNightLock() || run.nightChallenge;
+    var nightMode = AjunGame.TimeOfDay.isNight();
+    run.nightChallenge = nightMode;
     world = AjunGame.ChamberBuilder.buildChamber(stageIdx, chamberIdx, rewardType, nightMode);
     player.x = 140;
     player.y = world.groundY - player.h;
@@ -216,10 +222,10 @@
     player.applyStats(false);
     bossHpTrail = 100;
     rebuildCameraForWorld();
-    AjunGame.TimeOfDay.snap(nightMode);
 
     if (world.mode === 'boss') {
       var b = AjunGame.Boss.spawn(world.bossData, world);
+      camera.snapTo(player, b);
       showBossIntro(b.data);
       if (AjunGame.Sound) AjunGame.Sound.setMusicMode('boss');
     } else if (world.mode === 'combat') {
@@ -244,8 +250,7 @@
   }
 
   function startRunAtStage(stageIdx, instant) {
-    var nightLock = AjunGame.TimeOfDay.isNightLock();
-    AjunGame.Save.startNewRun(stageIdx, nightLock);
+    AjunGame.Save.startNewRun(stageIdx, AjunGame.TimeOfDay.isNight());
     player.soul = 20;
     player.comboCount = 0;
     player.comboTimer = 0;
@@ -277,7 +282,7 @@
       player.hp = Math.min(player.maxHp, player.hp + boon.healOnKill);
       player.spawnPopup(player.x + player.w / 2, player.y - 26, '+' + boon.healOnKill + ' 흡수', '#ff85b3', 0.9);
     }
-    AjunGame.Loot.spawnMonsterLoot(m, world.nightChallenge || AjunGame.TimeOfDay.isNightLock());
+    AjunGame.Loot.spawnMonsterLoot(m, AjunGame.TimeOfDay.isNight());
   }
 
   function handleBossDefeat(boss) {
@@ -322,7 +327,7 @@
     if (world.spawnWaves.length > 0) {
       var nextCount = world.spawnWaves.shift();
       world.wavesLeft = world.spawnWaves.length;
-      AjunGame.Monsters.spawnWave(world, nextCount, world.nightChallenge, world.rewardType === 'elite');
+      AjunGame.Monsters.spawnWave(world, nextCount, AjunGame.TimeOfDay.isNight(), world.rewardType === 'elite');
       showToast('다음 몬스터 무리 등장!');
       return;
     }
@@ -455,7 +460,7 @@
       var badgeTxt = s.isActive ? '사용 중' : (s.isTestSlot ? '테스트' : '');
       var meta = s.empty
         ? '새로 시작하기'
-        : ('캐릭터 ' + s.unlockedCount + '/10 · 보스 ' + s.clearedCount + '/10');
+        : ('캐릭터 ' + s.unlockedCount + '/10 · 보스 ' + s.clearedCount + '/10' + (s.clearCount > 0 ? (' · 완주 ' + s.clearCount + '회') : ''));
       var portHtml = s.empty
         ? (AjunGame.Icons ? AjunGame.Icons.svg('save', 'ico-sm') : '빈 칸')
         : AjunGame.Assets.getIconHtml(ch, ch.fallbackEmoji || '');
@@ -545,10 +550,19 @@
       showToast(boon.scientist + '의 축복 획득: ' + boon.name + '!');
       syncHud(true);
     },
-    onReturnToBasecamp: function () { enterBasecamp(true); },
+    onReturnToBasecamp: function () {
+      if (world.mode === 'boss' && world.cleared && world.stageIndex >= AjunGame.DATA.BOSSES.length - 1) {
+        AjunGame.Save.getRun().stageIndex = 0;
+      }
+      enterBasecamp(true);
+    },
     onNextStage: function () {
-      var nextIdx = Math.min(AjunGame.DATA.BOSSES.length - 1, world.stageIndex + 1);
-      enterChamber(nextIdx, 0, 'boon');
+      if (world.stageIndex + 1 < AjunGame.DATA.BOSSES.length) {
+        enterChamber(world.stageIndex + 1, 0, 'boon');
+      } else {
+        startRunAtStage(0);
+        showToast('새 회차 시작! 1번 수소 들판부터 다시 출발!', 2800);
+      }
     },
     onToast: showToast
   });
@@ -583,14 +597,21 @@
     var muted = AjunGame.Sound.isMuted();
     setMedallion(btnToggleSound, muted ? 'mute' : 'sound', muted ? '음소거' : '소리');
     btnToggleSound.classList.toggle('is-muted', muted);
-    var nl = AjunGame.TimeOfDay.isNightLock();
-    btnNightMode.classList.toggle('is-night-active', nl);
-    setMedallion(btnNightMode, nl ? 'moon' : 'sun', nl ? '밤고정' : '낮·밤');
+    var isN = AjunGame.TimeOfDay.isNight();
+    btnNightMode.classList.toggle('is-night-active', isN);
+    setMedallion(btnNightMode, isN ? 'moon' : 'sun', isN ? '밤→낮' : '낮→밤');
   }
   btnNightMode.addEventListener('click', function () {
     btnNightMode.blur();
-    AjunGame.TimeOfDay.toggleNightLock();
+    AjunGame.TimeOfDay.togglePhase();
+    var ev = AjunGame.TimeOfDay.consumeTransitionEvent();
+    if (ev === 'to_night') {
+      showToast('밤으로 전환했어요! (2분) 영구 재화 1.8배!', 2400);
+    } else if (ev === 'to_day') {
+      showToast('낮으로 전환했어요! (3분)', 2000);
+    }
     applyPrefs();
+    syncHud(true);
     AjunGame.Input.focusGame();
   });
   btnSwapHands.addEventListener('click', function () {
@@ -700,15 +721,16 @@
     }
 
     var isNight = AjunGame.TimeOfDay.isNight();
+    var timeRem = AjunGame.TimeOfDay.formatRemaining ? AjunGame.TimeOfDay.formatRemaining() : '';
+    var timeTag = (isNight ? '밤 ' : '낮 ') + timeRem;
     hudStageBadge.classList.toggle('is-night', isNight);
     hudStageIcon.innerHTML = isNight ? MOON_SVG : SUN_SVG;
     if (world.mode === 'basecamp') {
-      hudStageText.textContent = '베이스캠프 · 안전 구역 (밤)';
+      hudStageText.textContent = '베이스캠프 · 안전 구역 · ' + timeTag;
       if (hudChamberDots) hudChamberDots.classList.add('is-hidden');
     } else {
       var bs = world.bossData;
-      var suffix = isNight ? '밤 모험' : '낮';
-      hudStageText.textContent = bs.atomicNumber + '번 ' + bs.elementName + '(' + bs.symbol + ') · ' + (world.chamberIndex + 1) + '/4 방 · ' + suffix;
+      hudStageText.textContent = bs.atomicNumber + '번 ' + bs.elementName + '(' + bs.symbol + ') · ' + (world.chamberIndex + 1) + '/4 방 · ' + timeTag;
       if (hudChamberDots) {
         hudChamberDots.classList.remove('is-hidden');
         if (force || !hudChamberDots.childNodes.length || hudChamberDots.getAttribute('data-ci') !== String(world.chamberIndex)) {
@@ -937,7 +959,15 @@
           AjunGame.Modals.openReport(report);
         }
 
-        AjunGame.TimeOfDay.update(simDt, player.x + player.w / 2, world.basecampEndX);
+        AjunGame.TimeOfDay.update(simDt);
+        var timeEv = AjunGame.TimeOfDay.consumeTransitionEvent();
+        if (timeEv === 'to_night') {
+          showToast('밤이 찾아왔어요! (2분) 강한 밤 몬스터 등장 · 영구 재화 1.8배!', 2800);
+          applyPrefs();
+        } else if (timeEv === 'to_day') {
+          showToast('아침 해가 떠올랐어요! (낮 3분)', 2400);
+          applyPrefs();
+        }
         camera.update(simDt, player, AjunGame.Boss ? AjunGame.Boss.getCurrent() : null);
       }
     }

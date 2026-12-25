@@ -1,15 +1,16 @@
 /**
  * 에셋 매니저 — 4동작 애니메이션 스트립 + PNG/SVG 통합 로더 (콘솔 404 제로 설계)
  * - 물리 이데아 10종 전원(키니·그라몽·루그·또르·하니·아토미·히트랩터·티모스·마꺼비·에노스): 책 화풍 2D 카툰 / 셀 셰이딩 4동작 원화 완료
+ * - 주기율표 원소 보스 10종 전원(1 H ~ 10 Ne): assets/monsters/boss_*.png (책 화풍 2D 카툰 원화 완료)
  * - 필드 몬스터 10종: assets/svg/mon_*.svg (책 화풍 2D 카툰 / 셀 셰이딩 SVG 완료)
- * - 보스/과학자/캠프 장식: assets/svg/*.svg (원소 보스 디자인은 추후 상의 후 반영)
+ * - 과학자/캠프 장식: assets/svg/*.svg
  *   추후 같은 이름의 PNG 파일을 assets/ 폴더에 넣으면 코드 수정 없이 즉시 교체되도록 README에 안내됨.
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=cartoon6';
+  var ASSET_VER = 'v=boss1';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -121,8 +122,8 @@ AjunGame.Assets = (function () {
   }
 
   function getBossPath(bossData) {
-    if (!bossData) return 'assets/svg/boss_01_H.svg';
-    return 'assets/svg/' + bossData.id + '.svg';
+    if (!bossData || !bossData.assetPath) return 'assets/monsters/boss_01_H.png';
+    return bossData.assetPath;
   }
 
   function getScientistPortraitPath(sciId) {
@@ -405,27 +406,49 @@ AjunGame.Assets = (function () {
     var cx = boss.x + boss.w / 2;
     var by = boss.y + boss.h;
     var face = boss.facing || -1;
+    var atomic = (boss.data && boss.data.atomicNumber) || 1;
+    var hovers = atomic === 2 || atomic === 8 || atomic === 10;
+    var hoverBob = (hovers && boss.grounded && boss.state !== 'stagger') ? (Math.sin(time * 4.5) * 8 - 8) : 0;
 
     ctx.save();
-    ctx.translate(cx, by);
+    ctx.translate(cx, by + hoverBob);
+
     if (boss.phase === 2) {
-      var eg = ctx.createRadialGradient(0, -boss.h / 2, 18, 0, -boss.h / 2, boss.w * 0.95);
-      eg.addColorStop(0, 'rgba(255, 224, 102, 0.42)');
-      eg.addColorStop(0.55, 'rgba(240, 62, 62, 0.25)');
-      eg.addColorStop(1, 'rgba(240, 62, 62, 0)');
+      var pCol = (boss.data && boss.data.primaryColor) || '#ff6b6b';
+      var eg = ctx.createRadialGradient(0, -boss.h / 2, 16, 0, -boss.h / 2, boss.w * 1.02);
+      eg.addColorStop(0, 'rgba(255, 224, 102, 0.45)');
+      eg.addColorStop(0.5, pCol + '55');
+      eg.addColorStop(1, pCol + '00');
       ctx.fillStyle = eg;
       ctx.beginPath();
-      ctx.arc(0, -boss.h / 2, boss.w * 0.95, 0, Math.PI * 2);
+      ctx.arc(0, -boss.h / 2, boss.w * 1.02, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 산소(O) 회전 바람 회오리 오라
+    if (boss.vortexActive) {
+      ctx.save();
+      ctx.translate(0, -boss.h * 0.5);
+      for (var vi = 0; vi < 3; vi++) {
+        var r = boss.w * (0.58 + vi * 0.14);
+        var a0 = time * (6 + vi * 2) * (vi % 2 === 0 ? 1 : -1);
+        ctx.strokeStyle = vi === 1 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(116, 192, 252, 0.85)';
+        ctx.lineWidth = 4.5 - vi * 0.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.ellipse(0, (vi - 1) * 18, r, r * 0.34, 0, a0, a0 + Math.PI * 1.25);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     if (boss.state === 'stagger') {
       ctx.rotate(Math.sin(time * 9) * 0.08);
       ctx.scale(1.12, 0.84);
     } else if (boss.state === 'telegraph') {
-      ctx.scale(1.12, 0.86 + Math.sin(time * 36) * 0.05);
+      ctx.scale(1.1, 0.88 + Math.sin(time * 36) * 0.045);
     } else if (boss.hitFlash > 0) {
-      ctx.scale(1.08, 0.94);
+      ctx.scale(1.07, 0.94);
     } else {
       var breathe = Math.sin(time * 3.8) * 0.03;
       ctx.scale(1 + breathe, 1 - breathe);
@@ -435,7 +458,7 @@ AjunGame.Assets = (function () {
     if (img) {
       var dw = boss.w * 1.48;
       var dh = boss.h * 1.48;
-      ctx.drawImage(img, -dw / 2, -dh + 14, dw, dh);
+      ctx.drawImage(img, -dw / 2, -dh + 18, dw, dh);
     } else {
       ctx.fillStyle = boss.data.primaryColor || '#ff6b6b';
       ctx.beginPath();
@@ -446,43 +469,73 @@ AjunGame.Assets = (function () {
     if (boss.hitFlash > 0) {
       ctx.strokeStyle = '#fffdf6';
       ctx.lineWidth = 4;
-      ctx.fillStyle = 'rgba(255, 253, 246, 0.35)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.32)';
       ctx.beginPath();
       ctx.ellipse(0, -boss.h * 0.5, boss.w * 0.62, boss.h * 0.58, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    // 탄소(C) 다이아몬드 갑옷 오라
+    // 탄소(C) 다이아몬드 갑옷 오라 (반짝이는 모서리 광채 포함)
     if (boss.diamondArmor) {
       ctx.strokeStyle = '#e7f5ff';
       ctx.fillStyle = 'rgba(116, 192, 252, 0.24)';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
-      ctx.moveTo(0, -boss.h * 1.08);
-      ctx.lineTo(boss.w * 0.66, -boss.h * 0.5);
+      ctx.moveTo(0, -boss.h * 1.12);
+      ctx.lineTo(boss.w * 0.68, -boss.h * 0.5);
       ctx.lineTo(0, 6);
-      ctx.lineTo(-boss.w * 0.66, -boss.h * 0.5);
+      ctx.lineTo(-boss.w * 0.68, -boss.h * 0.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -boss.h * 1.12);
+      ctx.lineTo(0, 6);
+      ctx.moveTo(-boss.w * 0.68, -boss.h * 0.5);
+      ctx.lineTo(boss.w * 0.68, -boss.h * 0.5);
+      ctx.stroke();
+
+      var gl = 8 + Math.sin(time * 18) * 3;
+      ctx.fillStyle = '#ffffff';
+      drawStar(ctx, -boss.w * 0.36, -boss.h * 0.78, gl);
+      ctx.fill();
+      drawStar(ctx, boss.w * 0.4, -boss.h * 0.28, gl * 0.8);
+      ctx.fill();
     }
 
-    // 붕소(B) 전면 육각 유리 방패 (로컬 좌표에서 -x가 정면!)
+    // 붕소(B) 전면 육각 프리즘 유리 방패 (로컬 좌표에서 -x가 정면)
     if (boss.shieldActive) {
-      ctx.fillStyle = 'rgba(153, 233, 242, 0.42)';
-      ctx.strokeStyle = '#3bc9db';
+      ctx.save();
+      var sg = ctx.createLinearGradient(-boss.w * 0.9, -boss.h * 0.95, -boss.w * 0.45, -boss.h * 0.05);
+      sg.addColorStop(0, 'rgba(197, 246, 250, 0.78)');
+      sg.addColorStop(0.5, 'rgba(59, 201, 219, 0.46)');
+      sg.addColorStop(1, 'rgba(255, 222, 235, 0.68)');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = '#0c8599';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-boss.w * 0.62, -boss.h * 0.96);
-      ctx.lineTo(-boss.w * 0.86, -boss.h * 0.5);
-      ctx.lineTo(-boss.w * 0.62, -boss.h * 0.04);
-      ctx.lineTo(-boss.w * 0.48, -boss.h * 0.04);
+      ctx.moveTo(-boss.w * 0.62, -boss.h * 0.98);
+      ctx.lineTo(-boss.w * 0.88, -boss.h * 0.5);
+      ctx.lineTo(-boss.w * 0.62, -boss.h * 0.02);
+      ctx.lineTo(-boss.w * 0.46, -boss.h * 0.02);
       ctx.lineTo(-boss.w * 0.72, -boss.h * 0.5);
-      ctx.lineTo(-boss.w * 0.48, -boss.h * 0.96);
+      ctx.lineTo(-boss.w * 0.46, -boss.h * 0.98);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-boss.w * 0.62, -boss.h * 0.84);
+      ctx.lineTo(-boss.w * 0.8, -boss.h * 0.5);
+      ctx.lineTo(-boss.w * 0.62, -boss.h * 0.16);
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
   }

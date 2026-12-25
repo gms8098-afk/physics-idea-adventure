@@ -320,10 +320,12 @@ AjunGame.Modals = (function () {
       var stagesHtml = (AjunGame.DATA.BOSSES || []).map(function (bs, idx) {
         var cleared = persist.defeatedBosses.indexOf(bs.id) >= 0;
         var locked = idx > (persist.highestStageCleared || 0);
+        var bSrc = AjunGame.Assets.resolveSrc(AjunGame.Assets.getBossPath(bs));
         return '<button class="stage-tile ' + (cleared ? 'is-cleared' : '') + (locked ? ' is-locked' : '') + '" data-stage="' + idx + '" ' + (locked ? 'disabled' : '') + '>' +
-          '<span class="st-num">' + bs.atomicNumber + '</span>' +
-          '<strong>' + bs.symbol + '</strong>' +
-          '<small>' + bs.elementName + (cleared ? ' · 완료' : '') + '</small>' +
+          '<span class="st-num">' + bs.atomicNumber + ' · ' + bs.symbol + '</span>' +
+          '<img class="stage-boss-thumb" src="' + bSrc + '" alt="' + bs.bossName + '">' +
+          '<strong>' + bs.elementName + '</strong>' +
+          '<small>' + (cleared ? '격파 완료' : (locked ? '잠김' : '도전 가능')) + '</small>' +
           '</button>';
       }).join('');
 
@@ -341,8 +343,18 @@ AjunGame.Modals = (function () {
           '</div>';
       }).join('');
 
+      var clearBadge = (persist.clearCount || 0) > 0
+        ? ('<span class="clear-count-pill">완주 ' + persist.clearCount + '회</span>')
+        : '';
+
       content.innerHTML =
-        '<div class="inv-section"><h3>주기율표 원소 스테이지</h3><div class="stage-grid">' + stagesHtml + '</div></div>' +
+        '<div class="inv-section">' +
+          '<div class="stage-head-bar">' +
+            '<h3>주기율표 원소 스테이지 ' + clearBadge + '</h3>' +
+            '<button class="ledger-btn btn-brass" type="button" data-stage="0">1번 수소부터 처음부터 다시 모험!</button>' +
+          '</div>' +
+          '<div class="stage-grid">' + stagesHtml + '</div>' +
+        '</div>' +
         '<div class="engraved-rule"></div>' +
         '<div class="inv-section"><h3>베이스캠프 꾸미기 · 보유 영구 머니 <b>' + persist.permGold + '</b></h3><div class="hub-grid">' + decorHtml + '</div></div>';
 
@@ -550,15 +562,30 @@ AjunGame.Modals = (function () {
     var body = el('clear-body');
     if (!body) return;
     var run = AjunGame.Save.getRun();
+    var persist = AjunGame.Save.getPersist();
     var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
+    var bossSrc = AjunGame.Assets.resolveSrc(AjunGame.Assets.getBossPath(bossData));
+    var grandBanner = !hasNext
+      ? ('<div class="grand-clear-banner">' +
+          '<strong>주기율표 1~10번 완전 정복! (' + Math.max(1, persist.clearCount || 1) + '회차 완주!)</strong>' +
+          '<span>해금한 캐릭터와 영구 강화를 그대로 유지한 채 1번 수소부터 다시 모험할 수 있어요.</span>' +
+        '</div>')
+      : '';
     body.innerHTML =
-      '<div class="clear-badge">' + bossData.atomicNumber + ' · ' + bossData.symbol + '</div>' +
+      grandBanner +
+      '<div class="clear-boss-wrap">' +
+        '<img class="clear-boss-portrait" src="' + bossSrc + '" alt="' + bossData.bossName + '">' +
+        '<div class="clear-badge">' + bossData.atomicNumber + ' · ' + bossData.symbol + '</div>' +
+      '</div>' +
       '<h3>' + bossData.bossName + ' 격파</h3>' +
       '<p class="sci-tip">과학 상식: ' + bossData.scienceTip + '</p>' +
       '<div class="clear-rewards">보상 · 별조각 +' + Math.round(bossData.rewards.starShards * rewMult) + ' / 영구 머니 +' + Math.round(bossData.rewards.permGold * rewMult) + '</div>' +
       '<div class="clear-rewards" style="margin-top:6px;background:#fff9db">최고 콤보 ' + (run.maxCombo || 0) + '연타 · 패리 반사 ' + (run.parryCount || 0) + '회 · 완벽 회피 ' + (run.perfectDodgeCount || 0) + '회</div>';
     var nextBtn = el('btn-clear-next');
-    if (nextBtn) nextBtn.style.display = hasNext ? 'inline-flex' : 'none';
+    if (nextBtn) {
+      nextBtn.style.display = 'inline-flex';
+      nextBtn.textContent = hasNext ? '다음 원소 스테이지 출발' : '1번 수소부터 다시 처음부터 도전!';
+    }
     openModal('modal-stage-clear');
   }
 

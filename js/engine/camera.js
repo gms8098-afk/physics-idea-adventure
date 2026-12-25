@@ -42,8 +42,14 @@ AjunGame.Camera.prototype.addPunch = function (dx, dy) {
   this.punchY = Math.max(-14, Math.min(14, this.punchY + (dy || 0)));
 };
 
-AjunGame.Camera.prototype.snapTo = function (target) {
-  var desiredX = target.x + target.w / 2 - this.viewWidth * 0.42;
+AjunGame.Camera.prototype.snapTo = function (target, boss) {
+  var focusX = target.x + target.w / 2;
+  var frac = 0.42;
+  if (boss && !boss.dead) {
+    focusX = (target.x + target.w / 2) * 0.45 + (boss.x + boss.w / 2) * 0.55;
+    frac = 0.5;
+  }
+  var desiredX = focusX - this.viewWidth * frac;
   var desiredY = target.y + target.h / 2 - this.viewHeight * 0.62;
   this.x = Math.max(0, Math.min(Math.max(0, this.worldWidth - this.viewWidth), desiredX));
   this.y = Math.max(0, Math.min(Math.max(0, this.worldHeight - this.viewHeight), desiredY));
@@ -60,12 +66,14 @@ AjunGame.Camera.prototype.update = function (dt, target, boss) {
 
   var focusX = target.x + target.w / 2 + this.lookAhead;
   var focusY = target.y + target.h / 2;
+  var frac = 0.46;
   if (boss && !boss.dead) {
     var bossX = boss.x + boss.w / 2;
-    focusX = (target.x + target.w / 2) * 0.72 + bossX * 0.28;
+    focusX = (target.x + target.w / 2) * 0.45 + bossX * 0.55;
+    frac = 0.5;
   }
 
-  var desiredX = focusX - this.viewWidth * 0.46;
+  var desiredX = focusX - this.viewWidth * frac;
   var desiredY = focusY - this.viewHeight * 0.64;
 
   var maxX = Math.max(0, this.worldWidth - this.viewWidth);
