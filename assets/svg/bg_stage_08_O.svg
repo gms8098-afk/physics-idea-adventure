@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    
+    <linearGradient id="skyO" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c7ed6"/>
+      <stop offset="54%" stop-color="#66d9e8"/>
+      <stop offset="100%" stop-color="#e3fafc"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#skyO)"/>
+  
+  <g transform="translate(250.0,125.0) scale(0.90)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#c5f6fa" opacity="0.8"/>
+  </g>
+  
+  <g transform="translate(860.0,110.0) scale(0.82)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#c5f6fa" opacity="0.8"/>
+  </g>
+  
+  <path d="M90 250 Q260 205 420 245 Q540 275 610 218" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.72"/>
+  <path d="M700 180 Q890 135 1080 185 Q1180 210 1240 165" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+  <!-- 절벽과 폭포 -->
+  <path d="M0 620 L0 300 L290 300 L330 620 Z" fill="#12b886" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M920 620 L955 270 L1280 270 L1280 620 Z" fill="#0ca678" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+  
+  <g>
+    <rect x="140" y="300" width="86" height="310" fill="#4dabf7" stroke="#2a201b" stroke-width="3.5"/>
+    <rect x="153.8" y="300" width="18.9" height="310" fill="#a5d8ff" opacity="0.72"/>
+    <rect x="189.9" y="300" width="12.0" height="310" fill="#e7f5ff" opacity="0.7"/>
+    <circle cx="157.2" cy="610" r="22" fill="#ffffff" stroke="#2a201b" stroke-width="2.6"/>
+    <circle cx="183.0" cy="606" r="28" fill="#ffffff" stroke="#2a201b" stroke-width="2.6"/>
+    <circle cx="210.5" cy="610" r="22" fill="#ffffff" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  
+  <g>
+    <rect x="1035" y="270" width="96" height="340" fill="#4dabf7" stroke="#2a201b" stroke-width="3.5"/>
+    <rect x="1050.4" y="270" width="21.1" height="340" fill="#a5d8ff" opacity="0.72"/>
+    <rect x="1090.7" y="270" width="13.4" height="340" fill="#e7f5ff" opacity="0.7"/>
+    <circle cx="1054.2" cy="610" r="22" fill="#ffffff" stroke="#2a201b" stroke-width="2.6"/>
+    <circle cx="1083.0" cy="606" r="28" fill="#ffffff" stroke="#2a201b" stroke-width="2.6"/>
+    <circle cx="1113.7" cy="610" r="22" fill="#ffffff" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  <!-- 중경 언덕 & 바람개비 풍차 -->
+  <path d="M240 620 Q460 440 690 540 Q860 450 1000 620 Z" fill="#38d9a9" stroke="#2a201b" stroke-width="3.8"/>
+  
+  <g transform="translate(610.0,560.0) scale(0.88)">
+    <path d="M-46 0 L-32 -150 L32 -150 L46 0 Z" fill="#e3fafc" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-40 -150 L0 -206 L40 -150 Z" fill="#228be6" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="-64" rx="14" ry="20" fill="#ffe066" stroke="#2a201b" stroke-width="3.5"/>
+    <path d="M-16 0 L-16 -28 A16 16 0 0 1 16 -28 L16 0 Z" fill="#8d5524" stroke="#2a201b" stroke-width="3.5"/>
+    <g transform="translate(0,-138) rotate(32)">
+      <rect x="-10" y="-116" width="20" height="96" rx="4" fill="#ffffff" stroke="#2a201b" stroke-width="3.5"/>
+      <rect x="-10" y="20" width="20" height="96" rx="4" fill="#ffffff" stroke="#2a201b" stroke-width="3.5"/>
+      <rect x="-116" y="-10" width="96" height="20" rx="4" fill="#ffffff" stroke="#2a201b" stroke-width="3.5"/>
+      <rect x="20" y="-10" width="96" height="20" rx="4" fill="#ffffff" stroke="#2a201b" stroke-width="3.5"/>
+      <line x1="-10" y1="-84" x2="10" y2="-84" stroke="#2a201b" stroke-width="2.5"/>
+      <line x1="-10" y1="-52" x2="10" y2="-52" stroke="#2a201b" stroke-width="2.5"/>
+      <line x1="-10" y1="52" x2="10" y2="52" stroke="#2a201b" stroke-width="2.5"/>
+      <line x1="-10" y1="84" x2="10" y2="84" stroke="#2a201b" stroke-width="2.5"/>
+      <circle cx="0" cy="0" r="14" fill="#e85d56" stroke="#2a201b" stroke-width="3.8"/>
+    </g>
+  </g>
+  <rect x="0" y="610" width="1280" height="110" fill="#228be6"/>
+</svg>

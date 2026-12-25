@@ -104,10 +104,39 @@ AjunGame.Loot = (function () {
         it.vx *= 0.96;
       }
 
+      var prevY = it.y;
       it.x += it.vx * dt;
       it.y += it.vy * dt;
 
-      if (it.y > world.groundY - 16) {
+      // 지형 언덕/바닥/발판 위 안착 (관통 방지)
+      var landed = false;
+      var solids = world.solids || [];
+      for (var si = 0; si < solids.length; si++) {
+        var s = solids[si];
+        if (it.x > s.x - 4 && it.x < s.x + s.w + 4 && prevY <= s.y - 4 && it.y >= s.y - 16) {
+          it.y = s.y - 16;
+          it.vy = -Math.abs(it.vy) * 0.25;
+          if (Math.abs(it.vy) < 40) it.vy = 0;
+          it.vx *= 0.85;
+          landed = true;
+          break;
+        }
+      }
+      if (!landed && it.vy >= 0) {
+        var plats = world.platforms || [];
+        for (var pi = 0; pi < plats.length; pi++) {
+          var p = plats[pi];
+          if (it.x > p.x - 4 && it.x < p.x + p.w + 4 && prevY <= p.y - 2 && it.y >= p.y - 16) {
+            it.y = p.y - 16;
+            it.vy = -Math.abs(it.vy) * 0.25;
+            if (Math.abs(it.vy) < 40) it.vy = 0;
+            it.vx *= 0.85;
+            landed = true;
+            break;
+          }
+        }
+      }
+      if (!landed && it.y > world.groundY - 16) {
         it.y = world.groundY - 16;
         it.vy = -Math.abs(it.vy) * 0.25;
         if (Math.abs(it.vy) < 40) it.vy = 0;

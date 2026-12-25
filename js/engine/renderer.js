@@ -70,50 +70,85 @@ AjunGame.Renderer = (function () {
     for (var i = 0; i < MOTES.length; i++) {
       var m = MOTES[i];
       var spanW = vw + 90;
-      var mx = ((m.x + time * m.speedX * (kind === 'snow' ? 0.8 : 1.0) - camera.x * 0.28) % spanW + spanW) % spanW - 45;
+      var spdMult = kind === 'snow' ? 0.8 : (kind === 'wind_leaf' ? 2.4 : 1.0);
+      var mx = ((m.x + time * m.speedX * spdMult - camera.x * 0.28) % spanW + spanW) % spanW - 45;
       var my = kind === 'snow'
         ? ((m.y + time * 42) % (vh + 30)) - 15
         : kind === 'bubble' || kind === 'ember' || kind === 'neon_glow'
           ? (((m.y - time * (kind === 'ember' ? 48 : 26)) % (vh + 30)) + vh + 30) % (vh + 30) - 15
-          : m.y + Math.sin(time * 1.4 + m.phase) * 16;
+          : kind === 'wind_leaf'
+            ? m.y + Math.sin(time * 2.8 + m.phase) * 32
+            : m.y + Math.sin(time * 1.4 + m.phase) * 16;
       var blink = 0.5 + 0.5 * Math.sin(time * 2.4 + m.phase);
 
       if (night > 0.35 || kind === 'firefly') {
         var fa = (0.28 + 0.68 * blink) * Math.max(night, kind === 'firefly' ? 1 : 0);
         var fg = ctx.createRadialGradient(mx, my, 1, mx, my, m.r * 4.2);
-        fg.addColorStop(0, 'rgba(255, 248, 160, ' + fa + ')');
-        fg.addColorStop(0.5, 'rgba(148, 245, 190, ' + (fa * 0.42) + ')');
+        var coreCol = kind === 'neon_glow' ? (i % 2 === 0 ? 'rgba(255, 146, 43, ' : 'rgba(255, 102, 196, ') : 'rgba(255, 248, 160, ';
+        fg.addColorStop(0, coreCol + fa + ')');
+        fg.addColorStop(0.5, kind === 'neon_glow' ? ('rgba(102, 217, 232, ' + (fa * 0.42) + ')') : ('rgba(148, 245, 190, ' + (fa * 0.42) + ')'));
         fg.addColorStop(1, 'rgba(148, 245, 190, 0)');
         ctx.fillStyle = fg;
         ctx.beginPath();
         ctx.arc(mx, my, m.r * 4.2, 0, Math.PI * 2);
         ctx.fill();
       } else if (kind === 'bubble') {
-        ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.45 + 0.3 * blink) + ')';
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.65 + 0.25 * blink) + ')';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
         ctx.arc(mx, my, m.r * 2.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-      } else if (kind === 'ember') {
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 146, 43, 0.8)' : 'rgba(255, 224, 102, 0.85)';
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
         ctx.beginPath();
-        ctx.arc(mx, my, m.r * 1.3, 0, Math.PI * 2);
+        ctx.arc(mx - m.r * 0.9, my - m.r * 0.9, m.r * 0.6, 0, Math.PI * 2);
         ctx.fill();
-      } else if (kind === 'snow') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      } else if (kind === 'ember') {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 146, 43, 0.85)' : 'rgba(255, 224, 102, 0.9)';
         ctx.beginPath();
         ctx.arc(mx, my, m.r * 1.4, 0, Math.PI * 2);
         ctx.fill();
+      } else if (kind === 'snow') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = 'rgba(116, 192, 252, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (kind === 'wind_leaf') {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(time * 2.5 + m.phase);
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.72)' : 'rgba(56, 217, 169, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.r * 2.6, m.r * 1.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (kind === 'spark') {
+        ctx.strokeStyle = i % 2 === 0 ? '#ffe066' : '#a9e34b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mx - 4, my - 4);
+        ctx.lineTo(mx + 2, my);
+        ctx.lineTo(mx - 2, my + 5);
+        ctx.stroke();
+      } else if (kind === 'neon_glow') {
+        var nc = ['#ff922b', '#ff66c4', '#66d9e8', '#ffe066'][i % 4];
+        ctx.fillStyle = nc;
+        ctx.globalAlpha = 0.45 + 0.45 * blink;
+        drawStarShape(ctx, mx, my, m.r * 2.5);
+        ctx.fill();
+        ctx.globalAlpha = 1;
       } else if (kind === 'crystal' || kind === 'prism' || kind === 'diamond') {
-        ctx.fillStyle = kind === 'crystal' ? 'rgba(99, 230, 190, 0.65)' : 'rgba(255, 255, 255, 0.72)';
-        drawStarShape(ctx, mx, my, m.r * 2.3);
+        ctx.fillStyle = kind === 'crystal' ? 'rgba(99, 230, 190, 0.75)' : (kind === 'prism' ? ['#ff8787', '#ffd43b', '#74c0fc', '#63e6be'][i % 4] : 'rgba(231, 245, 255, 0.85)');
+        drawStarShape(ctx, mx, my, m.r * 2.4);
         ctx.fill();
       } else {
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.5)' : 'rgba(255, 240, 175, 0.5)';
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.58)' : 'rgba(255, 240, 175, 0.58)';
         ctx.beginPath();
-        ctx.arc(mx, my, m.r * 1.2, 0, Math.PI * 2);
+        ctx.arc(mx, my, m.r * 1.25, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -121,6 +156,45 @@ AjunGame.Renderer = (function () {
   }
 
   function drawBackdrop(ctx, camera, vw, vh, world, time, night) {
+    if (world.mode !== 'basecamp') {
+      var stageBgPath = (AjunGame.Assets.getStageBgPath && AjunGame.Assets.getStageBgPath(world.stageIndex)) || AjunGame.Assets.BG_DAY_PATH;
+      var stageImg = AjunGame.Assets.getLoadedImage(stageBgPath) || AjunGame.Assets.getLoadedImage(AjunGame.Assets.BG_DAY_PATH);
+      if (stageImg) drawTiledBg(ctx, stageImg, camera, vw, vh);
+      else {
+        var sbg = ctx.createLinearGradient(0, 0, 0, vh);
+        sbg.addColorStop(0, '#7cc6e8');
+        sbg.addColorStop(1, '#fff5d6');
+        ctx.fillStyle = sbg;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+
+      if (world.theme && world.theme.skyTint && night < 0.7) {
+        ctx.fillStyle = world.theme.skyTint;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+
+      // 밤 모드에서도 스테이지 고유 배경 랜드마크가 선명히 보이도록 황혼 남색 베일 + 별빛 덧칠
+      if (night > 0.01) {
+        var nightCol = (world.theme && world.theme.terrainPalette && world.theme.terrainPalette.nightSky) || 'rgba(14, 24, 58, 0.56)';
+        ctx.save();
+        ctx.globalAlpha = night;
+        ctx.fillStyle = nightCol;
+        ctx.fillRect(0, 0, vw, vh);
+        for (var si = 0; si < 24; si++) {
+          var sx = ((si * 173 + 40 - camera.x * 0.06) % (vw + 60) + (vw + 60)) % (vw + 60) - 30;
+          var sy = 28 + (si * 67) % 240;
+          var tw = 0.5 + 0.5 * Math.sin(time * 2.2 + si * 1.1);
+          ctx.fillStyle = si % 3 === 0 ? '#ffe066' : '#fff9db';
+          ctx.globalAlpha = night * (0.45 + 0.5 * tw);
+          drawStarShape(ctx, sx, sy, 3.2 + (si % 3) * 1.6);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      drawAmbientParticles(ctx, vw, vh, camera, world, time, night);
+      return;
+    }
+
     var dayImg = AjunGame.Assets.getLoadedImage(AjunGame.Assets.BG_DAY_PATH);
     var nightImg = AjunGame.Assets.getLoadedImage(AjunGame.Assets.BG_NIGHT_PATH);
 
@@ -138,12 +212,6 @@ AjunGame.Renderer = (function () {
       ctx.globalAlpha = night;
       drawTiledBg(ctx, nightImg, camera, vw, vh);
       ctx.restore();
-    }
-
-    // 원소 스테이지 고유 색감 분위기 틴트
-    if (world.theme && world.theme.skyTint && world.mode !== 'basecamp' && night < 0.7) {
-      ctx.fillStyle = world.theme.skyTint;
-      ctx.fillRect(0, 0, vw, vh);
     }
 
     drawAmbientParticles(ctx, vw, vh, camera, world, time, night);
@@ -208,8 +276,213 @@ AjunGame.Renderer = (function () {
     ctx.restore();
   }
 
+  function drawThemedSolidBlock(ctx, s, pal) {
+    var ink = '#2a201b';
+    var isGround = s.kind === 'ground';
+    var rad = isGround ? 0 : 12;
+    ctx.save();
+    var sg = ctx.createLinearGradient(0, s.y + 12, 0, s.y + Math.min(240, s.h));
+    sg.addColorStop(0, pal.soilTop);
+    sg.addColorStop(1, pal.soilBot);
+    ctx.fillStyle = sg;
+    if (isGround) {
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+    } else {
+      roundRect(ctx, s.x, s.y, s.w, s.h + 12, rad);
+      ctx.fill();
+    }
+
+    // 장식 조약돌 / 광맥 / 지층
+    ctx.save();
+    if (!isGround) {
+      roundRect(ctx, s.x, s.y, s.w, s.h + 12, rad);
+      ctx.clip();
+    }
+    var step = 96;
+    for (var px = s.x + 28; px < s.x + s.w - 18; px += step) {
+      var hash = Math.sin(px * 0.13 + s.y * 0.07);
+      var py = s.y + 34 + (Math.abs(hash) * Math.min(72, Math.max(18, s.h - 46)));
+      ctx.fillStyle = pal.pebble;
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.ellipse(px, py, 16, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (isGround && s.h > 140) {
+        ctx.beginPath();
+        ctx.ellipse(px + 42, py + 62, 22, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 상단 잔디 / 눈 / 암석 / 네온 덮개
+    var capH = isGround ? 24 : 22;
+    ctx.fillStyle = pal.grassTop;
+    ctx.fillRect(s.x, s.y, s.w, capH);
+    ctx.fillStyle = pal.grassHi;
+    ctx.fillRect(s.x, s.y, s.w, 8);
+    // 톱니/물결 스캘럽
+    ctx.fillStyle = pal.grassTop;
+    for (var sx = s.x; sx < s.x + s.w; sx += 34) {
+      ctx.beginPath();
+      ctx.arc(sx + 17, s.y + capH - 1, 14, 0, Math.PI);
+      ctx.fill();
+    }
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y + capH + 10);
+    for (var wx = s.x; wx < s.x + s.w; wx += 34) {
+      ctx.arc(wx + 17, s.y + capH - 1, 14, Math.PI, 0, true);
+    }
+    ctx.restore();
+
+    // 만화 외곽선
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3.5;
+    if (isGround) {
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y + 1.5);
+      ctx.lineTo(s.x + s.w, s.y + 1.5);
+      ctx.stroke();
+    } else {
+      roundRect(ctx, s.x, s.y, s.w, s.h + 8, rad);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s.x + 2, s.y + 22);
+      ctx.lineTo(s.x + s.w - 2, s.y + 22);
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawThemedPlatform(ctx, p, pal) {
+    var ink = '#2a201b';
+    var style = p.style || 'wood';
+    var topCol = pal ? pal.platWood : '#c98849';
+    var hiCol = pal ? pal.platWoodHi : '#eab575';
+    if (style === 'moss' || style === 'crystal' || style === 'neon' || style === 'lab' || style === 'stone') {
+      topCol = pal ? pal.platAlt : '#40c057';
+      hiCol = pal ? pal.platAltHi : '#8ce99a';
+    } else if (style === 'cloud' || style === 'snow' || style === 'glass') {
+      topCol = pal ? pal.platWood : '#f1f8ff';
+      hiCol = pal ? pal.platWoodHi : '#ffffff';
+    }
+
+    // 움직이는 발판 가이드 레일
+    if (p.moving) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 243, 191, 0.72)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      if (p.moving.axis === 'y') {
+        ctx.moveTo(p.moving.baseX + p.w / 2, p.moving.baseY - p.moving.range + p.h / 2);
+        ctx.lineTo(p.moving.baseX + p.w / 2, p.moving.baseY + p.moving.range + p.h / 2);
+      } else {
+        ctx.moveTo(p.moving.baseX + p.w / 2 - p.moving.range, p.moving.baseY + p.h / 2);
+        ctx.lineTo(p.moving.baseX + p.w / 2 + p.moving.range, p.moving.baseY + p.h / 2);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    ctx.save();
+    // 그림자
+    ctx.fillStyle = 'rgba(42, 32, 27, 0.28)';
+    roundRect(ctx, p.x + 2, p.y + 5, p.w, p.h, 11);
+    ctx.fill();
+
+    if (style === 'cloud') {
+      ctx.fillStyle = topCol;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3.2;
+      roundRect(ctx, p.x, p.y, p.w, p.h + 4, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = hiCol;
+      ctx.beginPath();
+      ctx.arc(p.x + p.w * 0.24, p.y + 9, 13, Math.PI, 0);
+      ctx.arc(p.x + p.w * 0.5, p.y + 6, 17, Math.PI, 0);
+      ctx.arc(p.x + p.w * 0.76, p.y + 9, 13, Math.PI, 0);
+      ctx.fill();
+    } else if (style === 'neon') {
+      ctx.fillStyle = '#2d1a5e';
+      roundRect(ctx, p.x, p.y, p.w, p.h, 9);
+      ctx.fill();
+      ctx.fillStyle = hiCol;
+      roundRect(ctx, p.x + 2, p.y + 2, p.w - 4, 8, 5);
+      ctx.fill();
+      ctx.fillStyle = topCol;
+      roundRect(ctx, p.x + 8, p.y + p.h - 7, p.w - 16, 4, 2);
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3.2;
+      roundRect(ctx, p.x, p.y, p.w, p.h, 9);
+      ctx.stroke();
+    } else if (style === 'glass') {
+      ctx.fillStyle = 'rgba(197, 246, 250, 0.85)';
+      roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, p.x + 4, p.y + 3, p.w - 8, 6, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#0b7285';
+      ctx.lineWidth = 3;
+      roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(p.x + 22, p.y + 22); ctx.lineTo(p.x + 36, p.y + 4);
+      ctx.moveTo(p.x + p.w - 42, p.y + 22); ctx.lineTo(p.x + p.w - 28, p.y + 4);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = topCol;
+      roundRect(ctx, p.x, p.y, p.w, p.h, 10);
+      ctx.fill();
+      ctx.fillStyle = hiCol;
+      roundRect(ctx, p.x + 3, p.y + 2.5, p.w - 6, 8, 5);
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3.2;
+      roundRect(ctx, p.x, p.y, p.w, p.h, 10);
+      ctx.stroke();
+      // 리벳 / 못 디테일
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(p.x + 14, p.y + p.h * 0.62, 2.5, 0, Math.PI * 2);
+      ctx.arc(p.x + p.w - 14, p.y + p.h * 0.62, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (p.moving) {
+      var mx = p.x + p.w / 2;
+      var my = p.y + p.h / 2 + 2;
+      ctx.fillStyle = '#ffe066';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(mx, my, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawSolidsAndPlatforms(ctx, world) {
     var wp = AjunGame.Assets.WORLD_PATHS;
+    var pal = world.theme && world.theme.terrainPalette;
+    var useThemed = world.mode !== 'basecamp' && world.stageIndex > 0 && pal;
+
+    if (useThemed) {
+      world.solids.forEach(function (s) { drawThemedSolidBlock(ctx, s, pal); });
+      world.platforms.forEach(function (p) { drawThemedPlatform(ctx, p, pal); });
+      return;
+    }
+
     var groundImg = AjunGame.Assets.getLoadedImage(wp.groundStrip);
     var woodImg = AjunGame.Assets.getLoadedImage(wp.platformWood);
     var mossImg = AjunGame.Assets.getLoadedImage(wp.platformMoss);
@@ -240,10 +513,18 @@ AjunGame.Renderer = (function () {
           drawGroundStrip(ctx, groundImg, s.x - 12, s.w + 24, s.y, 112, false);
           ctx.restore();
         }
+        ctx.strokeStyle = '#2a201b';
+        ctx.lineWidth = 3;
+        roundRect(ctx, s.x, s.y + 2, s.w, s.h + 6, 10);
+        ctx.stroke();
       }
     });
 
     world.platforms.forEach(function (p) {
+      if (p.moving) {
+        drawThemedPlatform(ctx, p, pal);
+        return;
+      }
       var img = p.style === 'moss' ? mossImg : woodImg;
       if (img) {
         var drawW = p.w + (p.style === 'moss' ? 28 : 30);
@@ -252,9 +533,7 @@ AjunGame.Renderer = (function () {
         var drawY = p.style === 'moss' ? Math.round(p.y - drawH * 0.24) : Math.round(p.y - drawH * 0.08);
         ctx.drawImage(img, drawX, drawY, drawW, drawH);
       } else {
-        ctx.fillStyle = p.style === 'moss' ? '#4f9e46' : '#b07a49';
-        roundRect(ctx, p.x, p.y, p.w, p.h, 10);
-        ctx.fill();
+        drawThemedPlatform(ctx, p, pal);
       }
     });
   }
@@ -262,59 +541,72 @@ AjunGame.Renderer = (function () {
   function drawPillLabel(ctx, x, y, text, sub, highlight, accentColor) {
     ctx.save();
     var showSub = Boolean(sub && highlight);
-    ctx.font = '800 13.5px "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif';
+    ctx.font = '800 13.5px "Jua", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif';
     var cleanText = String(text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    var w = Math.max(ctx.measureText(cleanText).width + 36, 92);
-    var h = 30;
+    var w = Math.max(ctx.measureText(cleanText).width + 40, 100);
+    var h = 32;
     var rx = x - w / 2;
     var ry = y - h / 2;
-    ctx.globalAlpha = highlight ? 1.0 : 0.94;
+    ctx.globalAlpha = highlight ? 1.0 : 0.96;
 
-    // 1. 단단한 만화식 오프셋 그림자
-    ctx.fillStyle = 'rgba(42, 32, 27, 0.72)';
-    roundRect(ctx, rx + 2, ry + 3, w, h, 8);
+    // 1. 단단한 입체 그림자
+    ctx.fillStyle = 'rgba(30, 18, 10, 0.65)';
+    roundRect(ctx, rx + 2, ry + 4, w, h, 8);
     ctx.fill();
 
-    // 2. 밝은 도감 크림색 표지판 본체 (강조 시 햇살 크림)
-    ctx.fillStyle = highlight ? '#fff9db' : '#fffdf6';
+    // 2. 따뜻한 나무 간판 베젤 (호두나무 테두리 + 꿀참나무 판넬)
+    ctx.fillStyle = highlight ? '#8d5524' : '#6e4223';
     roundRect(ctx, rx, ry, w, h, 8);
     ctx.fill();
 
-    // 3. 왼쪽 컬러 라벨 포인트 바
-    ctx.save();
-    roundRect(ctx, rx, ry, w, h, 8);
-    ctx.clip();
-    ctx.fillStyle = accentColor || (highlight ? '#ffd43b' : '#e85d56');
-    ctx.fillRect(rx, ry, 7, h);
-    ctx.restore();
+    // 3. 안쪽 양피지 명판
+    ctx.fillStyle = highlight ? '#fff4cc' : '#fbf1d7';
+    roundRect(ctx, rx + 4, ry + 4, w - 8, h - 8, 5);
+    ctx.fill();
 
-    // 4. 깔끔한 만화 다크 잉크 외곽선
-    ctx.strokeStyle = '#2a201b';
+    // 4. 상단 광택 & 하단 셰이드
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    roundRect(ctx, rx + 6, ry + 5, w - 12, 5, 3);
+    ctx.fill();
+
+    // 5. 네 모서리 황동 못
+    ctx.fillStyle = accentColor || '#f4c44e';
+    ctx.strokeStyle = '#2a1e17';
+    ctx.lineWidth = 1.2;
+    [[rx + 7, ry + 8], [rx + w - 7, ry + 8], [rx + 7, ry + h - 8], [rx + w - 7, ry + h - 8]].forEach(function (pt) {
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // 6. 진한 잉크 외곽선
+    ctx.strokeStyle = '#2a1e17';
     ctx.lineWidth = highlight ? 2.8 : 2.3;
     roundRect(ctx, rx, ry, w, h, 8);
     ctx.stroke();
 
-    // 5. 진한 잉크 글자
+    // 7. 따뜻한 진갈색 텍스트
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#2a201b';
-    ctx.fillText(cleanText, x + 3, y + 0.5);
+    ctx.fillStyle = '#2f1c0e';
+    ctx.fillText(cleanText, x, y + 1);
 
-    // 플레이어가 가까이 왔을 때 하단 상호작용 태그 (만화 말풍선 배지)
+    // 가까이 갔을 때 황동 리본 상호작용 태그
     if (showSub) {
-      ctx.font = '800 10.5px "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", sans-serif';
-      var pw = ctx.measureText(sub).width + 18;
-      var py = y + h / 2 + 12;
-      ctx.fillStyle = 'rgba(42, 32, 27, 0.65)';
-      roundRect(ctx, x - pw / 2 + 1, py - 8, pw, 18, 9);
+      ctx.font = '800 10.5px "Jua", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", sans-serif';
+      var pw = ctx.measureText(sub).width + 20;
+      var py = y + h / 2 + 13;
+      ctx.fillStyle = 'rgba(30, 18, 10, 0.65)';
+      roundRect(ctx, x - pw / 2 + 1, py - 8, pw, 19, 9);
       ctx.fill();
-      ctx.fillStyle = accentColor || '#ffd43b';
-      roundRect(ctx, x - pw / 2, py - 9, pw, 18, 9);
+      ctx.fillStyle = accentColor || '#f4c44e';
+      roundRect(ctx, x - pw / 2, py - 9, pw, 19, 9);
       ctx.fill();
-      ctx.strokeStyle = '#2a201b';
+      ctx.strokeStyle = '#2a1e17';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#2a201b';
+      ctx.fillStyle = '#2a1e17';
       ctx.fillText(sub, x, py + 0.5);
     }
     ctx.restore();
@@ -807,9 +1099,9 @@ AjunGame.Renderer = (function () {
 
     drawSolidsAndPlatforms(ctx, world);
 
-    // 꽃 장식
+    // 꽃 장식 (초원인 베이스캠프 및 1번 수소 들판에만 표시)
     var flowerImg = AjunGame.Assets.getLoadedImage(AjunGame.Assets.WORLD_PATHS.flowersTuft);
-    if (flowerImg) {
+    if (flowerImg && (world.mode === 'basecamp' || world.stageIndex === 0)) {
       (world.decorations || []).forEach(function (d, idx) {
         if (world.mode === 'basecamp' && d.x < 920) return;
         var fw = Math.round(62 * d.scale);

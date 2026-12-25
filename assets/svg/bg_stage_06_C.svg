@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    
+    <linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b3145"/>
+      <stop offset="56%" stop-color="#495057"/>
+      <stop offset="100%" stop-color="#868e96"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#skyC)"/>
+  <!-- 원경 흑연 육각 기둥 숲 -->
+  
+  <g>
+    <polygon points="60.0,620.0 60.0,312.0 92.0,280.0 124.0,312.0 124.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="64.0" y="314.0" width="21.8" height="304.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="64.0,312.0 92.0,280.0 92.0,312.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  
+  <g>
+    <polygon points="160.0,620.0 160.0,392.0 185.0,360.0 210.0,392.0 210.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="164.0" y="394.0" width="17.0" height="224.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="164.0,392.0 185.0,360.0 185.0,392.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  
+  <g>
+    <polygon points="390.0,620.0 390.0,262.0 427.0,230.0 464.0,262.0 464.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="394.0" y="264.0" width="25.2" height="354.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="394.0,262.0 427.0,230.0 427.0,262.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  
+  <g>
+    <polygon points="520.0,620.0 520.0,362.0 549.0,330.0 578.0,362.0 578.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="524.0" y="364.0" width="19.7" height="254.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="524.0,362.0 549.0,330.0 549.0,362.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  
+  <g>
+    <polygon points="770.0,620.0 770.0,242.0 809.0,210.0 848.0,242.0 848.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="774.0" y="244.0" width="26.5" height="374.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="774.0,242.0 809.0,210.0 809.0,242.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  
+  <g>
+    <polygon points="960.0,620.0 960.0,332.0 990.0,300.0 1020.0,332.0 1020.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="964.0" y="334.0" width="20.4" height="284.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="964.0,332.0 990.0,300.0 990.0,332.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  
+  <g>
+    <polygon points="1140.0,620.0 1140.0,282.0 1181.0,250.0 1222.0,282.0 1222.0,620.0" fill="#343a40" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <rect x="1144.0" y="284.0" width="27.9" height="334.0" fill="#5c6670" opacity="0.55"/>
+    <polygon points="1144.0,282.0 1181.0,250.0 1181.0,282.0" fill="#adb5bd" opacity="0.55"/>
+  </g>
+  <!-- 광산 천장 목조 들보 -->
+  <path d="M0 0 L1280 0 L1280 80 L0 80 Z" fill="#212529" stroke="#2a201b" stroke-width="3.5"/>
+  
+  <g>
+    <line x1="260" y1="0" x2="260" y2="152" stroke="#2a201b" stroke-width="3"/>
+    <circle cx="260" cy="170" r="38" fill="#ffe066" opacity="0.22"/>
+    <rect x="248" y="154" width="24" height="30" rx="5" fill="#ffd43b" stroke="#2a201b" stroke-width="3.2"/>
+    <rect x="245" y="150" width="30" height="6" rx="2" fill="#495057" stroke="#2a201b" stroke-width="2.5"/>
+  </g>
+  
+  <g>
+    <line x1="660" y1="0" x2="660" y2="127" stroke="#2a201b" stroke-width="3"/>
+    <circle cx="660" cy="145" r="38" fill="#ffe066" opacity="0.22"/>
+    <rect x="648" y="129" width="24" height="30" rx="5" fill="#ffd43b" stroke="#2a201b" stroke-width="3.2"/>
+    <rect x="645" y="125" width="30" height="6" rx="2" fill="#495057" stroke="#2a201b" stroke-width="2.5"/>
+  </g>
+  
+  <g>
+    <line x1="1040" y1="0" x2="1040" y2="157" stroke="#2a201b" stroke-width="3"/>
+    <circle cx="1040" cy="175" r="38" fill="#ffe066" opacity="0.22"/>
+    <rect x="1028" y="159" width="24" height="30" rx="5" fill="#ffd43b" stroke="#2a201b" stroke-width="3.2"/>
+    <rect x="1025" y="155" width="30" height="6" rx="2" fill="#495057" stroke="#2a201b" stroke-width="2.5"/>
+  </g>
+  <!-- 다이아몬드 광맥 -->
+  
+  <g transform="translate(190.0,460.0) scale(0.80)">
+    <polygon points="-18,-8 18,-8 28,4 0,28 -28,4" fill="#a5d8ff" stroke="#2a201b" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="-18,-8 18,-8 10,4 -10,4" fill="#e7f5ff"/>
+    <polygon points="0,28 -10,4 10,4" fill="#4dabf7" opacity="0.65"/>
+  </g>
+  
+  <g transform="translate(465.0,380.0) scale(0.90)">
+    <polygon points="-18,-8 18,-8 28,4 0,28 -28,4" fill="#a5d8ff" stroke="#2a201b" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="-18,-8 18,-8 10,4 -10,4" fill="#e7f5ff"/>
+    <polygon points="0,28 -10,4 10,4" fill="#4dabf7" opacity="0.65"/>
+  </g>
+  
+  <g transform="translate(720.0,455.0) scale(0.72)">
+    <polygon points="-18,-8 18,-8 28,4 0,28 -28,4" fill="#a5d8ff" stroke="#2a201b" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="-18,-8 18,-8 10,4 -10,4" fill="#e7f5ff"/>
+    <polygon points="0,28 -10,4 10,4" fill="#4dabf7" opacity="0.65"/>
+  </g>
+  
+  <g transform="translate(895.0,355.0) scale(1.00)">
+    <polygon points="-18,-8 18,-8 28,4 0,28 -28,4" fill="#a5d8ff" stroke="#2a201b" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="-18,-8 18,-8 10,4 -10,4" fill="#e7f5ff"/>
+    <polygon points="0,28 -10,4 10,4" fill="#4dabf7" opacity="0.65"/>
+  </g>
+  
+  <g transform="translate(1195.0,425.0) scale(0.82)">
+    <polygon points="-18,-8 18,-8 28,4 0,28 -28,4" fill="#a5d8ff" stroke="#2a201b" stroke-width="3.4" stroke-linejoin="round"/>
+    <polygon points="-18,-8 18,-8 10,4 -10,4" fill="#e7f5ff"/>
+    <polygon points="0,28 -10,4 10,4" fill="#4dabf7" opacity="0.65"/>
+  </g>
+  <polygon points="465.0,317.0 469.4,325.6 478.0,330.0 469.4,334.4 465.0,343.0 460.6,334.4 452.0,330.0 460.6,325.6" fill="#e7f5ff"/>
+  <polygon points="895.0,289.0 900.4,299.6 911.0,305.0 900.4,310.4 895.0,321.0 889.6,310.4 879.0,305.0 889.6,299.6" fill="#e7f5ff"/>
+  <path d="M0 595 Q240 538 480 582 Q780 532 1060 578 Q1190 552 1280 595 L1280 720 L0 720 Z" fill="#2f353b" stroke="#2a201b" stroke-width="3.8"/>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    
+    <linearGradient id="skyHe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4dabf7"/>
+      <stop offset="48%" stop-color="#a5d8ff"/>
+      <stop offset="100%" stop-color="#f3f0ff"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#skyHe)"/>
+  <polygon points="190.0,104.0 195.4,114.6 206.0,120.0 195.4,125.4 190.0,136.0 184.6,125.4 174.0,120.0 184.6,114.6" fill="#ffffff"/>
+  <polygon points="670.0,79.0 674.4,87.6 683.0,92.0 674.4,96.4 670.0,105.0 665.6,96.4 657.0,92.0 665.6,87.6" fill="#fff9db"/>
+  <polygon points="1080.0,122.0 1086.1,133.9 1098.0,140.0 1086.1,146.1 1080.0,158.0 1073.9,146.1 1062.0,140.0 1073.9,133.9" fill="#ffffff"/>
+  
+  <g transform="translate(160.0,190.0) scale(1.05)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#d0ebff" opacity="0.8"/>
+  </g>
+  
+  <g transform="translate(540.0,140.0) scale(0.90)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#fff0f6" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#f3d9fa" opacity="0.8"/>
+  </g>
+  
+  <g transform="translate(930.0,175.0) scale(1.00)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#d0ebff" opacity="0.8"/>
+  </g>
+  
+  <g transform="translate(1210.0,290.0) scale(0.72)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#e5dbff" opacity="0.8"/>
+  </g>
+  <!-- 떠 있는 구름 섬 & 탑 -->
+  
+  <g>
+    <path d="M215.0 390.0 Q237.8 446.0 310.0 448.8 Q382.2 446.0 405.0 390.0 Z" fill="#fff9db" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <ellipse cx="310.0" cy="390.0" rx="95.0" ry="18" fill="#d0ebff" stroke="#2a201b" stroke-width="3.4"/>
+  </g>
+  <rect x="285" y="308" width="50" height="76" rx="6" fill="#fffdf6" stroke="#2a201b" stroke-width="3.4"/>
+  <polygon points="274,310 310,256 346,310" fill="#74c0fc" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+  
+  <g>
+    <path d="M855.0 360.0 Q880.2 422.0 960.0 425.1 Q1039.8 422.0 1065.0 360.0 Z" fill="#fff9db" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <ellipse cx="960.0" cy="360.0" rx="105.0" ry="18" fill="#d0ebff" stroke="#2a201b" stroke-width="3.4"/>
+  </g>
+  <rect x="935" y="282" width="50" height="72" rx="6" fill="#fffdf6" stroke="#2a201b" stroke-width="3.4"/>
+  <polygon points="924,284 960,232 996,284" fill="#da77f2" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+  <!-- 헬륨 풍선 -->
+  
+  <g>
+    <path d="M120.0 282.2 Q112.0 306.0 126.0 328.4" fill="none" stroke="#2a201b" stroke-width="2.4" opacity="0.65"/>
+    <ellipse cx="120.0" cy="250.0" rx="28.0" ry="32.5" fill="#ff8787" stroke="#2a201b" stroke-width="3.6"/>
+    <ellipse cx="111.6" cy="241.0" rx="7.0" ry="9.5" fill="#ffe3e3" opacity="0.75"/>
+    <polygon points="115.0,281.9 125.0,281.9 120.0,286.4" fill="#ff8787" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  
+  <g>
+    <path d="M445.0 242.6 Q437.0 263.0 451.0 282.2" fill="none" stroke="#2a201b" stroke-width="2.4" opacity="0.65"/>
+    <ellipse cx="445.0" cy="215.0" rx="24.0" ry="27.8" fill="#ffd43b" stroke="#2a201b" stroke-width="3.6"/>
+    <ellipse cx="437.8" cy="207.3" rx="6.0" ry="8.2" fill="#fff9db" opacity="0.75"/>
+    <polygon points="440.0,242.4 450.0,242.4 445.0,246.2" fill="#ffd43b" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  
+  <g>
+    <path d="M690.0 291.8 Q682.0 319.0 696.0 344.6" fill="none" stroke="#2a201b" stroke-width="2.4" opacity="0.65"/>
+    <ellipse cx="690.0" cy="255.0" rx="32.0" ry="37.1" fill="#74c0fc" stroke="#2a201b" stroke-width="3.6"/>
+    <ellipse cx="680.4" cy="244.8" rx="8.0" ry="10.9" fill="#e7f5ff" opacity="0.75"/>
+    <polygon points="685.0,291.5 695.0,291.5 690.0,296.6" fill="#74c0fc" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  
+  <g>
+    <path d="M815.0 200.3 Q807.0 219.0 821.0 236.6" fill="none" stroke="#2a201b" stroke-width="2.4" opacity="0.65"/>
+    <ellipse cx="815.0" cy="175.0" rx="22.0" ry="25.5" fill="#63e6be" stroke="#2a201b" stroke-width="3.6"/>
+    <ellipse cx="808.4" cy="168.0" rx="5.5" ry="7.5" fill="#e6fcf5" opacity="0.75"/>
+    <polygon points="810.0,200.1 820.0,200.1 815.0,203.6" fill="#63e6be" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  
+  <g>
+    <path d="M1125.0 258.4 Q1117.0 283.0 1131.0 306.2" fill="none" stroke="#2a201b" stroke-width="2.4" opacity="0.65"/>
+    <ellipse cx="1125.0" cy="225.0" rx="29.0" ry="33.6" fill="#b197fc" stroke="#2a201b" stroke-width="3.6"/>
+    <ellipse cx="1116.3" cy="215.7" rx="7.2" ry="9.9" fill="#f3f0ff" opacity="0.75"/>
+    <polygon points="1120.0,258.1 1130.0,258.1 1125.0,262.7" fill="#b197fc" stroke="#2a201b" stroke-width="2.6"/>
+  </g>
+  <!-- 하단 구름 바다 -->
+  <path d="M0 555 Q110 468 240 520 Q390 442 560 512 Q720 448 890 514 Q1070 452 1280 555 L1280 720 L0 720 Z" fill="#e7f5ff" stroke="#2a201b" stroke-width="3.6"/>
+  <path d="M0 595 Q160 532 340 578 Q530 512 730 572 Q940 520 1120 574 Q1210 548 1280 595 L1280 720 L0 720 Z" fill="#ffffff" stroke="#2a201b" stroke-width="3.6"/>
+</svg>

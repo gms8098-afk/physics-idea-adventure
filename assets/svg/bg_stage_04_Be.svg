@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    
+    <linearGradient id="skyBe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b4f4a"/>
+      <stop offset="48%" stop-color="#128070"/>
+      <stop offset="100%" stop-color="#38d9a9"/>
+    </linearGradient>
+    <linearGradient id="shaftBe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e6fcf5" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#96f2d7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#skyBe)"/>
+  <!-- 천장 빛줄기 -->
+  <polygon points="220,0 380,0 500,620 120,620" fill="url(#shaftBe)"/>
+  <polygon points="780,0 950,0 1070,620 690,620" fill="url(#shaftBe)"/>
+  <!-- 동굴 천장 종유석 -->
+  <path d="M0 0 L1280 0 L1280 120 L1190 78 L1130 165 L1050 92 L980 130 L910 56 L800 84 L720 170 L640 88 L560 142 L470 72 L380 124 L290 54 L200 156 L120 82 L50 138 L0 90 Z" fill="#083d39" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- 원경 동굴 아치 -->
+  <path d="M0 540 Q210 380 440 480 Q680 390 920 490 Q1120 395 1280 540 L1280 720 L0 720 Z" fill="#096256" stroke="#2a201b" stroke-width="3.6"/>
+  <!-- 에메랄드 거대 수정 기둥 -->
+  
+  <g>
+    <polygon points="97.0,620.0 101.8,413.3 145.0,355.0 188.2,413.3 193.0,620.0" fill="#0ca678" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="104.7,415.9 145.0,355.0 137.3,620.0 98.9,620.0" fill="#96f2d7" opacity="0.58"/>
+    <line x1="145.0" y1="355.0" x2="137.3" y2="620.0" stroke="#2a201b" stroke-width="2.2" opacity="0.65"/>
+  </g>
+  
+  <g>
+    <polygon points="204.0,620.0 207.1,483.5 235.0,445.0 262.9,483.5 266.0,620.0" fill="#20c997" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="209.0,485.2 235.0,445.0 230.0,620.0 205.2,620.0" fill="#c3fae8" opacity="0.58"/>
+    <line x1="235.0" y1="445.0" x2="230.0" y2="620.0" stroke="#2a201b" stroke-width="2.2" opacity="0.65"/>
+  </g>
+  
+  <g>
+    <polygon points="477.0,620.0 481.3,456.2 520.0,410.0 558.7,456.2 563.0,620.0" fill="#099268" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="483.9,458.3 520.0,410.0 513.1,620.0 478.7,620.0" fill="#63e6be" opacity="0.58"/>
+    <line x1="520.0" y1="410.0" x2="513.1" y2="620.0" stroke="#2a201b" stroke-width="2.2" opacity="0.65"/>
+  </g>
+  
+  <g>
+    <polygon points="836.0,620.0 841.4,397.7 890.0,335.0 938.6,397.7 944.0,620.0" fill="#0ca678" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="844.6,400.5 890.0,335.0 881.4,620.0 838.2,620.0" fill="#96f2d7" opacity="0.58"/>
+    <line x1="890.0" y1="335.0" x2="881.4" y2="620.0" stroke="#2a201b" stroke-width="2.2" opacity="0.65"/>
+  </g>
+  
+  <g>
+    <polygon points="962.0,620.0 965.3,478.0 995.0,438.0 1024.7,478.0 1028.0,620.0" fill="#20c997" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="967.3,479.9 995.0,438.0 989.7,620.0 963.3,620.0" fill="#c3fae8" opacity="0.58"/>
+    <line x1="995.0" y1="438.0" x2="989.7" y2="620.0" stroke="#2a201b" stroke-width="2.2" opacity="0.65"/>
+  </g>
+  
+  <g>
+    <polygon points="1139.0,620.0 1143.1,440.6 1180.0,390.0 1216.9,440.6 1221.0,620.0" fill="#099268" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="1145.6,442.9 1180.0,390.0 1173.4,620.0 1140.6,620.0" fill="#63e6be" opacity="0.58"/>
+    <line x1="1180.0" y1="390.0" x2="1173.4" y2="620.0" stroke="#2a201b" stroke-width="2.2" opacity="0.65"/>
+  </g>
+  <polygon points="210.0,276.0 214.8,285.2 224.0,290.0 214.8,294.8 210.0,304.0 205.2,294.8 196.0,290.0 205.2,285.2" fill="#e6fcf5"/><polygon points="470.0,198.0 474.1,205.9 482.0,210.0 474.1,214.1 470.0,222.0 465.9,214.1 458.0,210.0 465.9,205.9" fill="#e6fcf5"/><polygon points="760.0,234.0 765.4,244.6 776.0,250.0 765.4,255.4 760.0,266.0 754.6,255.4 744.0,250.0 754.6,244.6" fill="#e6fcf5"/><polygon points="1020.0,286.0 1024.8,295.2 1034.0,300.0 1024.8,304.8 1020.0,314.0 1015.2,304.8 1006.0,300.0 1015.2,295.2" fill="#e6fcf5"/><polygon points="620.0,360.0 623.4,366.6 630.0,370.0 623.4,373.4 620.0,380.0 616.6,373.4 610.0,370.0 616.6,366.6" fill="#e6fcf5"/>
+  <rect x="0" y="610" width="1280" height="110" fill="#074d44"/>
+</svg>

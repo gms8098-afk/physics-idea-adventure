@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    
+    <linearGradient id="skyLi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8590c"/>
+      <stop offset="48%" stop-color="#ff922b"/>
+      <stop offset="86%" stop-color="#ffd8a8"/>
+      <stop offset="100%" stop-color="#fff4e6"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#skyLi)"/>
+  <circle cx="640" cy="390" r="145" fill="#fff3bf" opacity="0.52"/>
+  <circle cx="640" cy="390" r="96" fill="#ffd43b" stroke="#2a201b" stroke-width="4"/>
+  
+  <g transform="translate(250.0,150.0) scale(0.95)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffd8a8" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#ffa94d" opacity="0.8"/>
+  </g>
+  
+  <g transform="translate(1010.0,165.0) scale(0.90)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffc9c9" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#ff8787" opacity="0.8"/>
+  </g>
+  <!-- 원경 메사 협곡 -->
+  <path d="M0 540 L0 390 L130 390 L175 470 L320 470 L360 330 L520 330 L570 465 L730 465 L780 350 L960 350 L1010 475 L1140 475 L1175 390 L1280 390 L1280 720 L0 720 Z" fill="#c94a38" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+  <!-- 줄무늬 지층 -->
+  <path d="M0 440 L158 440 M340 385 L546 385 M758 415 L985 415 M1158 440 L1280 440" stroke="#f08c00" stroke-width="10" opacity="0.45"/>
+  <!-- 중경 협곡 바위 -->
+  <path d="M0 600 L0 485 L220 485 L265 555 L460 555 L505 495 L690 495 L740 562 L930 562 L980 482 L1280 482 L1280 720 L0 720 Z" fill="#9c3226" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- 배터리 스파크 크리스탈 -->
+  
+  <g>
+    <polygon points="127.0,510.0 131.5,406.0 155.0,380.0 178.5,406.0 183.0,510.0" fill="#ff6b6b" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="146.0,403.4 155.0,385.2 159.5,497.0 141.6,497.0" fill="#fff3bf" opacity="0.45"/>
+    <path d="M157.0 421.6 L146.0 452.8 L157.0 452.8 L151.0 481.4 L166.0 446.3 L155.0 446.3 Z" fill="#ffe066" stroke="#2a201b" stroke-width="2"/>
+  </g>
+  
+  <g>
+    <polygon points="561.0,520.0 564.8,433.6 585.0,412.0 605.2,433.6 609.0,520.0" fill="#fa5252" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="577.3,431.4 585.0,416.3 588.8,509.2 573.5,509.2" fill="#fff3bf" opacity="0.45"/>
+    <path d="M587.0 446.6 L576.0 472.5 L587.0 472.5 L581.0 496.2 L596.0 467.1 L585.0 467.1 Z" fill="#ffe066" stroke="#2a201b" stroke-width="2"/>
+  </g>
+  
+  <g>
+    <polygon points="1079.0,505.0 1084.0,386.6 1110.0,357.0 1136.0,386.6 1141.0,505.0" fill="#ff6b6b" stroke="#2a201b" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="1100.1,383.6 1110.0,362.9 1115.0,490.2 1095.1,490.2" fill="#fff3bf" opacity="0.45"/>
+    <path d="M1112.0 404.4 L1101.0 439.9 L1112.0 439.9 L1106.0 472.4 L1121.0 432.5 L1110.0 432.5 Z" fill="#ffe066" stroke="#2a201b" stroke-width="2"/>
+  </g>
+  <circle cx="120" cy="410" r="5" fill="#fff3bf" opacity="0.82"/><circle cx="275" cy="320" r="4" fill="#fff3bf" opacity="0.82"/><circle cx="490" cy="390" r="6" fill="#fff3bf" opacity="0.82"/><circle cx="660" cy="290" r="5" fill="#fff3bf" opacity="0.82"/><circle cx="840" cy="360" r="4" fill="#fff3bf" opacity="0.82"/><circle cx="1050" cy="310" r="6" fill="#fff3bf" opacity="0.82"/><circle cx="1190" cy="430" r="5" fill="#fff3bf" opacity="0.82"/>
+  <rect x="0" y="610" width="1280" height="110" fill="#702218"/>
+</svg>

@@ -31,9 +31,14 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '햇빛과 별빛의 수소 들판',
       bgDayAsset: 'assets/bg/bg_meadow_day.png',
+      bgSvgPath: 'assets/svg/bg_stage_01_H.svg',
       skyTint: 'rgba(255, 244, 214, 0.0)',
       ambientParticle: 'sun_mote',
       gravityMultiplier: 1.0,
+      terrainPalette: {
+        grassTop: '#51cf66', grassHi: '#8ce99a', soilTop: '#b47743', soilBot: '#7a4c25', pebble: '#d09b5c',
+        platWood: '#c98849', platWoodHi: '#eab575', platAlt: '#40c057', platAltHi: '#8ce99a', nightSky: 'rgba(18, 30, 68, 0.56)'
+      },
       moodDesc: '맑은 아침 햇살과 무지개 아래에서 펼쳐지는 첫 번째 모험 들판'
     },
     rewards: { runCoins: 240, starShards: 8, permGold: 120, triggersBoon: true }
@@ -61,6 +66,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '둥둥 구름 헬륨 정원',
       bgDayAsset: 'assets/bg/bg_stage_02_He.png',
+      bgSvgPath: 'assets/svg/bg_stage_02_He.svg',
+      terrainPalette: { grassTop: '#ffffff', grassHi: '#e7f5ff', soilTop: '#a5d8ff', soilBot: '#74c0fc', pebble: '#d0ebff', platWood: '#ffffff', platWoodHi: '#f8f9fa', platAlt: '#74c0fc', platAltHi: '#d0ebff', nightSky: 'rgba(20, 32, 76, 0.56)' },
       skyTint: 'rgba(186, 230, 253, 0.22)',
       ambientParticle: 'bubble',
       gravityMultiplier: 0.86,
@@ -91,6 +98,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '진홍 불꽃 리튬 협곡',
       bgDayAsset: 'assets/bg/bg_stage_03_Li.png',
+      bgSvgPath: 'assets/svg/bg_stage_03_Li.svg',
+      terrainPalette: { grassTop: '#ff8787', grassHi: '#ffc9c9', soilTop: '#b04133', soilBot: '#6e2118', pebble: '#e06d53', platWood: '#c95c3c', platWoodHi: '#f29e74', platAlt: '#e03131', platAltHi: '#ffa8a8', nightSky: 'rgba(36, 16, 36, 0.56)' },
       skyTint: 'rgba(255, 135, 107, 0.18)',
       ambientParticle: 'ember',
       gravityMultiplier: 1.0,
@@ -121,6 +130,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '에메랄드 베릴륨 동굴',
       bgDayAsset: 'assets/bg/bg_stage_04_Be.png',
+      bgSvgPath: 'assets/svg/bg_stage_04_Be.svg',
+      terrainPalette: { grassTop: '#38d9a9', grassHi: '#96f2d7', soilTop: '#0b5e54', soilBot: '#063b36', pebble: '#20c997', platWood: '#0ca678', platWoodHi: '#63e6be', platAlt: '#12b886', platAltHi: '#c3fae8', nightSky: 'rgba(6, 26, 36, 0.58)' },
       skyTint: 'rgba(99, 230, 190, 0.18)',
       ambientParticle: 'crystal',
       gravityMultiplier: 1.0,
@@ -151,6 +162,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '프리즘 유리 붕소 온실',
       bgDayAsset: 'assets/bg/bg_stage_05_B.png',
+      bgSvgPath: 'assets/svg/bg_stage_05_B.svg',
+      terrainPalette: { grassTop: '#66d9e8', grassHi: '#c5f6fa', soilTop: '#1098ad', soilBot: '#0b6273', pebble: '#99e9f2', platWood: '#e3fafc', platWoodHi: '#ffffff', platAlt: '#22b8cf', platAltHi: '#c5f6fa', nightSky: 'rgba(12, 34, 58, 0.54)' },
       skyTint: 'rgba(153, 233, 242, 0.2)',
       ambientParticle: 'prism',
       gravityMultiplier: 1.0,
@@ -181,6 +194,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '흑연 숲과 다이아몬드 광산',
       bgDayAsset: 'assets/bg/bg_stage_06_C.png',
+      bgSvgPath: 'assets/svg/bg_stage_06_C.svg',
+      terrainPalette: { grassTop: '#868e96', grassHi: '#ced4da', soilTop: '#3d444d', soilBot: '#212529', pebble: '#74c0fc', platWood: '#8c6239', platWoodHi: '#b88854', platAlt: '#495057', platAltHi: '#a5d8ff', nightSky: 'rgba(14, 18, 34, 0.52)' },
       skyTint: 'rgba(134, 142, 150, 0.16)',
       ambientParticle: 'diamond',
       gravityMultiplier: 1.0,
@@ -211,6 +226,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '액체질소 하얀 안개 설원',
       bgDayAsset: 'assets/bg/bg_stage_07_N.png',
+      bgSvgPath: 'assets/svg/bg_stage_07_N.svg',
+      terrainPalette: { grassTop: '#f1f8ff', grassHi: '#ffffff', soilTop: '#4dabf7', soilBot: '#1c7ed6', pebble: '#d0ebff', platWood: '#e7f5ff', platWoodHi: '#ffffff', platAlt: '#74c0fc', platAltHi: '#e7f5ff', nightSky: 'rgba(12, 26, 62, 0.56)' },
       skyTint: 'rgba(208, 235, 255, 0.28)',
       ambientParticle: 'snow',
       gravityMultiplier: 1.0,
@@ -241,6 +258,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '푸른 바람 산소 폭포 계곡',
       bgDayAsset: 'assets/bg/bg_stage_08_O.png',
+      bgSvgPath: 'assets/svg/bg_stage_08_O.svg',
+      terrainPalette: { grassTop: '#20c997', grassHi: '#96f2d7', soilTop: '#1971c2', soilBot: '#0f4c81', pebble: '#66d9e8', platWood: '#a5d8ff', platWoodHi: '#e7f5ff', platAlt: '#22b8cf', platAltHi: '#c5f6fa', nightSky: 'rgba(10, 32, 66, 0.54)' },
       skyTint: 'rgba(116, 192, 252, 0.2)',
       ambientParticle: 'wind_leaf',
       gravityMultiplier: 1.0,
@@ -271,6 +290,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '형광 번개 플루오린 실험 들판',
       bgDayAsset: 'assets/bg/bg_stage_09_F.png',
+      bgSvgPath: 'assets/svg/bg_stage_09_F.svg',
+      terrainPalette: { grassTop: '#a9e34b', grassHi: '#e9fac8', soilTop: '#3b7a24', soilBot: '#1f4d14', pebble: '#d8f5a2', platWood: '#495057', platWoodHi: '#868e96', platAlt: '#94d82d', platAltHi: '#f4fce3', nightSky: 'rgba(14, 34, 24, 0.56)' },
       skyTint: 'rgba(216, 245, 162, 0.2)',
       ambientParticle: 'spark',
       gravityMultiplier: 1.0,
@@ -301,6 +322,8 @@ AjunGame.DATA.BOSSES = [
     stageTheme: {
       stageName: '네온사인 별빛 축제 거리',
       bgDayAsset: 'assets/bg/bg_stage_10_Ne.png',
+      bgSvgPath: 'assets/svg/bg_stage_10_Ne.svg',
+      terrainPalette: { grassTop: '#ff922b', grassHi: '#ffe066', soilTop: '#3a236b', soilBot: '#1f1242', pebble: '#ff66c4', platWood: '#4c2a85', platWoodHi: '#ff66c4', platAlt: '#ff922b', platAltHi: '#ffe066', nightSky: 'rgba(12, 10, 34, 0.36)' },
       skyTint: 'rgba(255, 169, 77, 0.16)',
       ambientParticle: 'neon_glow',
       gravityMultiplier: 1.0,

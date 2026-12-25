@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    
+    <linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4dabf7"/>
+      <stop offset="52%" stop-color="#a5d8ff"/>
+      <stop offset="100%" stop-color="#f1f8ff"/>
+    </linearGradient>
+  </defs>
+  
+  <rect width="1280" height="720" fill="url(#skyN)"/>
+  
+  <g transform="translate(220.0,120.0) scale(0.90)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#d0ebff" opacity="0.8"/>
+  </g>
+  
+  <g transform="translate(930.0,130.0) scale(0.98)">
+    <path d="M-76 22 C-92 22 -96 0 -76 -6 C-72 -28 -44 -38 -24 -26 C-12 -52 28 -52 40 -24 C66 -30 88 -12 80 12 C94 18 90 36 72 36 L-72 36 C-84 36 -86 24 -76 22 Z" fill="#ffffff" stroke="#2a201b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-70 22 C-52 30 -18 28 10 26 C36 24 60 28 74 20 C76 30 70 34 62 34 L-66 34 C-74 34 -74 26 -70 22 Z" fill="#d0ebff" opacity="0.8"/>
+  </g>
+  <!-- 만년설 알프스 봉우리 -->
+  
+  <g>
+    <polygon points="25.0,600.0 220.0,260.0 415.0,600.0" fill="#74c0fc" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+    <polygon points="220.0,260.0 138.1,409.6 196.6,379.0 247.3,416.4 301.9,409.6" fill="#ffffff" stroke="#2a201b" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  
+  <g>
+    <polygon points="370.0,600.0 600.0,205.0 830.0,600.0" fill="#4dabf7" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+    <polygon points="600.0,205.0 503.4,378.8 572.4,343.2 632.2,386.7 696.6,378.8" fill="#ffffff" stroke="#2a201b" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  
+  <g>
+    <polygon points="810.0,600.0 1020.0,245.0 1230.0,600.0" fill="#74c0fc" stroke="#2a201b" stroke-width="3.8" stroke-linejoin="round"/>
+    <polygon points="1020.0,245.0 931.8,401.2 994.8,369.2 1049.4,408.3 1108.2,401.2" fill="#ffffff" stroke="#2a201b" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <!-- 구불구불한 액체질소 안개 층 -->
+  <path d="M0 500 Q240 462 480 495 Q760 458 1040 492 Q1190 472 1280 500 L1280 620 L0 620 Z" fill="#e7f5ff" opacity="0.65"/>
+  <!-- 서리 소나무 숲 -->
+  <path d="M0 578 Q210 518 450 568 Q760 506 1060 560 Q1190 528 1280 578 L1280 720 L0 720 Z" fill="#d0ebff" stroke="#2a201b" stroke-width="3.6"/>
+  <rect x="107.1" y="573.8" width="15.9" height="26.0" rx="4" fill="#7c4d2b" stroke="#2a201b" stroke-width="3.2"/><polygon points="115.0,528.9 58.4,578.5 171.6,578.5" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="115.0,500.6 70.8,550.2 159.2,550.2" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="115.0,477.0 83.3,519.5 146.7,519.5" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="115.0,477.0 95.7,503.0 109.3,497.1 119.5,505.3 134.3,503.0" fill="#ffffff" stroke="#2a201b" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="189.2" y="586.5" width="11.6" height="18.9" rx="4" fill="#7c4d2b" stroke="#2a201b" stroke-width="3.2"/><polygon points="195.0,553.8 153.7,590.0 236.3,590.0" fill="#1c7ed6" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="195.0,533.2 162.8,569.3 227.2,569.3" fill="#1c7ed6" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="195.0,516.0 171.9,547.0 218.1,547.0" fill="#1c7ed6" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="195.0,516.0 181.0,534.9 190.9,530.6 198.3,536.6 209.0,534.9" fill="#ffffff" stroke="#2a201b" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="502.7" y="572.6" width="14.5" height="23.8" rx="4" fill="#7c4d2b" stroke="#2a201b" stroke-width="3.2"/><polygon points="510.0,531.5 458.2,576.9 561.8,576.9" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="510.0,505.6 469.6,551.0 550.4,551.0" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="510.0,484.0 481.0,522.9 539.0,522.9" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="510.0,484.0 492.4,507.8 504.8,502.4 514.1,509.9 527.6,507.8" fill="#ffffff" stroke="#2a201b" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="861.7" y="573.7" width="16.7" height="27.3" rx="4" fill="#7c4d2b" stroke="#2a201b" stroke-width="3.2"/><polygon points="870.0,526.6 810.5,578.6 929.5,578.6" fill="#1c7ed6" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="870.0,496.8 823.6,548.9 916.4,548.9" fill="#1c7ed6" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="870.0,472.0 836.7,516.6 903.3,516.6" fill="#1c7ed6" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="870.0,472.0 849.8,499.3 864.0,493.1 874.8,501.8 890.2,499.3" fill="#ffffff" stroke="#2a201b" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="1163.1" y="579.6" width="13.7" height="22.4" rx="4" fill="#7c4d2b" stroke="#2a201b" stroke-width="3.2"/><polygon points="1170.0,540.9 1121.0,583.7 1219.0,583.7" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="1170.0,516.4 1131.8,559.2 1208.2,559.2" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="1170.0,496.0 1142.6,532.7 1197.4,532.7" fill="#339af0" stroke="#2a201b" stroke-width="3.5" stroke-linejoin="round"/><polygon points="1170.0,496.0 1153.4,518.4 1165.1,513.3 1173.9,520.5 1186.6,518.4" fill="#ffffff" stroke="#2a201b" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="110" cy="180" r="6" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/><circle cx="290" cy="270" r="5" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/><circle cx="460" cy="150" r="7" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/><circle cx="640" cy="240" r="5" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/><circle cx="840" cy="165" r="6" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/><circle cx="990" cy="260" r="7" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/><circle cx="1180" cy="200" r="5" fill="#ffffff" stroke="#a5d8ff" stroke-width="1.5"/>
+  <rect x="0" y="610" width="1280" height="110" fill="#edf7ff"/>
+</svg>

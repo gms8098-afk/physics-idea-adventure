@@ -111,9 +111,9 @@
     if (!bossIntroBanner) return;
     var accent = bossData.primaryColor || '#e85d56';
     bossIntroBanner.innerHTML =
-      '<div style="display:inline-block;padding:2px 10px;border-radius:999px;border:2px solid #2a201b;background:' + accent + ';color:#fffdf6;font-size:11.5px;font-weight:900;letter-spacing:0.04em;text-shadow:0 1px 0 rgba(42,32,27,0.5)">주기율표 NO.' + bossData.atomicNumber + ' · ' + bossData.symbol + ' (' + bossData.category + ')</div>' +
-      '<div style="font-family:var(--font-display);font-size:25px;font-weight:900;margin:5px 0 3px;color:#2a201b">' + bossData.bossName + '</div>' +
-      '<div style="font-size:12.5px;font-weight:700;color:#4e433c">과학 상식 · ' + bossData.scienceTip + '</div>';
+      '<div class="boss-intro-tag" style="background:' + accent + '">주기율표 NO.' + bossData.atomicNumber + ' · ' + bossData.symbol + ' (' + bossData.category + ')</div>' +
+      '<div class="boss-intro-name">' + bossData.bossName + '</div>' +
+      '<div class="boss-intro-tip">과학 상식 · ' + bossData.scienceTip + '</div>';
     bossIntroBanner.classList.remove('is-hidden');
     if (introTimer) clearTimeout(introTimer);
     introTimer = setTimeout(function () {
@@ -516,12 +516,14 @@
     if (btnOpenInv) btnOpenInv.title = '모험 가방 열기 (' + invLbl + ')';
     if (titleKeysEl) {
       titleKeysEl.innerHTML =
-        '<span>이동 ' + leftLbl + ' ' + rightLbl + ' (' + upLbl + ' 위 · ' + downLbl + '+점프 내려가기)</span>' +
-        '<span>점프 ' + jumpLbl + '</span>' +
-        '<span>공격 ' + attackLbl + '(꾹:차지)</span>' +
-        '<span>회피 ' + dashLbl + '</span>' +
-        '<span>회복 ' + focusLbl + ' · 필살기 ' + spellLbl + '</span>' +
-        '<span>열기 ' + interactLbl + ' · 가방 ' + invLbl + '</span>';
+        '<span class="tk-item"><kbd>' + leftLbl + '</kbd><kbd>' + rightLbl + '</kbd> 이동</span>' +
+        '<span class="tk-item"><kbd>' + jumpLbl + '</kbd> 점프</span>' +
+        '<span class="tk-item"><kbd>' + attackLbl + '</kbd> 공격</span>' +
+        '<span class="tk-item"><kbd>' + dashLbl + '</kbd> 회피</span>' +
+        '<span class="tk-item"><kbd>' + focusLbl + '</kbd> 회복</span>' +
+        '<span class="tk-item"><kbd>' + spellLbl + '</kbd> 필살기</span>' +
+        '<span class="tk-item"><kbd>' + interactLbl + '</kbd> 열기</span>' +
+        '<span class="tk-item"><kbd>' + invLbl + '</kbd> 가방</span>';
     }
   }
 

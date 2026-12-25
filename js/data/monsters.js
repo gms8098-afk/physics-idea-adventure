@@ -119,7 +119,7 @@ AjunGame.DATA.MONSTERS = [
   {
     id: 'moon_owl',
     name: '달빛 부엉이',
-    timeOfDay: 'night',
+    timeOfDay: 'both',
     behavior: 'swoop',
     width: 56,
     height: 52,

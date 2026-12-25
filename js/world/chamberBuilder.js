@@ -1,9 +1,8 @@
 /**
  * 하데스식 방(챔버) & 밤 오로라 베이스캠프 빌더
- * - 3가지 지형 레이아웃 로테이션 + 원소 스테이지별 인터랙티브 기믹(props)
- * - 보물 상자(crate), 수정 광맥(crystal_ore), 점프 버섯(bounce_pad), 헬륨 풍선(helium_balloon),
- *   바람 상승기류(wind_updraft), 에너지 충전판(charge_pad), 번개 수정(spark_crystal)
- * - RAW OS 이모지 전면 제거 (iconKey 기반 캔버스 벡터 엠블럼 사용)
+ * - 10종 주기율표 원소 스테이지별 고유 지형 아키텍처 + 이동 발판(moving platform)
+ * - getSurfaceYAt 헬퍼로 언덕/계단 위에 프롭·표지판·몬스터가 정확히 안착(지형 관통 제로)
+ * - 모든 단차는 92px 이하(또는 보조 계단·점프 버섯 배치)로 10종 캐릭터 전부 등반 가능
  */
 window.AjunGame = window.AjunGame || {};
 
@@ -26,7 +25,7 @@ AjunGame.ChamberBuilder = (function () {
       crystal_ore: { w: 46, h: 52, hp: 2 },
       bounce_pad: { w: 68, h: 28, hp: 0 },
       helium_balloon: { w: 48, h: 58, hp: 0 },
-      wind_updraft: { w: 86, h: 270, hp: 0 },
+      wind_updraft: { w: 94, h: 310, hp: 0 },
       charge_pad: { w: 92, h: 18, hp: 0 },
       spark_crystal: { w: 46, h: 56, hp: 1 }
     };
@@ -50,32 +49,55 @@ AjunGame.ChamberBuilder = (function () {
     };
   }
 
+  function getSurfaceYAt(solids, x, w, fallbackY) {
+    var topY = fallbackY != null ? fallbackY : groundY;
+    var left = x;
+    var right = x + (w || 0);
+    for (var i = 0; i < (solids || []).length; i++) {
+      var s = solids[i];
+      if (right > s.x + 2 && left < s.x + s.w - 2) {
+        if (s.y < topY) topY = s.y;
+      }
+    }
+    return topY;
+  }
+
+  function makePlat(x, y, w, style, moving) {
+    var p = { x: x, y: y, w: w, h: 26, style: style || 'wood', dx: 0, dy: 0 };
+    if (moving) {
+      p.moving = {
+        axis: moving.axis || 'x',
+        range: moving.range || 100,
+        speed: moving.speed || 1.35,
+        phase: moving.phase || 0,
+        baseX: x,
+        baseY: y
+      };
+    }
+    return p;
+  }
+
+  function makeSolidHill(x, height, w, kind) {
+    return { x: x, y: groundY - height, w: w, h: height, kind: kind || 'hill' };
+  }
+
   function makeDecorations(width, solids) {
     var list = [];
-    for (var dx = 85; dx < width - 70; dx += 115) {
+    for (var dx = 85; dx < width - 70; dx += 118) {
       var seed = Math.sin(dx * 12.9898) * 43758.5453;
       var frac = seed - Math.floor(seed);
-      var y = groundY;
-      for (var i = 0; i < solids.length; i++) {
-        var s = solids[i];
-        if (s.kind === 'hill' && dx > s.x + 12 && dx < s.x + s.w - 12) {
-          y = s.y;
-          break;
-        }
-      }
-      list.push({ x: dx + frac * 28, y: y, scale: 0.78 + frac * 0.42 });
+      var y = getSurfaceYAt(solids, dx - 6, 12, groundY);
+      list.push({ x: dx + frac * 24, y: y, scale: 0.78 + frac * 0.4 });
     }
     return list;
   }
 
   function buildBasecamp(persist) {
     var width = 1520;
-    var solids = [
-      { x: 0, y: groundY, w: width, h: 360, kind: 'ground' }
-    ];
+    var solids = [{ x: 0, y: groundY, w: width, h: 360, kind: 'ground' }];
     var platforms = [
-      { x: 960, y: groundY - 125, w: 170, h: 26, style: 'wood' },
-      { x: 640, y: groundY - 185, w: 155, h: 26, style: 'moss' }
+      makePlat(960, groundY - 125, 170, 'wood'),
+      makePlat(640, groundY - 185, 155, 'moss')
     ];
     var stations = [
       { id: 'characters', x: 160, y: groundY, w: 150, h: 150, label: '이데아 본부', sub: '캐릭터 · 스테이지', tab: 'characters', assetKey: 'campTent' },
@@ -111,7 +133,8 @@ AjunGame.ChamberBuilder = (function () {
         stageName: '베이스캠프 · 안전 구역',
         skyTint: 'rgba(18, 34, 72, 0.0)',
         ambientParticle: 'firefly',
-        gravityMultiplier: 1.0
+        gravityMultiplier: 1.0,
+        terrainPalette: null
       },
       solids: solids,
       platforms: platforms,
@@ -119,9 +142,7 @@ AjunGame.ChamberBuilder = (function () {
       campDecos: campDecos,
       props: [],
       dummies: [makeDummy('camp_dummy', 1045, groundY)],
-      signs: [
-        { x: 1045, y: groundY, text: '공중 ↓+공격 포고 연습!', labelYOffset: -46, hidePost: true }
-      ],
+      signs: [{ x: 1045, y: groundY, text: '공중 ↓+공격 포고 연습!', labelYOffset: -46, hidePost: true }],
       decorations: makeDecorations(width, solids),
       doors: [],
       rewardPedestal: null,
@@ -134,19 +155,20 @@ AjunGame.ChamberBuilder = (function () {
     };
   }
 
-  function makeDoorsForNext(stageIndex, chamberIndex) {
+  function makeDoorsForNext(stageIndex, chamberIndex, solids) {
     var boss = AjunGame.DATA.BOSSES[stageIndex];
+    var doorY = function (dx) { return getSurfaceYAt(solids, dx - 30, 60, groundY); };
     if (chamberIndex === 0) {
       return [
-        { id: 'door_boon', rewardType: 'boon', label: '과학자의 축복', iconKey: 'flask', color: '#845ef7', x: 1460, y: groundY, unlocked: false },
-        { id: 'door_star', rewardType: 'stars', label: '별조각 보물방', iconKey: 'star', color: '#0ea5e9', x: 1620, y: groundY, unlocked: false },
-        { id: 'door_gold', rewardType: 'permGold', label: '영구 머니 방', iconKey: 'gem', color: '#10b981', x: 1780, y: groundY, unlocked: false }
+        { id: 'door_boon', rewardType: 'boon', label: '과학자의 축복', iconKey: 'flask', color: '#845ef7', x: 1460, y: doorY(1460), unlocked: false },
+        { id: 'door_star', rewardType: 'stars', label: '별조각 보물방', iconKey: 'star', color: '#0ea5e9', x: 1620, y: doorY(1620), unlocked: false },
+        { id: 'door_gold', rewardType: 'permGold', label: '영구 머니 방', iconKey: 'gem', color: '#10b981', x: 1780, y: doorY(1780), unlocked: false }
       ];
     }
     if (chamberIndex === 1) {
       return [
-        { id: 'door_shop', rewardType: 'shop', label: '숲속 상점 & 쉼터', iconKey: 'shop', color: '#f59f00', x: 1580, y: groundY, unlocked: false },
-        { id: 'door_elite', rewardType: 'elite', label: '정예 과학자 축복', iconKey: 'bolt', color: '#e64980', x: 1760, y: groundY, unlocked: false }
+        { id: 'door_shop', rewardType: 'shop', label: '숲속 상점 & 쉼터', iconKey: 'shop', color: '#f59f00', x: 1580, y: doorY(1580), unlocked: false },
+        { id: 'door_elite', rewardType: 'elite', label: '정예 과학자 축복', iconKey: 'bolt', color: '#e64980', x: 1760, y: doorY(1760), unlocked: false }
       ];
     }
     if (chamberIndex === 2) {
@@ -157,7 +179,7 @@ AjunGame.ChamberBuilder = (function () {
           label: boss.atomicNumber + '번 ' + boss.symbol + ' ' + boss.bossName,
           iconKey: 'boss',
           color: boss.primaryColor || '#e03131',
-          x: 1460, y: groundY,
+          x: 1460, y: doorY(1460),
           unlocked: false
         }
       ];
@@ -165,11 +187,185 @@ AjunGame.ChamberBuilder = (function () {
     return [];
   }
 
-  function buildCombatProps(stageIndex, boss, isShopRoom, isBossRoom, width) {
+  function buildStageGeometry(stageIndex, chamberIndex, lowG) {
+    var dy = lowG ? 20 : 0;
+    var shift = (chamberIndex % 3) * 32;
+    var flip = chamberIndex === 1;
+    var solids = [];
+    var platforms = [];
+
+    switch (stageIndex) {
+      case 0: // H — 수소 들판: 비대칭 언덕 계단 + 초원 목조 발판
+        solids.push(makeSolidHill(440 + shift, 56, 175, 'hill'));
+        solids.push(makeSolidHill(820, 44, 110, 'step'));
+        solids.push(makeSolidHill(930, 88, 210, 'hill'));
+        platforms.push(makePlat(290, groundY - (128 + dy), 165, 'wood'));
+        platforms.push(makePlat(560, groundY - (205 + dy), 195, 'moss'));
+        platforms.push(makePlat(950, groundY - (232 + dy), 190, 'moss'));
+        platforms.push(makePlat(1195, groundY - (142 + dy), 175, 'wood'));
+        break;
+
+      case 1: // He — 헬륨 구름 정원: 둥둥 구름 섬 + 움직이는 구름 발판
+        platforms.push(makePlat(260, groundY - (125 + dy), 175, 'cloud'));
+        platforms.push(makePlat(515, groundY - (210 + dy), 175, 'cloud', { axis: 'y', range: 46, speed: 1.45, phase: 0 }));
+        platforms.push(makePlat(775, groundY - (170 + dy), 185, 'cloud', { axis: 'x', range: 82, speed: 1.2, phase: 1.1 }));
+        platforms.push(makePlat(1065, groundY - (258 + dy), 190, 'cloud'));
+        platforms.push(makePlat(1250, groundY - (145 + dy), 165, 'cloud'));
+        break;
+
+      case 2: // Li — 리튬 협곡: 붉은 메사 절벽(계단 단차 보장) + 높은 다리
+        solids.push(makeSolidHill(400, 68, 130, 'step'));
+        solids.push(makeSolidHill(530, 132, 240, 'mesa'));
+        solids.push(makeSolidHill(770, 68, 120, 'step'));
+        solids.push(makeSolidHill(1060, 74, 210, 'mesa'));
+        platforms.push(makePlat(255, groundY - 125, 145, 'wood'));
+        platforms.push(makePlat(565, groundY - 265, 185, 'stone'));
+        platforms.push(makePlat(875, groundY - 195, 185, 'wood'));
+        platforms.push(makePlat(1135, groundY - 220, 175, 'stone'));
+        break;
+
+      case 3: // Be — 베릴륨 수정 동굴: 좌우 수정 버트레스 + 공중 수정 발판
+        solids.push(makeSolidHill(340, 64, 170, 'mesa'));
+        solids.push(makeSolidHill(1110, 64, 170, 'mesa'));
+        platforms.push(makePlat(290, groundY - 185, 185, 'crystal'));
+        platforms.push(makePlat(570, groundY - 135, 220, 'crystal'));
+        platforms.push(makePlat(615, groundY - 260, 195, 'crystal'));
+        platforms.push(makePlat(875, groundY - 175, 185, 'crystal'));
+        platforms.push(makePlat(1080, groundY - 210, 195, 'crystal'));
+        break;
+
+      case 4: // B — 붕소 유리 온실: 대칭 2층 유리 발코니 + 천창 데크
+        solids.push(makeSolidHill(660, 52, 220, 'step'));
+        platforms.push(makePlat(290, groundY - 138, 220, 'glass'));
+        platforms.push(makePlat(1030, groundY - 138, 220, 'glass'));
+        platforms.push(makePlat(480, groundY - 242, 185, 'glass'));
+        platforms.push(makePlat(870, groundY - 242, 185, 'glass'));
+        platforms.push(makePlat(675, groundY - 310, 185, 'glass'));
+        break;
+
+      case 5: // C — 탄소 광산: 계단식 광산 능선 + 목조 비계
+        solids.push(makeSolidHill(410, 48, 160, 'step'));
+        solids.push(makeSolidHill(570, 92, 230, 'mesa'));
+        solids.push(makeSolidHill(800, 48, 160, 'step'));
+        solids.push(makeSolidHill(1090, 68, 175, 'mesa'));
+        platforms.push(makePlat(285, groundY - 140, 170, 'wood'));
+        platforms.push(makePlat(595, groundY - 230, 190, 'stone'));
+        platforms.push(makePlat(885, groundY - 175, 185, 'wood'));
+        platforms.push(makePlat(1085, groundY - 225, 175, 'stone'));
+        break;
+
+      case 6: // N — 질소 설원: 얼음 능선 + 계단형 빙판 선반
+        solids.push(makeSolidHill(420, 58, 210, 'hill'));
+        solids.push(makeSolidHill(920, 82, 230, 'hill'));
+        platforms.push(makePlat(280, groundY - 135, 170, 'snow'));
+        platforms.push(makePlat(560, groundY - 190, 185, 'snow'));
+        platforms.push(makePlat(770, groundY - 265, 185, 'snow'));
+        platforms.push(makePlat(1055, groundY - 210, 185, 'snow'));
+        platforms.push(makePlat(1235, groundY - 130, 160, 'snow'));
+        break;
+
+      case 7: // O — 산소 폭포 계곡: 양측 절벽 + 중앙 상승 바람 기류 + 높은 다리
+        solids.push(makeSolidHill(330, 74, 215, 'mesa'));
+        solids.push(makeSolidHill(1015, 74, 215, 'mesa'));
+        platforms.push(makePlat(350, groundY - 210, 185, 'stone'));
+        platforms.push(makePlat(625, groundY - 265, 290, 'stone'));
+        platforms.push(makePlat(1010, groundY - 210, 190, 'stone'));
+        platforms.push(makePlat(675, groundY - 140, 185, 'moss'));
+        break;
+
+      case 8: // F — 플루오린 실험 들판: 복층 실험실 데크 + 수평 셔틀 발판
+        solids.push(makeSolidHill(430, 56, 170, 'step'));
+        solids.push(makeSolidHill(1080, 56, 170, 'step'));
+        platforms.push(makePlat(290, groundY - 140, 185, 'lab'));
+        platforms.push(makePlat(620, groundY - 195, 170, 'lab', { axis: 'x', range: 115, speed: 1.75, phase: 0.4 }));
+        platforms.push(makePlat(950, groundY - 145, 185, 'lab'));
+        platforms.push(makePlat(630, groundY - 292, 220, 'lab'));
+        break;
+
+      case 9: // Ne — 네온 축제 거리: 무대 옥상 단차 + 네온 스카이워크
+      default:
+        solids.push(makeSolidHill(360, 54, 185, 'mesa'));
+        solids.push(makeSolidHill(680, 86, 220, 'mesa'));
+        solids.push(makeSolidHill(1040, 62, 195, 'mesa'));
+        platforms.push(makePlat(275, groundY - 178, 175, 'neon'));
+        platforms.push(makePlat(535, groundY - 245, 185, 'neon', { axis: 'y', range: 36, speed: 1.5, phase: 0.6 }));
+        platforms.push(makePlat(775, groundY - 235, 195, 'neon'));
+        platforms.push(makePlat(1060, groundY - 195, 195, 'neon'));
+        break;
+    }
+
+    // 2번 방은 좌우 반전 느낌으로 단조로움 제거
+    if (flip) {
+      var minSpan = 260;
+      var maxSpan = 1360;
+      solids.forEach(function (s) {
+        s.x = Math.max(minSpan, Math.min(maxSpan - s.w, (minSpan + maxSpan) - (s.x + s.w)));
+      });
+      platforms.forEach(function (p) {
+        var nx = Math.max(minSpan, Math.min(maxSpan - p.w, (minSpan + maxSpan) - (p.x + p.w)));
+        p.x = nx;
+        if (p.moving) p.moving.baseX = nx;
+      });
+    }
+
+    return { solids: solids, platforms: platforms };
+  }
+
+  function buildBossPlatforms(stageIndex) {
+    var styleMap = ['wood', 'cloud', 'stone', 'crystal', 'glass', 'stone', 'snow', 'stone', 'lab', 'neon'];
+    var st = styleMap[stageIndex % styleMap.length];
+    var alt = stageIndex === 0 ? 'moss' : st;
+    var variant = stageIndex % 4;
+    if (variant === 1) {
+      return [
+        makePlat(180, groundY - 150, 185, st),
+        makePlat(625, groundY - 235, 195, st, { axis: 'y', range: 34, speed: 1.25, phase: 0 }),
+        makePlat(1105, groundY - 150, 185, st)
+      ];
+    }
+    if (variant === 2) {
+      return [
+        makePlat(220, groundY - 135, 240, st),
+        makePlat(980, groundY - 135, 240, st)
+      ];
+    }
+    if (variant === 3) {
+      return [
+        makePlat(160, groundY - 125, 165, st),
+        makePlat(560, groundY - 195, 320, alt),
+        makePlat(1120, groundY - 125, 165, st)
+      ];
+    }
+    return [
+      makePlat(200, groundY - 135, 190, st),
+      makePlat(645, groundY - 210, 200, alt),
+      makePlat(1090, groundY - 135, 190, st)
+    ];
+  }
+
+  function placePropOnSurface(props, kind, x, solids, opts) {
+    var tmp = makeProp(kind, x, 0, opts);
+    var sy = getSurfaceYAt(solids, x, tmp.w, groundY);
+    tmp.y = sy - tmp.h;
+    tmp.baseY = tmp.y;
+    props.push(tmp);
+    return tmp;
+  }
+
+  function placePropOnPlatform(props, kind, plat, opts) {
+    var tmp = makeProp(kind, 0, 0, opts);
+    tmp.x = Math.round(plat.x + plat.w / 2 - tmp.w / 2);
+    tmp.y = plat.y - tmp.h;
+    tmp.baseY = tmp.y;
+    props.push(tmp);
+    return tmp;
+  }
+
+  function buildCombatProps(stageIndex, boss, isShopRoom, isBossRoom, width, solids, platforms) {
     var props = [];
     if (isShopRoom) {
-      props.push(makeProp('crate', 350, groundY - 46));
-      props.push(makeProp('bounce_pad', 1050, groundY - 28));
+      placePropOnSurface(props, 'crate', 350, solids);
+      placePropOnSurface(props, 'bounce_pad', 1050, solids);
       return props;
     }
     if (isBossRoom) {
@@ -177,33 +373,37 @@ AjunGame.ChamberBuilder = (function () {
         props.push(makeProp('helium_balloon', 420, groundY - 220, { color: '#74c0fc' }));
         props.push(makeProp('helium_balloon', width - 480, groundY - 240, { color: '#a5d8ff' }));
       } else {
-        props.push(makeProp('bounce_pad', 320, groundY - 28));
+        placePropOnSurface(props, 'bounce_pad', 320, solids);
       }
       if (stageIndex >= 8) {
-        props.push(makeProp('charge_pad', 680, groundY - 18));
+        placePropOnSurface(props, 'charge_pad', 680, solids);
       }
       return props;
     }
 
-    // 일반/정예 전투 방 공통 프롭: 상자 + 광맥 + 점프 버섯
-    props.push(makeProp('crate', 470, groundY - 46));
-    props.push(makeProp('crystal_ore', 1120, groundY - 52, { color: boss.primaryColor || '#38d9a9' }));
-    props.push(makeProp('bounce_pad', 360, groundY - 28));
+    // 표면 인식 프롭 배치 (언덕·발판 위 보상 배치)
+    placePropOnSurface(props, 'bounce_pad', 278, solids);
+    placePropOnSurface(props, 'crate', 475, solids);
+    var highPlat = (platforms || []).find(function (p) { return !p.moving && p.y <= groundY - 200; });
+    if (highPlat) {
+      placePropOnPlatform(props, 'crystal_ore', highPlat, { color: boss.primaryColor || '#38d9a9' });
+    } else {
+      placePropOnSurface(props, 'crystal_ore', 1120, solids, { color: boss.primaryColor || '#38d9a9' });
+    }
 
-    // 원소 스테이지 고유 기믹!
+    // 원소 스테이지 고유 기믹
     if (stageIndex === 1) {
-      // 헬륨: 둥둥 포고 풍선 2개
-      props.push(makeProp('helium_balloon', 760, groundY - 235, { color: '#74c0fc' }));
-      props.push(makeProp('helium_balloon', 1060, groundY - 285, { color: '#a5d8ff' }));
-    } else if (stageIndex === 7) {
-      // 산소: 상승 바람 기류
-      props.push(makeProp('wind_updraft', 820, groundY - 270));
+      props.push(makeProp('helium_balloon', 670, groundY - 245, { color: '#74c0fc' }));
+      props.push(makeProp('helium_balloon', 990, groundY - 285, { color: '#a5d8ff' }));
+    } else if (stageIndex === 2 || stageIndex === 6) {
+      placePropOnSurface(props, 'bounce_pad', 935, solids);
+    }
+    if (stageIndex === 7) {
+      placePropOnSurface(props, 'wind_updraft', 760, solids);
     } else if (stageIndex >= 8) {
-      // 플루오린·네온: 에너지 충전 발판
-      props.push(makeProp('charge_pad', 760, groundY - 18, { color: boss.primaryColor || '#94d82d' }));
+      placePropOnSurface(props, 'charge_pad', 760, solids, { color: boss.primaryColor || '#94d82d' });
     } else if (stageIndex === 0 || stageIndex === 2) {
-      // 수소·리튬: 베면 주변 적에게 광역 폭발을 일으키는 스파크 수정
-      props.push(makeProp('spark_crystal', 900, groundY - 56, { color: boss.primaryColor || '#ff6b6b' }));
+      placePropOnSurface(props, 'spark_crystal', 960, solids, { color: boss.primaryColor || '#ff6b6b' });
     }
     return props;
   }
@@ -215,53 +415,25 @@ AjunGame.ChamberBuilder = (function () {
     var isBossRoom = chamberIndex === 3;
     var isShopRoom = chamberIndex === 2 && rewardType === 'shop';
     var width = isBossRoom ? 1480 : (isShopRoom ? 1660 : 1920);
-    var layoutIdx = (stageIndex + chamberIndex) % 3;
+    var layoutIdx = stageIndex % 10;
 
     var solids = [{ x: 0, y: groundY, w: width, h: 360, kind: 'ground' }];
     var platforms = [];
     if (isBossRoom) {
-      platforms = [
-        { x: 200, y: groundY - 135, w: 190, h: 26, style: 'wood' },
-        { x: 645, y: groundY - 210, w: 200, h: 26, style: 'moss' },
-        { x: 1090, y: groundY - 135, w: 190, h: 26, style: 'wood' }
-      ];
+      platforms = buildBossPlatforms(stageIndex);
     } else if (isShopRoom) {
       platforms = [
-        { x: 460, y: groundY - 140, w: 190, h: 26, style: 'moss' },
-        { x: 960, y: groundY - 140, w: 190, h: 26, style: 'wood' }
+        makePlat(460, groundY - 140, 190, stageIndex === 6 ? 'snow' : (stageIndex === 1 ? 'cloud' : 'moss')),
+        makePlat(960, groundY - 140, 190, stageIndex === 9 ? 'neon' : 'wood')
       ];
     } else {
       var lowG = (theme.gravityMultiplier || 1) < 0.95;
-      var dy = lowG ? 24 : 0;
-      if (layoutIdx === 0) {
-        solids.push({ x: 620, y: groundY - 56, w: 190, h: 56, kind: 'hill' });
-        platforms = [
-          { x: 280, y: groundY - (125 + dy), w: 175, h: 26, style: 'wood' },
-          { x: 580, y: groundY - (210 + dy), w: 185, h: 26, style: 'moss' },
-          { x: 890, y: groundY - (135 + dy), w: 190, h: 26, style: 'wood' },
-          { x: 1160, y: groundY - (215 + dy), w: 180, h: 26, style: 'moss' }
-        ];
-      } else if (layoutIdx === 1) {
-        solids.push({ x: 920, y: groundY - 54, w: 210, h: 54, kind: 'hill' });
-        platforms = [
-          { x: 260, y: groundY - (130 + dy), w: 210, h: 26, style: 'moss' },
-          { x: 560, y: groundY - (225 + dy), w: 220, h: 26, style: 'wood' },
-          { x: 910, y: groundY - (185 + dy), w: 220, h: 26, style: 'moss' },
-          { x: 1210, y: groundY - (128 + dy), w: 185, h: 26, style: 'wood' }
-        ];
-      } else {
-        solids.push({ x: 430, y: groundY - 50, w: 170, h: 50, kind: 'hill' });
-        solids.push({ x: 1090, y: groundY - 50, w: 170, h: 50, kind: 'hill' });
-        platforms = [
-          { x: 300, y: groundY - (155 + dy), w: 175, h: 26, style: 'wood' },
-          { x: 640, y: groundY - (125 + dy), w: 205, h: 26, style: 'moss' },
-          { x: 650, y: groundY - (250 + dy), w: 185, h: 26, style: 'wood' },
-          { x: 1020, y: groundY - (165 + dy), w: 190, h: 26, style: 'moss' }
-        ];
-      }
+      var geom = buildStageGeometry(stageIndex, chamberIndex, lowG);
+      solids = solids.concat(geom.solids);
+      platforms = geom.platforms;
     }
 
-    var doors = makeDoorsForNext(stageIndex, chamberIndex);
+    var doors = makeDoorsForNext(stageIndex, chamberIndex, solids);
     if (isShopRoom) {
       doors.forEach(function (d) { d.unlocked = true; });
     }
@@ -269,20 +441,20 @@ AjunGame.ChamberBuilder = (function () {
     var spawnWaves = [];
     if (!isBossRoom && !isShopRoom) {
       if (chamberIndex === 0) spawnWaves = [3, 3];
-      else if (chamberIndex === 1) spawnWaves = [3, 4];
-      else spawnWaves = [4, 4];
+      else if (chamberIndex === 1) spawnWaves = [4, 4];
+      else spawnWaves = [4, 5];
     }
 
     var shopCart = isShopRoom ? {
-      x: 780, y: groundY, w: 130, h: 120,
+      x: 780, y: getSurfaceYAt(solids, 730, 100, groundY), w: 130, h: 120,
       label: '숲속 상점 & 모닥불', sub: '열매 물약 · 과학자 축복 · 체력 회복'
     } : null;
 
     var signs = [];
     if (isShopRoom) {
-      signs.push({ x: 420, y: groundY, text: '잠시 쉬어가요!' });
+      signs.push({ x: 420, y: getSurfaceYAt(solids, 400, 40, groundY), text: '잠시 쉬어가요!' });
     } else if (chamberIndex === 0) {
-      signs.push({ x: 240, y: groundY, text: boss.atomicNumber + '번 ' + boss.elementName + '(' + boss.symbol + ')' });
+      signs.push({ x: 112, y: getSurfaceYAt(solids, 92, 40, groundY), text: boss.atomicNumber + '번 ' + boss.elementName + '(' + boss.symbol + ')' });
     }
 
     return {
@@ -299,6 +471,8 @@ AjunGame.ChamberBuilder = (function () {
       bossData: boss,
       theme: {
         stageName: theme.stageName || (boss.elementName + ' 들판'),
+        bgSvgPath: theme.bgSvgPath || '',
+        terrainPalette: theme.terrainPalette || null,
         skyTint: theme.skyTint || 'rgba(255,244,214,0)',
         ambientParticle: theme.ambientParticle || 'sun_mote',
         gravityMultiplier: theme.gravityMultiplier || 1.0,
@@ -308,7 +482,7 @@ AjunGame.ChamberBuilder = (function () {
       platforms: platforms,
       stations: [],
       campDecos: [],
-      props: buildCombatProps(stageIndex, boss, isShopRoom, isBossRoom, width),
+      props: buildCombatProps(stageIndex, boss, isShopRoom, isBossRoom, width, solids, platforms),
       dummies: [],
       signs: signs,
       decorations: makeDecorations(width, solids),
@@ -324,6 +498,24 @@ AjunGame.ChamberBuilder = (function () {
   }
 
   function updateWorldProps(world, dt) {
+    (world.platforms || []).forEach(function (p) {
+      p.dx = 0;
+      p.dy = 0;
+      if (p.moving) {
+        p.moving.phase += dt * p.moving.speed;
+        var offset = Math.sin(p.moving.phase) * p.moving.range;
+        var prevX = p.x;
+        var prevY = p.y;
+        if (p.moving.axis === 'y') {
+          p.y = p.moving.baseY + offset;
+        } else {
+          p.x = p.moving.baseX + offset;
+        }
+        p.dx = p.x - prevX;
+        p.dy = p.y - prevY;
+      }
+    });
+
     (world.dummies || []).forEach(function (d) {
       var accel = -115 * d.tilt - 8.5 * d.tiltVel;
       d.tiltVel += accel * dt;
@@ -365,6 +557,7 @@ AjunGame.ChamberBuilder = (function () {
   return {
     buildBasecamp: buildBasecamp,
     buildChamber: buildChamber,
+    getSurfaceYAt: getSurfaceYAt,
     updateWorldProps: updateWorldProps,
     hitDummy: hitDummy
   };

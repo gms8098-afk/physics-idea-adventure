@@ -10,7 +10,7 @@ window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=cartoon4';
+  var ASSET_VER = 'v=cartoon5';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -39,6 +39,24 @@ AjunGame.Assets = (function () {
 
   var BG_DAY_PATH = 'assets/svg/bg_meadow_day.svg';
   var BG_NIGHT_PATH = 'assets/svg/bg_meadow_night.svg';
+  var STAGE_BG_PATHS = [
+    'assets/svg/bg_stage_01_H.svg',
+    'assets/svg/bg_stage_02_He.svg',
+    'assets/svg/bg_stage_03_Li.svg',
+    'assets/svg/bg_stage_04_Be.svg',
+    'assets/svg/bg_stage_05_B.svg',
+    'assets/svg/bg_stage_06_C.svg',
+    'assets/svg/bg_stage_07_N.svg',
+    'assets/svg/bg_stage_08_O.svg',
+    'assets/svg/bg_stage_09_F.svg',
+    'assets/svg/bg_stage_10_Ne.svg'
+  ];
+
+  function getStageBgPath(stageIndex) {
+    var idx = Math.max(0, Math.min(STAGE_BG_PATHS.length - 1, stageIndex || 0));
+    var boss = (AjunGame.DATA && AjunGame.DATA.BOSSES && AjunGame.DATA.BOSSES[idx]) || null;
+    return (boss && boss.stageTheme && boss.stageTheme.bgSvgPath) || STAGE_BG_PATHS[idx] || BG_DAY_PATH;
+  }
 
   var WORLD_PATHS = {
     groundStrip: 'assets/svg/world_ground_strip.svg',
@@ -147,6 +165,7 @@ AjunGame.Assets = (function () {
   function preloadAll() {
     loadImage(BG_DAY_PATH);
     loadImage(BG_NIGHT_PATH);
+    STAGE_BG_PATHS.forEach(function (p) { loadImage(p); });
     Object.keys(WORLD_PATHS).forEach(function (k) { loadImage(WORLD_PATHS[k]); });
     (AjunGame.DATA.CHARACTERS || []).forEach(function (ch) {
       loadImage(getCharacterPortraitPath(ch));
@@ -484,6 +503,8 @@ AjunGame.Assets = (function () {
   return {
     BG_DAY_PATH: BG_DAY_PATH,
     BG_NIGHT_PATH: BG_NIGHT_PATH,
+    STAGE_BG_PATHS: STAGE_BG_PATHS,
+    getStageBgPath: getStageBgPath,
     WORLD_PATHS: WORLD_PATHS,
     RASTER_CHARS: RASTER_CHARS,
     resolveSrc: resolveSrc,

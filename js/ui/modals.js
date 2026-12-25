@@ -446,11 +446,11 @@ AjunGame.Modals = (function () {
       var rKey = b.isDuo ? 'duo' : (b.rarity || 'common');
       var rMeta = rarities[rKey] || { label: b.rarityLabel || '일반', badgeColor: '#495057', badgeBg: '#f1f3f5' };
       var powerNote = (b.rarityMult && b.rarityMult > 1) ? (' · 효과 ' + Math.round(b.rarityMult * 100) + '%') : '';
-      return '<button class="boon-scroll' + (b.isDuo ? ' is-duo' : '') + '" type="button" data-boon-idx="' + idx + '" style="--boon-accent:' + b.color + '">' +
+      return '<button class="boon-scroll is-' + rKey + (b.isDuo ? ' is-duo' : '') + '" type="button" data-boon-idx="' + idx + '" style="--boon-accent:' + b.color + '">' +
         '<div class="scroll-crest">' +
           '<span class="scroll-roman">' + numerals[idx] + '</span>' +
-          '<span class="boon-rarity-pill is-' + rKey + '" style="background:' + rMeta.badgeBg + ';color:' + rMeta.badgeColor + '">' + rMeta.label + powerNote + '</span>' +
           '<div class="scroll-portrait-ring"><img src="' + pSrc + '" alt="' + b.scientist + '"></div>' +
+          '<span class="boon-rarity-pill is-' + rKey + '" style="background:' + rMeta.badgeBg + ';color:' + rMeta.badgeColor + '">' + rMeta.label + powerNote + '</span>' +
           '<strong class="scroll-sci-name">' + b.scientist + '</strong>' +
           '<small class="scroll-sci-era">' + (b.isDuo ? '합체 시너지' : ((sci.era || '') + ' · ' + b.discovery)) + '</small>' +
         '</div>' +
@@ -459,7 +459,7 @@ AjunGame.Modals = (function () {
           '<div class="scroll-boon-name">' + b.name + '</div>' +
           '<p class="scroll-boon-desc">' + b.description + '</p>' +
           '<p class="scroll-boon-quote">“' + b.quote + '”</p>' +
-          '<span class="scroll-choose-hint">키 ' + (idx + 1) + ' 또는 선택</span>' +
+          '<span class="scroll-choose-hint">키 ' + (idx + 1) + ' · 축복 새기기</span>' +
         '</div>' +
         '</button>';
     }).join('');

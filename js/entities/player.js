@@ -29,6 +29,7 @@ AjunGame.Player = function (world, spawnX, spawnY) {
   this.airJumpsLeft = 0;
   this.dropThroughTimer = 0;
   this.standingOnPlatform = false;
+  this.standingPlatformRef = null;
 
   // 4방향 공격 · 버퍼 · 차지 · 대시 베기 · 콤보
   this.attackTimer = 0;
@@ -1295,6 +1296,12 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     this.vy = Math.min(pCfg.maxFallSpeed, this.vy + pCfg.gravity * gravMult * dt);
   }
 
+  // 움직이는 발판 위에 서 있으면 발판 이동량만큼 플레이어도 함께 이동
+  if (this.grounded && this.standingPlatformRef && (this.standingPlatformRef.dx || this.standingPlatformRef.dy)) {
+    this.x += this.standingPlatformRef.dx || 0;
+    this.y += this.standingPlatformRef.dy || 0;
+  }
+
   // 가로 이동 및 단단한 지형 충돌
   this.x += this.vx * dt;
   this.x = Math.max(16, Math.min(this.world.width - this.w - 16, this.x));
@@ -1313,6 +1320,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
   this.y += this.vy * dt;
   this.grounded = false;
   this.standingOnPlatform = false;
+  this.standingPlatformRef = null;
 
   for (i = 0; i < this.world.solids.length; i++) {
     s = this.world.solids[i];
@@ -1328,8 +1336,8 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     for (i = 0; i < this.world.platforms.length; i++) {
       var p = this.world.platforms[i];
       if (this.x + this.w - 8 > p.x && this.x + 8 < p.x + p.w) {
-        if (prevBottom <= p.y + 12 && this.y + this.h >= p.y) {
-          this.y = p.y - this.h; this.vy = 0; this.grounded = true; this.standingOnPlatform = true;
+        if (prevBottom <= p.y + 14 && this.y + this.h >= p.y) {
+          this.y = p.y - this.h; this.vy = 0; this.grounded = true; this.standingOnPlatform = true; this.standingPlatformRef = p;
         }
       }
     }
