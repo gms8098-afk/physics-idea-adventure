@@ -46,6 +46,7 @@ AjunGame.Player = function (world, spawnX, spawnY) {
   this.comboResetTimer = 0;
   this.comboCount = 0;
   this.comboTimer = 0;
+  this.pogoStreak = 0;
   this.attackHitSet = {};
   this.slashVfx = null;
 
@@ -439,6 +440,7 @@ AjunGame.Player.prototype.tryPerfectDodge = function (sourceX, camera, combatHoo
   }
   if (camera) camera.addZoom(0.03, 0.16);
   if (AjunGame.Sound) AjunGame.Sound.perfectDodge();
+  if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.22, 0.4, 90);
   this.spawnPopup(this.x + this.w / 2, this.y - 30, '완벽 회피!', '#e5dbff', 1.18);
 
   if (this.getBoon().duoQuantumFlash && combatHooks) {
@@ -475,6 +477,9 @@ AjunGame.Player.prototype.takeDamage = function (amount, sourceX, camera) {
   var diffMult = (AjunGame.Save && AjunGame.Save.getDamageTakenMult) ? AjunGame.Save.getDamageTakenMult() : 1.0;
   var dmg = Math.max(1, Math.round(amount * diffMult));
   this.hp = Math.max(0, this.hp - dmg);
+  if (this.world && this.world.mode === 'boss' && AjunGame.Save) {
+    AjunGame.Save.getRun().bossTookDamage = true;
+  }
   this.hurtInvulnTimer = (window.GAME_CONFIG.PLAYER_BASE && window.GAME_CONFIG.PLAYER_BASE.hurtInvulnSec) || 1.15;
   var dir = (this.x + this.w / 2) >= sourceX ? 1 : -1;
   this.vx = dir * 280;
@@ -492,10 +497,12 @@ AjunGame.Player.prototype.takeDamage = function (amount, sourceX, camera) {
   }
   this.lastHitStop = 0.055;
   if (AjunGame.Sound) AjunGame.Sound.playerHurt();
+  if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.55, 0.35, 130);
 
   // 하데스식 죽음 거부 발동
   if (this.hp <= 0 && AjunGame.Save && AjunGame.Save.getRun().deathDefiancesLeft > 0) {
     AjunGame.Save.getRun().deathDefiancesLeft -= 1;
+    AjunGame.Save.getRun().usedDeathDefianceThisRoom = true;
     var ratio = (window.GAME_CONFIG.ROGUELITE && window.GAME_CONFIG.ROGUELITE.deathDefianceHealRatio) || 0.5;
     this.hp = Math.round(this.maxHp * ratio);
     this.hurtInvulnTimer = 2.0;
@@ -509,6 +516,7 @@ AjunGame.Player.prototype.takeDamage = function (amount, sourceX, camera) {
       camera.addZoom(0.05, 0.24);
     }
     if (AjunGame.Sound) AjunGame.Sound.deathDefiance();
+    if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.8, 0.5, 220);
     return false;
   }
 
@@ -1343,6 +1351,8 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     }
   }
 
+  if (this.grounded) this.pogoStreak = 0;
+
   // 발걸음 미세 먼지
   if (this.grounded && Math.abs(this.vx) > 140) {
     this.stepDustTimer -= dt;
@@ -1499,12 +1509,17 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
         if (self.attackDir === 'down') {
           self.vy = -pCfg.pogoBounceSpeed * (wp.pogoMult || 1);
           self.airJumpsLeft = Math.max(self.airJumpsLeft, self.maxAirJumps);
-          self.spawnPopup(self.x + self.w / 2, self.y + self.h - 4, '포고!', '#63e6be', 1.02);
+          self.pogoStreak = (self.pogoStreak || 0) + 1;
+          var pogoTxt = self.pogoStreak >= 2 ? (self.pogoStreak + '연속 포고!') : '포고!';
+          self.spawnPopup(self.x + self.w / 2, self.y + self.h - 4, pogoTxt, self.pogoStreak >= 3 ? '#ffe066' : '#63e6be', self.pogoStreak >= 3 ? 1.18 : 1.02);
+          if (AjunGame.Save && AjunGame.Save.recordPogoStreak) AjunGame.Save.recordPogoStreak(self.pogoStreak);
           self.gainSoul(soulCfg.gainPerPogo);
           if (AjunGame.Sound) AjunGame.Sound.pogo();
+          if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.25, 0.35, 70);
         } else {
           self.gainSoul(soulCfg.gainPerHit);
           if (AjunGame.Sound) info.isCrit ? AjunGame.Sound.crit() : AjunGame.Sound.hitCombo(self.comboCount);
+          if (info.isCrit && AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.32, 0.25, 80);
         }
 
         self.lastHitStop = self.activeAttackIsCharge ? 0.062 : (info.isCrit || isFin ? 0.042 : 0.025);

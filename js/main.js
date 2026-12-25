@@ -22,6 +22,7 @@
   var btnStartLabel = document.getElementById('btn-start-label');
   var btnTitleSaves = document.getElementById('btn-title-saves');
   var btnTitleKeys = document.getElementById('btn-title-keys');
+  var btnTitleCodex = document.getElementById('btn-title-codex');
   var titleKeysEl = document.getElementById('title-keys');
 
   var hintSpell = document.getElementById('hint-spell');
@@ -74,10 +75,16 @@
   var btnSwapHands = document.getElementById('btn-swap-hands');
   var btnToggleTouch = document.getElementById('btn-toggle-touch');
   var btnToggleSound = document.getElementById('btn-toggle-sound');
+  var btnOpenCodex = document.getElementById('btn-open-codex');
   var btnOpenSettings = document.getElementById('btn-open-settings');
+  var btnPause = document.getElementById('btn-pause');
   var kbdFocusPill = document.getElementById('kbd-focus-pill');
   var gameToast = document.getElementById('game-toast');
   var bossIntroBanner = document.getElementById('boss-intro-banner');
+  var achievementToast = document.getElementById('achievement-toast');
+  var fpsPill = document.getElementById('fps-pill');
+  var firstRunGuide = document.getElementById('first-run-guide');
+  var btnDismissGuide = document.getElementById('btn-dismiss-guide');
 
   var MOON_SVG = '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8.2 8.2 0 1 0 10 10z" fill="#edd07b" stroke="#5b3d10" stroke-width="1.4" stroke-linejoin="round"/>';
   var SUN_SVG = '<circle cx="12" cy="12" r="4.8" fill="#d9a63b" stroke="#5c3b0e" stroke-width="1.5"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7" stroke="#99641b" stroke-width="1.8" stroke-linecap="round"/>';
@@ -126,6 +133,38 @@
       bossIntroBanner.classList.add('is-hidden');
     }, 3200);
     if (AjunGame.Sound) AjunGame.Sound.bossIntro();
+  }
+
+  var achQueue = [];
+  var achShowing = false;
+  var achTimer = null;
+  function pumpAchievementToast() {
+    if (achShowing || !achQueue.length || !achievementToast) return;
+    var ach = achQueue.shift();
+    achShowing = true;
+    var rewardParts = [];
+    if (ach.rewardStars > 0) rewardParts.push((AjunGame.Icons ? AjunGame.Icons.svg('star', 'ico-xs') : '') + ' 별조각 +' + ach.rewardStars);
+    if (ach.rewardGold > 0) rewardParts.push((AjunGame.Icons ? AjunGame.Icons.svg('gem', 'ico-xs') : '') + ' 영구 머니 +' + ach.rewardGold);
+    achievementToast.innerHTML =
+      '<div class="ach-toast-icon">' + (AjunGame.Icons ? AjunGame.Icons.svg(ach.icon || 'trophy', 'ico-md') : '') + '</div>' +
+      '<div class="ach-toast-copy">' +
+        '<span class="ach-toast-tag">업적 달성 · ' + (ach.category || '모험') + '</span>' +
+        '<strong class="ach-toast-title">' + ach.name + '</strong>' +
+        (rewardParts.length ? '<span class="ach-toast-reward">' + rewardParts.join(' · ') + '</span>' : '') +
+      '</div>';
+    achievementToast.classList.remove('is-hidden');
+    if (AjunGame.Sound && AjunGame.Sound.achievement) AjunGame.Sound.achievement();
+    if (achTimer) clearTimeout(achTimer);
+    achTimer = setTimeout(function () {
+      achievementToast.classList.add('is-hidden');
+      achShowing = false;
+      setTimeout(pumpAchievementToast, 220);
+    }, 3400);
+  }
+  function enqueueAchievementToast(ach) {
+    if (!ach) return;
+    achQueue.push(ach);
+    pumpAchievementToast();
   }
 
   var world = AjunGame.ChamberBuilder.buildBasecamp(AjunGame.Save.getPersist());
@@ -212,6 +251,7 @@
     run.chamberIndex = chamberIdx;
     run.chamberRewardType = rewardType || 'boon';
     run.inBasecamp = false;
+    run.usedDeathDefianceThisRoom = false;
 
     var nightMode = AjunGame.TimeOfDay.isNight();
     run.nightChallenge = nightMode;
@@ -224,15 +264,17 @@
     rebuildCameraForWorld();
 
     if (world.mode === 'boss') {
+      run.bossTookDamage = false;
+      world.bossIntroTimer = 2.4;
       var b = AjunGame.Boss.spawn(world.bossData, world);
       camera.snapTo(player, b);
       showBossIntro(b.data);
-      if (AjunGame.Sound) AjunGame.Sound.setMusicMode('boss');
+      if (AjunGame.Sound) AjunGame.Sound.setMusicMode('boss', stageIdx);
     } else if (world.mode === 'combat') {
       var waveCnt = world.spawnWaves.shift() || 3;
       world.wavesLeft = world.spawnWaves.length;
       AjunGame.Monsters.spawnWave(world, waveCnt, nightMode, rewardType === 'elite');
-      if (AjunGame.Sound) AjunGame.Sound.setMusicMode('stage');
+      if (AjunGame.Sound) AjunGame.Sound.setMusicMode('stage', stageIdx);
       showToast(world.bossData.atomicNumber + '번 ' + world.bossData.elementName + ' · ' + (chamberIdx + 1) + '/4 방 출발!');
     } else {
       if (AjunGame.Sound) AjunGame.Sound.setMusicMode('basecamp');
@@ -277,6 +319,9 @@
   function handleMonsterDeath(m) {
     var run = AjunGame.Save.getRun();
     run.runKills += 1;
+    if (AjunGame.Save.recordMonsterKill) {
+      AjunGame.Save.recordMonsterKill(m && m.data ? m.data.id : null, AjunGame.TimeOfDay.isNight());
+    }
     var boon = AjunGame.Save.getBoonEffects();
     if (boon.healOnKill > 0 && player.hp < player.maxHp) {
       player.hp = Math.min(player.maxHp, player.hp + boon.healOnKill);
@@ -287,11 +332,38 @@
 
   function handleBossDefeat(boss) {
     hitStopTimer = 0.08;
+    var bx = boss.x + (boss.w || 100) * 0.5;
+    var by = boss.y + (boss.h || 100) * 0.5;
+    var bCol = (boss.data && boss.data.primaryColor) || '#ffe066';
+    if (AjunGame.Vfx) {
+      AjunGame.Vfx.triggerSlowMo(0.3, 0.45);
+      AjunGame.Vfx.spawnBurst(bx, by, bCol, 68, 12);
+      AjunGame.Vfx.spawnRing(bx, by, 150, '#fff3bf', 7);
+      setTimeout(function () {
+        if (!AjunGame.Vfx) return;
+        AjunGame.Vfx.spawnBurst(bx - 42, by - 22, '#ffe066', 54, 10);
+        AjunGame.Vfx.spawnRing(bx - 42, by - 22, 120, bCol, 6);
+      }, 220);
+      setTimeout(function () {
+        if (!AjunGame.Vfx) return;
+        AjunGame.Vfx.spawnBurst(bx + 44, by - 12, '#fff3bf', 78, 14);
+        AjunGame.Vfx.spawnRing(bx + 44, by - 12, 185, bCol, 8);
+      }, 440);
+    }
+    if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.75, 0.45, 260);
     if (camera) {
       camera.addShake(11, 0.35);
       camera.addZoom(0.055, 0.35);
     }
     if (AjunGame.Sound) AjunGame.Sound.stageClearFanfare();
+    var run = AjunGame.Save.getRun();
+    if (!run.bossTookDamage && AjunGame.Save.recordBossNoHit) {
+      AjunGame.Save.recordBossNoHit();
+    }
+    if (run.usedDeathDefianceThisRoom && AjunGame.Save.recordDeathDefianceWin) {
+      AjunGame.Save.recordDeathDefianceWin();
+      run.usedDeathDefianceThisRoom = false;
+    }
     var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
     AjunGame.Loot.spawnBossLoot(boss);
     AjunGame.Save.addStarShards(Math.round((boss.data.rewards.starShards || 8) * rewMult));
@@ -333,6 +405,11 @@
     }
 
     world.cleared = true;
+    var run = AjunGame.Save.getRun();
+    if (run.usedDeathDefianceThisRoom && AjunGame.Save.recordDeathDefianceWin) {
+      AjunGame.Save.recordDeathDefianceWin();
+      run.usedDeathDefianceThisRoom = false;
+    }
     if (AjunGame.Sound) AjunGame.Sound.doorOpen();
 
     if (world.chamberIndex === 0 || world.rewardType === 'boon' || world.rewardType === 'elite') {
@@ -532,6 +609,45 @@
     }
   }
 
+  var PREF_GUIDE_KEY = 'ajun_guide_dismissed_v1';
+  var guideDismissed = false;
+  try { guideDismissed = localStorage.getItem(PREF_GUIDE_KEY) === 'true'; } catch (e) {}
+
+  function formatElapsedShort(sec) {
+    var s = Math.max(0, Math.round(sec || 0));
+    var mm = Math.floor(s / 60);
+    var ss = s % 60;
+    return (mm > 0 ? (mm + '분 ') : '') + ss + '초';
+  }
+
+  function openPauseMenu() {
+    var run = AjunGame.Save.getRun();
+    var loc = world.mode === 'basecamp'
+      ? '베이스캠프 · 안전 구역'
+      : (world.bossData.atomicNumber + '번 ' + world.bossData.elementName + ' (' + (world.chamberIndex + 1) + '/4 방)');
+    AjunGame.Modals.openPause({
+      inBasecamp: world.mode === 'basecamp',
+      locationText: loc,
+      charName: player.character ? player.character.name : '키니',
+      timeText: formatElapsedShort(run.elapsedSec || 0),
+      kills: run.runKills || 0,
+      boonCount: (run.activeBoons || []).length
+    });
+  }
+
+  function returnToTitleScreen() {
+    if (AjunGame.Save && AjunGame.Save.save) AjunGame.Save.save();
+    if (bossIntroBanner) bossIntroBanner.classList.add('is-hidden');
+    gameStarted = false;
+    doEnterBasecamp(true);
+    titleOverlay.classList.remove('is-hidden');
+    if (gameRoot) gameRoot.classList.add('is-title');
+    if (firstRunGuide) firstRunGuide.classList.add('is-hidden');
+    AjunGame.Input.setModalLocked(true);
+    renderTitleSlots();
+    if (AjunGame.Sound) AjunGame.Sound.setMusicMode('title');
+  }
+
   AjunGame.Modals.init({
     onUsePotion: useBerryPotion,
     onStatsChanged: function () { player.applyStats(false); syncHud(true); },
@@ -556,6 +672,7 @@
       }
       enterBasecamp(true);
     },
+    onReturnToTitle: returnToTitleScreen,
     onNextStage: function () {
       if (world.stageIndex + 1 < AjunGame.DATA.BOSSES.length) {
         enterChamber(world.stageIndex + 1, 0, 'boon');
@@ -570,9 +687,17 @@
   btnSwitchChar.addEventListener('click', function () { btnSwitchChar.blur(); AjunGame.Modals.openCamp('characters'); });
   btnOpenInv.addEventListener('click', function () { btnOpenInv.blur(); AjunGame.Modals.openInventory(); });
   btnOpenCamp.addEventListener('click', function () { btnOpenCamp.blur(); AjunGame.Modals.openCamp('forge'); });
+  if (btnOpenCodex) btnOpenCodex.addEventListener('click', function () { btnOpenCodex.blur(); AjunGame.Modals.openCodex('achievements'); });
+  if (btnPause) btnPause.addEventListener('click', function () { btnPause.blur(); openPauseMenu(); });
   if (btnOpenSettings) btnOpenSettings.addEventListener('click', function () { btnOpenSettings.blur(); AjunGame.Modals.openSettings('saves'); });
+  if (btnTitleCodex) btnTitleCodex.addEventListener('click', function () { btnTitleCodex.blur(); AjunGame.Modals.openCodex('achievements'); });
   if (btnTitleSaves) btnTitleSaves.addEventListener('click', function () { btnTitleSaves.blur(); AjunGame.Modals.openSettings('saves'); });
-  if (btnTitleKeys) btnTitleKeys.addEventListener('click', function () { btnTitleKeys.blur(); AjunGame.Modals.openSettings('keys'); });
+  if (btnTitleKeys) btnTitleKeys.addEventListener('click', function () { btnTitleKeys.blur(); AjunGame.Modals.openSettings('audio'); });
+  if (btnDismissGuide) btnDismissGuide.addEventListener('click', function () {
+    guideDismissed = true;
+    try { localStorage.setItem(PREF_GUIDE_KEY, 'true'); } catch (e) {}
+    if (firstRunGuide) firstRunGuide.classList.add('is-hidden');
+  });
   btnQuickPotion.addEventListener('click', function () { btnQuickPotion.blur(); useBerryPotion(); AjunGame.Input.focusGame(); });
 
   var isSwapped = false, isTouchHidden = false;
@@ -649,7 +774,17 @@
     AjunGame.Sound.setMusicMode('basecamp');
     AjunGame.Input.setModalLocked(false);
     AjunGame.Input.focusGame();
+    syncHud(true);
   });
+
+  if (AjunGame.Save && AjunGame.Save.onAchievementUnlocked) {
+    AjunGame.Save.onAchievementUnlocked(enqueueAchievementToast);
+  }
+  if (AjunGame.Input && AjunGame.Input.onGamepadChange) {
+    AjunGame.Input.onGamepadChange(function (connected, name) {
+      showToast(connected ? ('게임패드 연결됨: ' + name) : '게임패드 연결이 해제되었어요.', 2400);
+    });
+  }
 
   AjunGame.Input.init({
     onHardwareKey: function () {
@@ -678,6 +813,11 @@
 
     if (lowHpVignette) {
       lowHpVignette.classList.toggle('is-low', gameStarted && !run.inBasecamp && hpPct <= 30 && player.hp > 0);
+    }
+
+    if (firstRunGuide) {
+      var showGuide = gameStarted && world.mode === 'basecamp' && (persist.totalRuns || 0) === 0 && !guideDismissed && !AjunGame.Modals.isOpen();
+      firstRunGuide.classList.toggle('is-hidden', !showGuide);
     }
 
     var soulPct = Math.max(0, Math.min(100, Math.round(player.soul)));
@@ -781,7 +921,7 @@
   applyPrefs();
   syncHud(true);
 
-  // QA 자동 검증 전용 URL 쿼리(?qa=basecamp|camp|settings|keys|monsters|combo|inv|boon|duo|doors|boss&stage=0..9|stage2|report)
+  // QA 자동 검증 전용 URL 쿼리(?qa=basecamp|camp|settings|audio|keys|pause|codex|achievement|monsters|combo|inv|boon|duo|doors|boss&stage=0..9|stage2|report)
   var params = new URLSearchParams(window.location.search);
   var qaMode = params.get('qa');
   if (qaMode) {
@@ -796,8 +936,17 @@
       AjunGame.Modals.openCamp(params.get('tab') || 'characters');
     } else if (qaMode === 'settings') {
       AjunGame.Modals.openSettings('saves');
+    } else if (qaMode === 'audio') {
+      AjunGame.Modals.openSettings('audio');
     } else if (qaMode === 'keys') {
       AjunGame.Modals.openSettings('keys');
+    } else if (qaMode === 'pause') {
+      openPauseMenu();
+    } else if (qaMode === 'codex') {
+      AjunGame.Modals.openCodex(params.get('tab') || 'achievements');
+    } else if (qaMode === 'achievement') {
+      var sampleAch = (AjunGame.DATA.ACHIEVEMENTS && AjunGame.DATA.ACHIEVEMENTS[0]) || { name: '첫 발걸음', category: '탐험', icon: 'compass', rewardStars: 3, rewardGold: 0 };
+      enqueueAchievementToast(sampleAch);
     } else if (qaMode === 'monsters') {
       startRunAtStage(0, true);
       AjunGame.Monsters.clear();
@@ -905,11 +1054,27 @@
   var lastTs = 0;
   var elapsed = 0;
   var safeHealAccum = 0;
+  var fpsAccum = 0;
+  var fpsFrames = 0;
 
   function frame(ts) {
     if (!lastTs) lastTs = ts;
     var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
+
+    if (fpsPill) {
+      var showFps = gameStarted && AjunGame.Comfort && AjunGame.Comfort.get && AjunGame.Comfort.get().showFps;
+      fpsPill.classList.toggle('is-hidden', !showFps);
+      if (showFps) {
+        fpsAccum += dt;
+        fpsFrames += 1;
+        if (fpsAccum >= 0.4) {
+          fpsPill.textContent = Math.round(fpsFrames / fpsAccum) + ' FPS';
+          fpsAccum = 0;
+          fpsFrames = 0;
+        }
+      }
+    }
 
     if (AjunGame.Vfx) AjunGame.Vfx.update(dt);
     var simDt = dt * (AjunGame.Vfx ? AjunGame.Vfx.getTimeScale() : 1);
@@ -918,57 +1083,62 @@
     if (AjunGame.Modals.isOpen()) {
       AjunGame.Modals.handleHotkeys(input);
     } else if (gameStarted) {
-      if (input.inventory.pressed) AjunGame.Modals.openInventory();
-      else if (input.potion.pressed) useBerryPotion();
-      else if (input.interact.pressed || (input.up.pressed && !AjunGame.Input.getConfig().upAsJump && player.grounded)) {
-        tryInteract();
-      }
-
-      if (hitStopTimer > 0) {
-        hitStopTimer = Math.max(0, hitStopTimer - dt);
+      if ((input.pause && input.pause.pressed) || (input.cancel && input.cancel.pressed)) {
+        openPauseMenu();
       } else {
-        elapsed += simDt;
-        var run = AjunGame.Save.getRun();
-        if (run.active && !run.inBasecamp) run.elapsedSec += simDt;
-
-        player.update(simDt, input, camera, combatHooks);
-        if (player.lastHitStop > 0) {
-          hitStopTimer = player.lastHitStop;
-          player.lastHitStop = 0;
+        if (input.inventory.pressed) AjunGame.Modals.openInventory();
+        else if (input.potion.pressed) useBerryPotion();
+        else if (input.interact.pressed || (input.up.pressed && !AjunGame.Input.getConfig().upAsJump && player.grounded)) {
+          tryInteract();
         }
-        AjunGame.ChamberBuilder.updateWorldProps(world, simDt);
 
-        if (world.mode === 'combat' || world.mode === 'boss') {
-          AjunGame.Monsters.update(simDt, world, player, camera, handleMonsterDeath);
-          AjunGame.Boss.update(simDt, world, player, camera, handleBossDefeat);
-          AjunGame.Loot.update(simDt, world, player);
-          checkChamberCleared();
+        if (hitStopTimer > 0) {
+          hitStopTimer = Math.max(0, hitStopTimer - dt);
         } else {
-          if (player.hp < player.maxHp) {
-            safeHealAccum += simDt * 15;
-            if (safeHealAccum >= 1) {
-              var h = Math.floor(safeHealAccum);
-              safeHealAccum -= h;
-              player.hp = Math.min(player.maxHp, player.hp + h);
+          elapsed += simDt;
+          if (world.bossIntroTimer > 0) world.bossIntroTimer = Math.max(0, world.bossIntroTimer - simDt);
+          var run = AjunGame.Save.getRun();
+          if (run.active && !run.inBasecamp) run.elapsedSec += simDt;
+
+          player.update(simDt, input, camera, combatHooks);
+          if (player.lastHitStop > 0) {
+            hitStopTimer = player.lastHitStop;
+            player.lastHitStop = 0;
+          }
+          AjunGame.ChamberBuilder.updateWorldProps(world, simDt);
+
+          if (world.mode === 'combat' || world.mode === 'boss') {
+            AjunGame.Monsters.update(simDt, world, player, camera, handleMonsterDeath);
+            AjunGame.Boss.update(simDt, world, player, camera, handleBossDefeat);
+            AjunGame.Loot.update(simDt, world, player);
+            checkChamberCleared();
+          } else {
+            if (player.hp < player.maxHp) {
+              safeHealAccum += simDt * 15;
+              if (safeHealAccum >= 1) {
+                var h = Math.floor(safeHealAccum);
+                safeHealAccum -= h;
+                player.hp = Math.min(player.maxHp, player.hp + h);
+              }
             }
           }
-        }
 
-        if (player.hp <= 0 && !run.inBasecamp) {
-          var report = AjunGame.Save.finalizeReturnReport('defeat');
-          AjunGame.Modals.openReport(report);
-        }
+          if (player.hp <= 0 && !run.inBasecamp) {
+            var report = AjunGame.Save.finalizeReturnReport('defeat');
+            AjunGame.Modals.openReport(report);
+          }
 
-        AjunGame.TimeOfDay.update(simDt);
-        var timeEv = AjunGame.TimeOfDay.consumeTransitionEvent();
-        if (timeEv === 'to_night') {
-          showToast('밤이 찾아왔어요! (2분) 강한 밤 몬스터 등장 · 영구 재화 1.8배!', 2800);
-          applyPrefs();
-        } else if (timeEv === 'to_day') {
-          showToast('아침 해가 떠올랐어요! (낮 3분)', 2400);
-          applyPrefs();
+          AjunGame.TimeOfDay.update(simDt);
+          var timeEv = AjunGame.TimeOfDay.consumeTransitionEvent();
+          if (timeEv === 'to_night') {
+            showToast('밤이 찾아왔어요! (2분) 강한 밤 몬스터 등장 · 영구 재화 1.8배!', 2800);
+            applyPrefs();
+          } else if (timeEv === 'to_day') {
+            showToast('아침 해가 떠올랐어요! (낮 3분)', 2400);
+            applyPrefs();
+          }
+          camera.update(simDt, player, AjunGame.Boss ? AjunGame.Boss.getCurrent() : null);
         }
-        camera.update(simDt, player, AjunGame.Boss ? AjunGame.Boss.getCurrent() : null);
       }
     }
 

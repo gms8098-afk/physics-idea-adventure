@@ -46,9 +46,13 @@ AjunGame.Vfx = (function () {
   }
 
   function triggerFlash(color, alpha, duration) {
+    var baseAlpha = alpha == null ? 0.25 : alpha;
+    if (AjunGame.Comfort && AjunGame.Comfort.get && AjunGame.Comfort.get().reduceFlash) {
+      baseAlpha *= 0.3;
+    }
     flash = {
       color: color || '#fffdf6',
-      alpha: alpha == null ? 0.25 : alpha,
+      alpha: baseAlpha,
       timer: duration || 0.16,
       duration: Math.max(0.01, duration || 0.16)
     };

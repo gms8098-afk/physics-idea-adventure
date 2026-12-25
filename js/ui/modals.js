@@ -9,6 +9,7 @@ AjunGame.Modals = (function () {
   var activeModalId = null;
   var currentCampTab = 'forge';
   var currentSettingsTab = 'saves';
+  var currentCodexTab = 'achievements';
   var pendingResetSlotId = null;
   var listeningAction = null;
   var currentBoonChoices = [];
@@ -52,7 +53,7 @@ AjunGame.Modals = (function () {
   };
 
   function closeAll() {
-    ['modal-inventory', 'modal-camp', 'modal-boon', 'modal-report', 'modal-stage-clear', 'modal-settings'].forEach(function (id) {
+    ['modal-inventory', 'modal-camp', 'modal-boon', 'modal-report', 'modal-stage-clear', 'modal-settings', 'modal-pause', 'modal-codex'].forEach(function (id) {
       var m = el(id);
       if (m) m.classList.remove('is-open');
     });
@@ -63,14 +64,14 @@ AjunGame.Modals = (function () {
     AjunGame.Input.setModalLocked(false);
   }
 
-  function openModal(id) {
+  function openModal(id, silent) {
     closeAll();
     var m = el(id);
     if (!m) return;
     m.classList.add('is-open');
     activeModalId = id;
     AjunGame.Input.setModalLocked(true);
-    if (AjunGame.Sound) AjunGame.Sound.ui();
+    if (!silent && AjunGame.Sound) AjunGame.Sound.ui();
   }
 
   // ==================== 1. 격자판 인벤토리 장부 ====================
@@ -453,6 +454,9 @@ AjunGame.Modals = (function () {
     var rarities = AjunGame.DATA.BOON_RARITIES || {};
     var numerals = ['I', 'II', 'III'];
     container.innerHTML = currentBoonChoices.map(function (b, idx) {
+      if (b.scientistId && AjunGame.Save && AjunGame.Save.recordScientistSeen) {
+        AjunGame.Save.recordScientistSeen(b.scientistId);
+      }
       var sci = (AjunGame.DATA.SCIENTISTS || []).find(function (s) { return s.id === b.scientistId; }) || {};
       var pSrc = AjunGame.Assets.getScientistPortraitSrc(b.scientistId);
       var rKey = b.isDuo ? 'duo' : (b.rarity || 'common');
@@ -571,8 +575,12 @@ AjunGame.Modals = (function () {
           '<span>해금한 캐릭터와 영구 강화를 그대로 유지한 채 1번 수소부터 다시 모험할 수 있어요.</span>' +
         '</div>')
       : '';
+    var noHitBanner = !run.bossTookDamage
+      ? '<div class="no-hit-badge">' + ico('star', 'ico-sm') + ' 무피해 격파 · NO HIT!</div>'
+      : '';
     body.innerHTML =
       grandBanner +
+      noHitBanner +
       '<div class="clear-boss-wrap">' +
         '<img class="clear-boss-portrait" src="' + bossSrc + '" alt="' + bossData.bossName + '">' +
         '<div class="clear-badge">' + bossData.atomicNumber + ' · ' + bossData.symbol + '</div>' +
@@ -783,6 +791,116 @@ AjunGame.Modals = (function () {
           renderSettingsTab();
         } else if (callbacks.onToast) callbacks.onToast(res.msg);
       });
+    } else if (currentSettingsTab === 'audio') {
+      var vols = (AjunGame.Sound && AjunGame.Sound.getVolumes) ? AjunGame.Sound.getVolumes() : { master: 0.85, bgm: 0.72, sfx: 0.85 };
+      var muted = (AjunGame.Sound && AjunGame.Sound.isMuted) ? AjunGame.Sound.isMuted() : false;
+      var cPrefs = (AjunGame.Comfort && AjunGame.Comfort.get) ? AjunGame.Comfort.get() : { shakeScale: 1, reduceFlash: false, rumbleEnabled: true, showFps: false };
+      var hasPad = (AjunGame.Input && AjunGame.Input.hasGamepad) ? AjunGame.Input.hasGamepad() : false;
+      var padName = (AjunGame.Input && AjunGame.Input.getGamepadName) ? AjunGame.Input.getGamepadName() : '';
+      var mPct = Math.round(vols.master * 100);
+      var bPct = Math.round(vols.bgm * 100);
+      var sPct = Math.round(vols.sfx * 100);
+
+      content.innerHTML =
+        '<div class="ledger-bar">' +
+          '<span>' + ico('sound', 'ico-sm') + ' 오디오 믹서 ' + (muted ? '(현재 음소거됨)' : '(자동 저장)') + '</span>' +
+          '<button id="btn-test-sfx" class="ledger-btn btn-brass" type="button">' + ico('sparkles', 'ico-xs') + ' 효과음 테스트</button>' +
+        '</div>' +
+        '<div class="mixer-panel">' +
+          '<label class="mixer-row"><span>전체 볼륨</span><input id="rng-master" type="range" min="0" max="100" value="' + mPct + '"><span id="pct-master" class="mixer-pct">' + mPct + '%</span></label>' +
+          '<label class="mixer-row"><span>배경음악 (BGM)</span><input id="rng-bgm" type="range" min="0" max="100" value="' + bPct + '"><span id="pct-bgm" class="mixer-pct">' + bPct + '%</span></label>' +
+          '<label class="mixer-row"><span>효과음 (SFX)</span><input id="rng-sfx" type="range" min="0" max="100" value="' + sPct + '"><span id="pct-sfx" class="mixer-pct">' + sPct + '%</span></label>' +
+        '</div>' +
+        '<div class="ledger-bar"><span>' + ico('gamepad', 'ico-sm') + ' 화면 쾌적성 · 게임패드 설정</span></div>' +
+        '<div class="comfort-grid">' +
+          '<div class="comfort-card">' +
+            '<strong>화면 흔들림 강도</strong>' +
+            '<small>타격감·보스 포효 시 카메라 진동 크기를 조절해요.</small>' +
+            '<div class="seg-row">' +
+              '<button type="button" class="seg-btn' + (cPrefs.shakeScale === 1 ? ' is-active' : '') + '" data-shake="1">100%</button>' +
+              '<button type="button" class="seg-btn' + (cPrefs.shakeScale === 0.5 ? ' is-active' : '') + '" data-shake="0.5">50%</button>' +
+              '<button type="button" class="seg-btn' + (cPrefs.shakeScale === 0 ? ' is-active' : '') + '" data-shake="0">끄기</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="comfort-card">' +
+            '<strong>눈 편한 플래시</strong>' +
+            '<small>패리·필살기 번쩍임 밝기를 30%로 줄여요.</small>' +
+            '<label class="toggle-label"><input id="chk-reduce-flash" type="checkbox"' + (cPrefs.reduceFlash ? ' checked' : '') + '><span>플래시 효과 줄이기</span></label>' +
+          '</div>' +
+          '<div class="comfort-card">' +
+            '<strong>게임패드 · 듀얼 진동</strong>' +
+            '<small>아무 버튼이나 누르면 자동으로 연결돼요.</small>' +
+            '<div class="gamepad-status-pill' + (hasPad ? ' is-connected' : '') + '">' + ico('gamepad', 'ico-xs') + ' ' + escapeAttr(hasPad ? ('연결됨: ' + padName) : '연결된 컨트롤러 없음 (Xbox / PS / Switch)') + '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+              '<label class="toggle-label"><input id="chk-rumble" type="checkbox"' + (cPrefs.rumbleEnabled ? ' checked' : '') + '><span>패드 진동 켜기</span></label>' +
+              '<button id="btn-test-rumble" class="ledger-btn btn-stone" type="button">진동 테스트</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="comfort-card">' +
+            '<strong>화면 표시 · 전체화면</strong>' +
+            '<small>성능 확인용 FPS 표시 및 전체화면 전환입니다.</small>' +
+            '<label class="toggle-label"><input id="chk-show-fps" type="checkbox"' + (cPrefs.showFps ? ' checked' : '') + '><span>좌측 상단 FPS 표시</span></label>' +
+            '<button id="btn-fullscreen" class="ledger-btn btn-slate" type="button">' + (document.fullscreenElement ? '전체화면 나가기' : '전체화면으로 보기') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      function bindRange(rngId, pctId, setter) {
+        var r = el(rngId);
+        var p = el(pctId);
+        if (!r) return;
+        r.addEventListener('input', function () {
+          var v = Math.max(0, Math.min(100, parseInt(r.value, 10) || 0));
+          if (p) p.textContent = v + '%';
+          if (setter) setter(v / 100);
+        });
+      }
+      bindRange('rng-master', 'pct-master', function (v) { if (AjunGame.Sound && AjunGame.Sound.setMasterVolume) AjunGame.Sound.setMasterVolume(v); });
+      bindRange('rng-bgm', 'pct-bgm', function (v) { if (AjunGame.Sound && AjunGame.Sound.setBgmVolume) AjunGame.Sound.setBgmVolume(v); });
+      bindRange('rng-sfx', 'pct-sfx', function (v) { if (AjunGame.Sound && AjunGame.Sound.setSfxVolume) AjunGame.Sound.setSfxVolume(v); });
+
+      var testSfx = el('btn-test-sfx');
+      if (testSfx) testSfx.addEventListener('click', function () {
+        if (AjunGame.Sound) {
+          AjunGame.Sound.unlock();
+          if (AjunGame.Sound.parry) AjunGame.Sound.parry();
+        }
+      });
+      content.querySelectorAll('[data-shake]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var scale = parseFloat(btn.getAttribute('data-shake'));
+          if (AjunGame.Comfort) AjunGame.Comfort.setShakeScale(scale);
+          if (AjunGame.Sound) AjunGame.Sound.ui();
+          renderSettingsTab();
+        });
+      });
+      var chkFlash = el('chk-reduce-flash');
+      if (chkFlash) chkFlash.addEventListener('change', function () {
+        if (AjunGame.Comfort) AjunGame.Comfort.setReduceFlash(chkFlash.checked);
+      });
+      var chkRumble = el('chk-rumble');
+      if (chkRumble) chkRumble.addEventListener('change', function () {
+        if (AjunGame.Comfort) AjunGame.Comfort.setRumbleEnabled(chkRumble.checked);
+      });
+      var testRumble = el('btn-test-rumble');
+      if (testRumble) testRumble.addEventListener('click', function () {
+        if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.5, 0.35, 160);
+        if (callbacks.onToast) callbacks.onToast(hasPad ? '게임패드로 진동을 보냈어요!' : '연결된 게임패드가 없어요.');
+      });
+      var chkFps = el('chk-show-fps');
+      if (chkFps) chkFps.addEventListener('change', function () {
+        if (AjunGame.Comfort) AjunGame.Comfort.setShowFps(chkFps.checked);
+      });
+      var btnFs = el('btn-fullscreen');
+      if (btnFs) btnFs.addEventListener('click', function () {
+        try {
+          if (document.fullscreenElement) {
+            if (document.exitFullscreen) document.exitFullscreen();
+          } else if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen();
+          }
+        } catch (e) {}
+        setTimeout(renderSettingsTab, 120);
+      });
     } else if (currentSettingsTab === 'keys') {
       var cfg = AjunGame.Input.getConfig();
       var presets = AjunGame.Input.PRESETS;
@@ -870,6 +988,158 @@ AjunGame.Modals = (function () {
     openModal('modal-settings');
   }
 
+  // ==================== 7. 일시정지 모달 ====================
+  function openPause(summary) {
+    var sumEl = el('pause-summary');
+    var campBtn = el('btn-pause-camp');
+    var info = summary || {};
+    if (sumEl) {
+      sumEl.innerHTML =
+        '<div class="pause-stat is-full"><span>현재 구역</span><b>' + escapeAttr(info.locationText || '베이스캠프') + '</b></div>' +
+        '<div class="pause-stat"><span>선택 이데아</span><b>' + escapeAttr(info.charName || '키니') + '</b></div>' +
+        '<div class="pause-stat"><span>경과 시간</span><b>' + escapeAttr(info.timeText || '0초') + '</b></div>' +
+        '<div class="pause-stat"><span>처치한 몬스터</span><b>' + (info.kills || 0) + '마리</b></div>' +
+        '<div class="pause-stat"><span>새긴 축복</span><b>' + (info.boonCount || 0) + '개</b></div>';
+    }
+    if (campBtn) {
+      campBtn.style.display = info.inBasecamp ? 'none' : '';
+    }
+    if (AjunGame.Sound && AjunGame.Sound.pauseOpen) AjunGame.Sound.pauseOpen();
+    openModal('modal-pause', true);
+  }
+
+  // ==================== 8. 모험 도감 · 업적 4탭 ====================
+  function renderCodexTab() {
+    var body = el('codex-tab-body');
+    if (!body) return;
+    var save = AjunGame.Save;
+    var persist = save.getPersist();
+
+    document.querySelectorAll('#modal-codex [data-codex-tab]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-codex-tab') === currentCodexTab);
+    });
+
+    if (currentCodexTab === 'achievements') {
+      var list = AjunGame.DATA.ACHIEVEMENTS || [];
+      var prog = save.getAchievementProgress ? save.getAchievementProgress() : { done: 0, total: list.length };
+      var pct = prog.total > 0 ? Math.round((prog.done / prog.total) * 100) : 0;
+      var cards = list.map(function (a) {
+        var unlocked = save.isAchievementUnlocked ? save.isAchievementUnlocked(a.id) : false;
+        var rewardHtml = a.rewardStars > 0
+          ? (ico('star', 'ico-xs') + ' 별조각 +' + a.rewardStars)
+          : (ico('gem', 'ico-xs') + ' 영구 머니 +' + a.rewardGold);
+        return '<div class="ach-card' + (unlocked ? ' is-unlocked' : '') + '">' +
+          '<div class="ach-ico-box">' + ico(a.icon || 'trophy', 'ico-md') + '</div>' +
+          '<div class="ach-meta">' +
+            '<div class="ach-head"><strong>' + a.name + '</strong><span class="ach-cat">' + a.category + '</span></div>' +
+            '<p class="ach-desc">' + a.desc + '</p>' +
+            '<div class="ach-foot">' +
+              '<span class="ach-reward">' + rewardHtml + '</span>' +
+              '<span class="ach-status">' + (unlocked ? '달성 완료' : '미달성') + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      body.innerHTML =
+        '<div class="codex-progress-bar">' +
+          '<span>' + ico('trophy', 'ico-sm') + ' 스팀형 업적 진행률 · <b>' + prog.done + ' / ' + prog.total + '</b> (' + pct + '%)</span>' +
+          '<div class="codex-meter"><div class="codex-meter-fill" style="width:' + pct + '%"></div></div>' +
+        '</div>' +
+        '<div class="ach-grid">' + cards + '</div>';
+    } else if (currentCodexTab === 'monsters') {
+      var monsters = AjunGame.DATA.MONSTERS || [];
+      var items = AjunGame.DATA.ITEMS || [];
+      var bestiary = persist.bestiary || {};
+      var seenCnt = monsters.filter(function (m) { return bestiary[m.id] && bestiary[m.id].seen; }).length;
+      var mPct = monsters.length > 0 ? Math.round((seenCnt / monsters.length) * 100) : 0;
+      var mCards = monsters.map(function (m) {
+        var entry = bestiary[m.id];
+        var seen = Boolean(entry && entry.seen);
+        var src = AjunGame.Assets.resolveSrc(AjunGame.Assets.getMonsterPath(m));
+        var isNight = m.timeOfDay === 'night';
+        var timeTag = '<span class="codex-tag ' + (isNight ? 'is-night' : 'is-day') + '">' + (isNight ? '밤 출현' : '낮 출현') + '</span>';
+        var dropsText = (m.drops || []).map(function (d) {
+          var info = items.find(function (it) { return it.id === d.itemId; });
+          return info ? info.name : d.itemId;
+        }).join(', ');
+        return '<div class="codex-card' + (seen ? '' : ' is-unseen') + '">' +
+          '<div class="codex-portrait"><img src="' + src + '" alt="' + (seen ? m.name : '미발견 몬스터') + '"></div>' +
+          '<div class="codex-info">' +
+            '<div class="codex-title-row"><strong>' + (seen ? m.name : '???') + '</strong>' + timeTag + '</div>' +
+            (seen
+              ? ('<div class="codex-sub">체력 ' + m.hp + ' · 공격 ' + m.damage + ' · 누적 처치 ' + (entry.kills || 0) + '회</div>' +
+                 '<p class="codex-tip">드랍 재료: ' + (dropsText || '없음') + '</p>')
+              : '<p class="codex-tip">원소의 계곡 들판에서 처음 만나면 도감에 기록돼요.</p>') +
+          '</div>' +
+        '</div>';
+      }).join('');
+      body.innerHTML =
+        '<div class="codex-progress-bar">' +
+          '<span>' + ico('compass', 'ico-sm') + ' 발견한 동물 · 몬스터 · <b>' + seenCnt + ' / ' + monsters.length + '</b> (' + mPct + '%)</span>' +
+          '<div class="codex-meter"><div class="codex-meter-fill" style="width:' + mPct + '%"></div></div>' +
+        '</div>' +
+        '<div class="codex-grid">' + mCards + '</div>';
+    } else if (currentCodexTab === 'bosses') {
+      var bosses = AjunGame.DATA.BOSSES || [];
+      var defeatedList = persist.defeatedBosses || [];
+      var defCnt = bosses.filter(function (b) { return defeatedList.indexOf(b.id) >= 0; }).length;
+      var bPct = bosses.length > 0 ? Math.round((defCnt / bosses.length) * 100) : 0;
+      var bCards = bosses.map(function (b) {
+        var cleared = defeatedList.indexOf(b.id) >= 0;
+        var src = AjunGame.Assets.resolveSrc(AjunGame.Assets.getBossPath(b));
+        return '<div class="codex-card">' +
+          '<div class="codex-portrait">' +
+            '<span class="codex-elem-badge">' + b.atomicNumber + ' ' + b.symbol + '</span>' +
+            '<img src="' + src + '" alt="' + b.bossName + '">' +
+          '</div>' +
+          '<div class="codex-info">' +
+            '<div class="codex-title-row"><strong>' + b.bossName + '</strong><span class="codex-tag ' + (cleared ? 'is-clear' : 'is-lock') + '">' + (cleared ? '격파 완료' : '도전 대기') + '</span></div>' +
+            '<div class="codex-sub">' + b.elementName + ' · ' + b.category + '</div>' +
+            '<p class="codex-tip">' + b.scienceTip + '</p>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      body.innerHTML =
+        '<div class="codex-progress-bar">' +
+          '<span>' + ico('flame', 'ico-sm') + ' 격파한 주기율표 원소 보스 · <b>' + defCnt + ' / ' + bosses.length + '</b> (' + bPct + '%)</span>' +
+          '<div class="codex-meter"><div class="codex-meter-fill" style="width:' + bPct + '%"></div></div>' +
+        '</div>' +
+        '<div class="codex-grid">' + bCards + '</div>';
+    } else if (currentCodexTab === 'scientists') {
+      var scientists = AjunGame.DATA.SCIENTISTS || [];
+      var boons = AjunGame.DATA.BOONS || [];
+      var seenScis = persist.seenScientists || [];
+      var sCnt = scientists.filter(function (s) { return seenScis.indexOf(s.id) >= 0; }).length;
+      var sPct = scientists.length > 0 ? Math.round((sCnt / scientists.length) * 100) : 0;
+      var sCards = scientists.map(function (s) {
+        var met = seenScis.indexOf(s.id) >= 0;
+        var src = AjunGame.Assets.getScientistPortraitSrc(s.id);
+        var boonNames = boons.filter(function (b) { return b.scientistId === s.id; }).map(function (b) { return b.name; }).join(' · ');
+        return '<div class="codex-card">' +
+          '<div class="codex-portrait is-round" style="border-color:' + s.color + '"><img src="' + src + '" alt="' + s.name + '"></div>' +
+          '<div class="codex-info">' +
+            '<div class="codex-title-row"><strong>' + s.name + '</strong><span class="codex-tag ' + (met ? 'is-clear' : 'is-lock') + '">' + (met ? '만남 완료' : '미조우') + '</span></div>' +
+            '<div class="codex-sub">' + s.era + ' · ' + s.discovery + ' · ' + s.title + '</div>' +
+            '<p class="codex-tip">“' + s.quote + '”</p>' +
+            (boonNames ? '<div class="codex-sub">축복: ' + boonNames + '</div>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+      body.innerHTML =
+        '<div class="codex-progress-bar">' +
+          '<span>' + ico('sparkles', 'ico-sm') + ' 조우한 축복의 과학자 · <b>' + sCnt + ' / ' + scientists.length + '</b> (' + sPct + '%)</span>' +
+          '<div class="codex-meter"><div class="codex-meter-fill" style="width:' + sPct + '%"></div></div>' +
+        '</div>' +
+        '<div class="codex-grid">' + sCards + '</div>';
+    }
+  }
+
+  function openCodex(tab) {
+    currentCodexTab = tab || 'achievements';
+    renderCodexTab();
+    openModal('modal-codex');
+  }
+
   function init(cbs) {
     callbacks = cbs || {};
     document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
@@ -892,6 +1162,36 @@ AjunGame.Modals = (function () {
         renderSettingsTab();
       });
     });
+    document.querySelectorAll('#modal-codex [data-codex-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        currentCodexTab = btn.getAttribute('data-codex-tab');
+        if (AjunGame.Sound) AjunGame.Sound.ui();
+        renderCodexTab();
+      });
+    });
+    var btnPauseResume = el('btn-pause-resume');
+    if (btnPauseResume) btnPauseResume.addEventListener('click', function () {
+      if (AjunGame.Sound && AjunGame.Sound.pauseClose) AjunGame.Sound.pauseClose();
+      closeAll();
+    });
+    var btnPauseCodex = el('btn-pause-codex');
+    if (btnPauseCodex) btnPauseCodex.addEventListener('click', function () {
+      openCodex('achievements');
+    });
+    var btnPauseSettings = el('btn-pause-settings');
+    if (btnPauseSettings) btnPauseSettings.addEventListener('click', function () {
+      openSettings('audio');
+    });
+    var btnPauseCamp = el('btn-pause-camp');
+    if (btnPauseCamp) btnPauseCamp.addEventListener('click', function () {
+      closeAll();
+      if (callbacks.onReturnToBasecamp) callbacks.onReturnToBasecamp();
+    });
+    var btnPauseTitle = el('btn-pause-title');
+    if (btnPauseTitle) btnPauseTitle.addEventListener('click', function () {
+      closeAll();
+      if (callbacks.onReturnToTitle) callbacks.onReturnToTitle();
+    });
     var btnRep = el('btn-report-camp');
     if (btnRep) btnRep.addEventListener('click', function () {
       closeAll();
@@ -912,6 +1212,11 @@ AjunGame.Modals = (function () {
   function handleHotkeys(input) {
     if (!activeModalId) return;
     if (AjunGame.Input && AjunGame.Input.isRebinding && AjunGame.Input.isRebinding()) return;
+    if (activeModalId === 'modal-pause' && (input.cancel.pressed || (input.pause && input.pause.pressed))) {
+      if (AjunGame.Sound && AjunGame.Sound.pauseClose) AjunGame.Sound.pauseClose();
+      closeAll();
+      return;
+    }
     if (input.cancel.pressed && activeModalId !== 'modal-boon' && activeModalId !== 'modal-report' && activeModalId !== 'modal-stage-clear') {
       closeAll(); return;
     }
@@ -933,6 +1238,8 @@ AjunGame.Modals = (function () {
     openInventory: openInventory,
     openCamp: openCamp,
     openSettings: openSettings,
+    openPause: openPause,
+    openCodex: openCodex,
     openBoonChooser: openBoonChooser,
     openReport: openReport,
     openStageClear: openStageClear,

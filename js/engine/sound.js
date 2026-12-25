@@ -9,29 +9,61 @@ window.AjunGame = window.AjunGame || {};
 AjunGame.Sound = (function () {
   var ctx = null;
   var masterGain = null;
+  var bgmGain = null;
+  var bgmFilter = null;
+  var sfxGain = null;
   var compressor = null;
   var muted = false;
   var STORAGE_MUTE_KEY = 'ajun_game_muted_v1';
+  var STORAGE_VOL_KEY = 'ajun_audio_prefs_v1';
+  var volumes = { master: 0.85, bgm: 0.72, sfx: 0.85 };
   var bgmTimer = null;
   var bgmMode = 'basecamp';
   var bgmStep = 0;
 
   try {
     muted = localStorage.getItem(STORAGE_MUTE_KEY) === 'true';
+    var rawVol = localStorage.getItem(STORAGE_VOL_KEY);
+    if (rawVol) {
+      var pv = JSON.parse(rawVol);
+      if (pv && typeof pv === 'object') {
+        if (typeof pv.master === 'number') volumes.master = Math.max(0, Math.min(1, pv.master));
+        if (typeof pv.bgm === 'number') volumes.bgm = Math.max(0, Math.min(1, pv.bgm));
+        if (typeof pv.sfx === 'number') volumes.sfx = Math.max(0, Math.min(1, pv.sfx));
+      }
+    }
   } catch (e) {
     muted = false;
   }
 
+  function applyVolumes() {
+    if (!ctx) return;
+    if (masterGain) masterGain.gain.value = muted ? 0 : volumes.master;
+    if (bgmGain) bgmGain.gain.value = volumes.bgm;
+    if (sfxGain) sfxGain.gain.value = volumes.sfx;
+  }
+
+  function saveVolumes() {
+    try { localStorage.setItem(STORAGE_VOL_KEY, JSON.stringify(volumes)); } catch (e) {}
+    applyVolumes();
+  }
+
   var SCALES = {
-    title: [261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63],
-    basecamp: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 293.66],
-    stage: [293.66, 349.23, 440.0, 523.25, 587.33, 440.0, 392.0, 349.23],
-    boss: [196.0, 233.08, 293.66, 311.13, 293.66, 233.08, 196.0, 261.63],
-    boss_p2: [233.08, 293.66, 349.23, 392.0, 349.23, 311.13, 293.66, 233.08]
+    title: [261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63, 293.66, 349.23, 440.0, 523.25, 493.88, 440.0, 392.0, 329.63],
+    basecamp: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 293.66, 261.63, 329.63, 392.0, 440.0, 523.25, 493.88, 392.0, 329.63],
+    stage_meadow: [293.66, 349.23, 440.0, 523.25, 587.33, 523.25, 440.0, 392.0, 349.23, 440.0, 523.25, 587.33, 659.25, 587.33, 440.0, 392.0],
+    stage_canyon: [220.0, 261.63, 293.66, 329.63, 392.0, 329.63, 293.66, 261.63, 246.94, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66],
+    stage_frost: [349.23, 440.0, 493.88, 659.25, 587.33, 493.88, 440.0, 392.0, 349.23, 440.0, 523.25, 659.25, 698.46, 659.25, 523.25, 440.0],
+    stage_neon: [329.63, 392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 392.0, 392.0, 493.88, 587.33, 739.99, 659.25, 587.33, 493.88, 440.0],
+    boss: [196.0, 233.08, 293.66, 311.13, 293.66, 233.08, 196.0, 261.63, 196.0, 233.08, 293.66, 349.23, 311.13, 293.66, 261.63, 233.08],
+    boss_p2: [233.08, 293.66, 349.23, 392.0, 349.23, 311.13, 293.66, 233.08, 261.63, 311.13, 392.0, 466.16, 392.0, 349.23, 311.13, 293.66]
   };
   var BASS_LINES = {
     basecamp: [130.81, 130.81, 110.0, 146.83],
-    stage: [146.83, 174.61, 130.81, 196.0],
+    stage_meadow: [146.83, 174.61, 130.81, 196.0],
+    stage_canyon: [110.0, 130.81, 146.83, 98.0],
+    stage_frost: [174.61, 164.81, 146.83, 130.81],
+    stage_neon: [164.81, 196.0, 146.83, 220.0],
     boss: [98.0, 98.0, 116.54, 130.81],
     boss_p2: [98.0, 116.54, 130.81, 146.83]
   };
@@ -44,15 +76,26 @@ AjunGame.Sound = (function () {
       if (!AudioCtx) return null;
       ctx = new AudioCtx();
       masterGain = ctx.createGain();
-      masterGain.gain.value = 0.85;
+      bgmGain = ctx.createGain();
+      sfxGain = ctx.createGain();
+      bgmFilter = ctx.createBiquadFilter();
+      bgmFilter.type = 'lowpass';
+      bgmFilter.frequency.value = 2800;
+      bgmFilter.Q.value = 0.7;
+
       compressor = ctx.createDynamicsCompressor();
       compressor.threshold.value = -14;
       compressor.knee.value = 18;
       compressor.ratio.value = 6;
       compressor.attack.value = 0.005;
       compressor.release.value = 0.14;
+
+      bgmGain.connect(bgmFilter);
+      bgmFilter.connect(masterGain);
+      sfxGain.connect(masterGain);
       masterGain.connect(compressor);
       compressor.connect(ctx.destination);
+      applyVolumes();
     }
     if (ctx.state === 'suspended') {
       ctx.resume().catch(function () {});
@@ -60,7 +103,9 @@ AjunGame.Sound = (function () {
     return ctx;
   }
 
-  function getOutNode(ac) {
+  function getOutNode(ac, bus) {
+    if (bus === 'bgm' && bgmGain) return bgmGain;
+    if (sfxGain) return sfxGain;
     return masterGain || ac.destination;
   }
 
@@ -79,12 +124,12 @@ AjunGame.Sound = (function () {
     gain.gain.linearRampToValueAtTime(opts.volume || 0.12, now + (opts.attack || 0.012));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
     osc.connect(gain);
-    gain.connect(getOutNode(ac));
+    gain.connect(getOutNode(ac, opts.bus));
     osc.start(now);
     osc.stop(now + opts.duration + 0.04);
   }
 
-  function playNoiseBurst(duration, volume, filterFreq, delay, filterType) {
+  function playNoiseBurst(duration, volume, filterFreq, delay, filterType, bus) {
     var ac = ensureContext();
     if (!ac) return;
     var now = ac.currentTime + (delay || 0);
@@ -105,7 +150,7 @@ AjunGame.Sound = (function () {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(getOutNode(ac));
+    gain.connect(getOutNode(ac, bus));
     src.start(now);
   }
 
@@ -118,68 +163,66 @@ AjunGame.Sound = (function () {
     var bassFreq = bass[Math.floor(step / 4) % bass.length];
 
     if (bgmMode === 'basecamp' || bgmMode === 'title') {
-      // 1) 오르골 멜로디
-      playTone({ type: 'sine', freqStart: freq, duration: 0.56, volume: 0.028 });
-      // 2) 반짝임 배음
+      playTone({ bus: 'bgm', type: 'sine', freqStart: freq, duration: 0.56, volume: 0.036 });
       if (step % 2 === 0) {
-        playTone({ type: 'triangle', freqStart: freq * 2, duration: 0.24, volume: 0.008, delay: 0.06 });
+        playTone({ bus: 'bgm', type: 'triangle', freqStart: freq * 2, duration: 0.24, volume: 0.011, delay: 0.06 });
       }
-      // 3) 부드러운 패드 코드 (4박)
       if (step % 4 === 0) {
-        playTone({ type: 'sine', freqStart: bassFreq, duration: 1.5, volume: 0.022, attack: 0.08 });
-        playTone({ type: 'sine', freqStart: bassFreq * 1.5, duration: 1.4, volume: 0.012, attack: 0.09 });
+        playTone({ bus: 'bgm', type: 'sine', freqStart: bassFreq, duration: 1.5, volume: 0.028, attack: 0.08 });
+        playTone({ bus: 'bgm', type: 'sine', freqStart: bassFreq * 1.5, duration: 1.4, volume: 0.016, attack: 0.09 });
       }
-    } else if (bgmMode === 'stage') {
-      // 1) 경쾌한 마림바 멜로디
-      playTone({ type: 'triangle', freqStart: freq, duration: 0.22, volume: 0.032, attack: 0.006 });
-      // 2) 화음 펄스
-      if (step % 2 === 0) {
-        playTone({ type: 'sine', freqStart: freq * 1.25, duration: 0.14, volume: 0.012, delay: 0.19 });
-      }
-      // 3) 통통 튀는 베이스
-      if (step % 2 === 0) {
-        playTone({ type: 'triangle', freqStart: bassFreq, duration: 0.25, volume: 0.028 });
-      }
-      // 4) 가벼운 킥 / 하이햇
-      if (step % 4 === 0) {
-        playTone({ type: 'sine', freqStart: 120, freqEnd: 46, duration: 0.09, volume: 0.028 });
-      } else if (step % 2 === 1) {
-        playNoiseBurst(0.035, 0.018, 4200, 0, 'highpass');
-      }
+    } else if (bgmMode === 'stage_meadow') {
+      playTone({ bus: 'bgm', type: 'triangle', freqStart: freq, duration: 0.22, volume: 0.04, attack: 0.006 });
+      if (step % 2 === 0) playTone({ bus: 'bgm', type: 'sine', freqStart: freq * 1.25, duration: 0.14, volume: 0.015, delay: 0.19 });
+      if (step % 2 === 0) playTone({ bus: 'bgm', type: 'triangle', freqStart: bassFreq, duration: 0.25, volume: 0.032 });
+      if (step % 4 === 0) playTone({ bus: 'bgm', type: 'sine', freqStart: 120, freqEnd: 46, duration: 0.09, volume: 0.032 });
+      else if (step % 2 === 1) playNoiseBurst(0.035, 0.02, 4200, 0, 'highpass', 'bgm');
+    } else if (bgmMode === 'stage_canyon') {
+      playTone({ bus: 'bgm', type: 'sawtooth', freqStart: freq, duration: 0.17, volume: 0.026, attack: 0.005 });
+      if (step % 2 === 0) playTone({ bus: 'bgm', type: 'triangle', freqStart: bassFreq, duration: 0.24, volume: 0.038 });
+      if (step % 4 === 0) playTone({ bus: 'bgm', type: 'sine', freqStart: 135, freqEnd: 48, duration: 0.11, volume: 0.04 });
+      else if (step % 4 === 2) playNoiseBurst(0.06, 0.026, 1600, 0, 'bandpass', 'bgm');
+    } else if (bgmMode === 'stage_frost') {
+      playTone({ bus: 'bgm', type: 'sine', freqStart: freq, duration: 0.42, volume: 0.034, attack: 0.02 });
+      if (step % 2 === 0) playTone({ bus: 'bgm', type: 'triangle', freqStart: freq * 2, duration: 0.28, volume: 0.012, delay: 0.08 });
+      if (step % 4 === 0) playTone({ bus: 'bgm', type: 'sine', freqStart: bassFreq, duration: 1.2, volume: 0.028, attack: 0.1 });
+    } else if (bgmMode === 'stage_neon') {
+      playTone({ bus: 'bgm', type: 'square', freqStart: freq, duration: 0.15, volume: 0.022, attack: 0.004 });
+      if (step % 2 === 0) playTone({ bus: 'bgm', type: 'triangle', freqStart: freq * 1.5, duration: 0.14, volume: 0.016, delay: 0.09 });
+      playTone({ bus: 'bgm', type: 'sawtooth', freqStart: bassFreq, duration: 0.18, volume: 0.025 });
+      if (step % 4 === 0) playTone({ bus: 'bgm', type: 'sine', freqStart: 145, freqEnd: 44, duration: 0.1, volume: 0.042 });
+      else if (step % 2 === 1) playNoiseBurst(0.04, 0.024, 3800, 0, 'highpass', 'bgm');
     } else {
-      // 보스 1페이즈 / 고속 2페이즈
       var p2 = bgmMode === 'boss_p2';
-      // 1) 드라이빙 오스티나토
-      playTone({ type: p2 ? 'sawtooth' : 'triangle', freqStart: freq, duration: p2 ? 0.14 : 0.2, volume: p2 ? 0.026 : 0.03, attack: 0.005 });
-      // 2) 2페이즈 고음 옥타브 카운터 멜로디
+      playTone({ bus: 'bgm', type: p2 ? 'sawtooth' : 'triangle', freqStart: freq, duration: p2 ? 0.14 : 0.2, volume: p2 ? 0.03 : 0.034, attack: 0.005 });
       if (p2 && step % 2 === 0) {
-        playTone({ type: 'triangle', freqStart: freq * 2, duration: 0.12, volume: 0.016, delay: 0.09 });
+        playTone({ bus: 'bgm', type: 'triangle', freqStart: freq * 2, duration: 0.12, volume: 0.018, delay: 0.09 });
       }
-      // 3) 묵직한 베이스 펄스
-      playTone({ type: 'sawtooth', freqStart: step % 4 === 0 ? bassFreq : bassFreq * 1.0, duration: 0.18, volume: 0.022 });
-      // 4) 펀치감 있는 킥/스네어
-      if (step % 4 === 0) {
-        playTone({ type: 'sine', freqStart: 145, freqEnd: 42, duration: 0.11, volume: 0.042 });
-      } else if (step % 4 === 2) {
-        playNoiseBurst(0.07, p2 ? 0.038 : 0.028, 1750, 0, 'bandpass');
-      }
-      if (p2 && step % 8 === 7) {
-        playNoiseBurst(0.05, 0.03, 2100, 0.08, 'bandpass');
-      }
+      playTone({ bus: 'bgm', type: 'sawtooth', freqStart: bassFreq, duration: 0.18, volume: 0.025 });
+      if (step % 4 === 0) playTone({ bus: 'bgm', type: 'sine', freqStart: 145, freqEnd: 42, duration: 0.11, volume: 0.046 });
+      else if (step % 4 === 2) playNoiseBurst(0.07, p2 ? 0.04 : 0.03, 1750, 0, 'bandpass', 'bgm');
+      if (p2 && step % 8 === 7) playNoiseBurst(0.05, 0.032, 2100, 0.08, 'bandpass', 'bgm');
     }
-
     bgmStep += 1;
   }
 
   function startBgmLoop() {
     if (bgmTimer) clearInterval(bgmTimer);
-    var ms = bgmMode === 'boss_p2' ? 215 : bgmMode === 'boss' ? 265 : bgmMode === 'stage' ? 390 : 620;
+    var ms = bgmMode === 'boss_p2' ? 210 : bgmMode === 'boss' ? 260 : bgmMode === 'stage_neon' ? 270 : bgmMode === 'stage_canyon' ? 320 : bgmMode === 'stage_frost' ? 460 : bgmMode === 'stage_meadow' ? 380 : 620;
     bgmTimer = setInterval(tickBgm, ms);
   }
 
-  function setMusicMode(mode) {
-    if (mode === bgmMode && bgmTimer) return;
-    bgmMode = mode || 'basecamp';
+  function setMusicMode(mode, stageIndex) {
+    var resolved = mode || 'basecamp';
+    if (resolved === 'stage') {
+      var idx = stageIndex || 0;
+      if (idx <= 1) resolved = 'stage_meadow';
+      else if (idx <= 4) resolved = 'stage_canyon';
+      else if (idx <= 7) resolved = 'stage_frost';
+      else resolved = 'stage_neon';
+    }
+    if (resolved === bgmMode && bgmTimer) return;
+    bgmMode = resolved;
     if (ctx && !muted) startBgmLoop();
   }
 
@@ -192,13 +235,36 @@ AjunGame.Sound = (function () {
     toggleMute: function () {
       muted = !muted;
       try { localStorage.setItem(STORAGE_MUTE_KEY, String(muted)); } catch (e) {}
+      applyVolumes();
       if (!muted) {
         this.unlock();
         this.ui();
       }
       return muted;
     },
+    getVolumes: function () {
+      return { master: volumes.master, bgm: volumes.bgm, sfx: volumes.sfx };
+    },
+    setMasterVolume: function (v) { volumes.master = Math.max(0, Math.min(1, Number(v) || 0)); saveVolumes(); },
+    setBgmVolume: function (v) { volumes.bgm = Math.max(0, Math.min(1, Number(v) || 0)); saveVolumes(); },
+    setSfxVolume: function (v) { volumes.sfx = Math.max(0, Math.min(1, Number(v) || 0)); saveVolumes(); },
     setMusicMode: setMusicMode,
+    achievement: function () {
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (f, i) {
+        playTone({ type: 'triangle', freqStart: f, duration: i === 4 ? 0.5 : 0.2, volume: 0.11, delay: i * 0.065 });
+      });
+    },
+    pauseOpen: function () {
+      playTone({ type: 'triangle', freqStart: 420, freqEnd: 290, duration: 0.1, volume: 0.08 });
+    },
+    pauseClose: function () {
+      playTone({ type: 'triangle', freqStart: 300, freqEnd: 460, duration: 0.1, volume: 0.08 });
+    },
+    bossPhase2: function () {
+      playTone({ type: 'sawtooth', freqStart: 110, freqEnd: 220, duration: 0.45, volume: 0.13 });
+      playTone({ type: 'triangle', freqStart: 220, freqEnd: 440, duration: 0.42, volume: 0.11, delay: 0.08 });
+      playTone({ type: 'sine', freqStart: 120, freqEnd: 42, duration: 0.35, volume: 0.18 });
+    },
     jump: function () { playTone({ type: 'triangle', freqStart: 290, freqEnd: 590, duration: 0.13, volume: 0.11 }); },
     land: function () { playTone({ type: 'sine', freqStart: 125, freqEnd: 62, duration: 0.08, volume: 0.08 }); },
     attack: function (comboStep, charId) {

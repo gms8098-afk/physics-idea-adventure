@@ -28,7 +28,10 @@ AjunGame.Camera.prototype.setViewport = function (viewWidth, viewHeight) {
 };
 
 AjunGame.Camera.prototype.addShake = function (intensity, durationSec) {
-  this.shakeMag = Math.max(this.shakeMag, intensity);
+  var scale = (AjunGame.Comfort && AjunGame.Comfort.get) ? AjunGame.Comfort.get().shakeScale : 1;
+  var scaled = (intensity || 0) * scale;
+  if (scaled <= 0.01) return;
+  this.shakeMag = Math.max(this.shakeMag, scaled);
   this.shakeTimer = Math.max(this.shakeTimer, durationSec);
 };
 

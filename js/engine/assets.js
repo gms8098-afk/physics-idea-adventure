@@ -10,7 +10,7 @@ window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=sci1';
+  var ASSET_VER = 'v=steam1';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -37,25 +37,24 @@ AjunGame.Assets = (function () {
     return null;
   }
 
-  var BG_DAY_PATH = 'assets/svg/bg_meadow_day.svg';
-  var BG_NIGHT_PATH = 'assets/svg/bg_meadow_night.svg';
+  var BG_DAY_PATH = 'assets/bg/bg_basecamp_day.jpg';
+  var BG_NIGHT_PATH = 'assets/bg/bg_basecamp_night.jpg';
   var STAGE_BG_PATHS = [
-    'assets/svg/bg_stage_01_H.svg',
-    'assets/svg/bg_stage_02_He.svg',
-    'assets/svg/bg_stage_03_Li.svg',
-    'assets/svg/bg_stage_04_Be.svg',
-    'assets/svg/bg_stage_05_B.svg',
-    'assets/svg/bg_stage_06_C.svg',
-    'assets/svg/bg_stage_07_N.svg',
+    'assets/bg/bg_stage_01_H.jpg',
+    'assets/bg/bg_stage_02_He.jpg',
+    'assets/bg/bg_stage_03_Li.jpg',
+    'assets/bg/bg_stage_04_Be.jpg',
+    'assets/bg/bg_stage_05_B.jpg',
+    'assets/bg/bg_stage_06_C.jpg',
+    'assets/bg/bg_stage_07_N.jpg',
     'assets/svg/bg_stage_08_O.svg',
     'assets/svg/bg_stage_09_F.svg',
-    'assets/svg/bg_stage_10_Ne.svg'
+    'assets/bg/bg_stage_10_Ne.jpg'
   ];
 
   function getStageBgPath(stageIndex) {
     var idx = Math.max(0, Math.min(STAGE_BG_PATHS.length - 1, stageIndex || 0));
-    var boss = (AjunGame.DATA && AjunGame.DATA.BOSSES && AjunGame.DATA.BOSSES[idx]) || null;
-    return (boss && boss.stageTheme && boss.stageTheme.bgSvgPath) || STAGE_BG_PATHS[idx] || BG_DAY_PATH;
+    return STAGE_BG_PATHS[idx] || BG_DAY_PATH;
   }
 
   var WORLD_PATHS = {
@@ -65,12 +64,12 @@ AjunGame.Assets = (function () {
     scarecrow: 'assets/svg/world_scarecrow.svg',
     signpost: 'assets/svg/world_signpost.svg',
     flowersTuft: 'assets/svg/world_flowers_tuft.svg',
-    campTent: 'assets/svg/camp_cozy_tent.svg',
-    campArchway: 'assets/svg/camp_archway.svg',
-    campCampfire: 'assets/svg/camp_warm_campfire.svg',
+    campTent: 'assets/camp/camp_cozy_tent.png',
+    campArchway: 'assets/camp/camp_archway.png',
+    campCampfire: 'assets/camp/camp_warm_campfire.png',
     campCrate: 'assets/svg/camp_storybook_crate.svg',
-    campMirror: 'assets/svg/camp_mirror_altar.svg',
-    campForge: 'assets/svg/camp_forge_anvil.svg',
+    campMirror: 'assets/camp/camp_mirror_altar.png',
+    campForge: 'assets/camp/camp_forge_anvil.png',
     campShelf: 'assets/svg/camp_storybook_shelf.svg',
     campLamp: 'assets/svg/camp_star_lamp.svg',
     campGarden: 'assets/svg/camp_flower_garden.svg',

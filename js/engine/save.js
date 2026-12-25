@@ -40,7 +40,20 @@ AjunGame.Save = (function () {
     bestCombo: 0,
     totalRuns: 0,
     difficultyMode: 'cheer',
-    godModeStacks: 0
+    godModeStacks: 0,
+    achievements: [],
+    stats: {
+      totalKills: 0,
+      nightKills: 0,
+      totalParries: 0,
+      totalPerfectDodges: 0,
+      maxPogoStreak: 0,
+      duoBoonsPicked: 0,
+      noHitBosses: 0,
+      deathDefianceWins: 0
+    },
+    bestiary: {},
+    seenScientists: []
   };
 
   function clone(obj) {
@@ -71,6 +84,10 @@ AjunGame.Save = (function () {
     p.totalRuns = Math.max(0, Number(p.totalRuns) || 0);
     p.difficultyMode = (p.difficultyMode === 'normal' || p.difficultyMode === 'challenge' || p.difficultyMode === 'cheer') ? p.difficultyMode : 'cheer';
     p.godModeStacks = Math.max(0, Math.min(7, Math.round(Number(p.godModeStacks) || 0)));
+    if (!Array.isArray(p.achievements)) p.achievements = [];
+    p.stats = Object.assign(clone(DEFAULT_PERSIST.stats), (parsed.stats && typeof parsed.stats === 'object') ? parsed.stats : {});
+    if (!p.bestiary || typeof p.bestiary !== 'object') p.bestiary = {};
+    if (!Array.isArray(p.seenScientists)) p.seenScientists = [];
     return p;
   }
 
@@ -103,6 +120,8 @@ AjunGame.Save = (function () {
       maxCombo: 0,
       parryCount: 0,
       perfectDodgeCount: 0,
+      bossTookDamage: false,
+      usedDeathDefianceThisRoom: false,
       runKills: 0,
       bossesKilled: 0,
       earnedStarShards: 0,
@@ -279,6 +298,9 @@ AjunGame.Save = (function () {
     if (!allCharIds.length) {
       allCharIds = ['kini', 'gramong', 'lug', 'tor', 'hani', 'atomy', 'heatraptor', 'timos', 'makeobi', 'enos'];
     }
+    var testBestiary = {};
+    (AjunGame.DATA.MONSTERS || []).forEach(function (m) { testBestiary[m.id] = { seen: true, kills: 2 }; });
+    var testSci = (AjunGame.DATA.SCIENTISTS || []).map(function (s) { return s.id; });
     var testPersist = {
       starShards: 999,
       permGold: 5000,
@@ -296,9 +318,15 @@ AjunGame.Save = (function () {
       placedCampItems: ['cozy_tent', 'warm_campfire', 'storybook_shelf', 'star_lamp'],
       highestStageCleared: 10,
       defeatedBosses: [],
+      clearCount: 0,
       bestKills: 0,
       bestTimeSec: 0,
-      totalRuns: 0
+      bestCombo: 0,
+      totalRuns: 0,
+      achievements: [],
+      stats: clone(DEFAULT_PERSIST.stats),
+      bestiary: testBestiary,
+      seenScientists: testSci
     };
     slot.empty = false;
     slot.isTestSlot = true;
@@ -457,6 +485,8 @@ AjunGame.Save = (function () {
       maxCombo: 0,
       parryCount: 0,
       perfectDodgeCount: 0,
+      bossTookDamage: false,
+      usedDeathDefianceThisRoom: false,
       runKills: 0,
       bossesKilled: 0,
       earnedStarShards: 0,
@@ -466,6 +496,7 @@ AjunGame.Save = (function () {
     };
     persist.totalRuns = (persist.totalRuns || 0) + 1;
     save();
+    unlockAchievement('first_adventure');
     return run;
   }
 
@@ -588,6 +619,9 @@ AjunGame.Save = (function () {
     }
     run.bossesKilled += 1;
     save();
+    if (bossId === 'boss_01_H' || stageIndex === 0) unlockAchievement('boss_hydrogen');
+    if ((persist.defeatedBosses || []).length >= 5) unlockAchievement('boss_half');
+    if (stageIndex >= totalBosses - 1) unlockAchievement('periodic_conqueror');
   }
 
   function getWeapon(id) {
@@ -620,6 +654,7 @@ AjunGame.Save = (function () {
     });
     run.craftedWeapons.push(id);
     run.equippedWeaponId = id;
+    if (run.craftedWeapons.length >= 3) unlockAchievement('weapon_smith');
     return { ok: true, weapon: w };
   }
 
@@ -633,6 +668,13 @@ AjunGame.Save = (function () {
     if (!boon) return false;
     if (run.activeBoons.some(function (b) { return b.id === boon.id; })) return false;
     run.activeBoons.push(boon);
+    if (boon.scientistId) recordScientistSeen(boon.scientistId);
+    if (boon.partnerId) recordScientistSeen(boon.partnerId);
+    if (boon.isDuo) {
+      persist.stats.duoBoonsPicked = (persist.stats.duoBoonsPicked || 0) + 1;
+      save();
+      unlockAchievement('duo_synergy');
+    }
     return true;
   }
 
@@ -663,6 +705,8 @@ AjunGame.Save = (function () {
     persist.unlockedCharacters.push(charId);
     persist.selectedCharId = charId;
     save();
+    if (persist.unlockedCharacters.length >= 5) unlockAchievement('idea_collector');
+    if (persist.unlockedCharacters.length >= 10) unlockAchievement('idea_all');
     return { ok: true, character: ch };
   }
 
@@ -691,6 +735,7 @@ AjunGame.Save = (function () {
     persist.ownedCampItems.push(itemId);
     persist.placedCampItems.push(itemId);
     save();
+    if (persist.placedCampItems.length >= 4) unlockAchievement('cozy_camp');
     return { ok: true, item: item };
   }
 
@@ -703,6 +748,7 @@ AjunGame.Save = (function () {
       persist.placedCampItems.push(itemId);
     }
     save();
+    if (persist.placedCampItems.length >= 4) unlockAchievement('cozy_camp');
     return { ok: true, placed: idx === -1 };
   }
 
@@ -762,18 +808,108 @@ AjunGame.Save = (function () {
     return true;
   }
 
+  var achievementListeners = [];
+
+  function onAchievementUnlocked(cb) {
+    if (typeof cb === 'function') achievementListeners.push(cb);
+  }
+
+  function isAchievementUnlocked(id) {
+    return (persist.achievements || []).indexOf(id) >= 0;
+  }
+
+  function unlockAchievement(id) {
+    if (!id || isAchievementUnlocked(id)) return null;
+    var list = AjunGame.DATA.ACHIEVEMENTS || [];
+    var meta = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { meta = list[i]; break; }
+    }
+    if (!meta) return null;
+    if (!Array.isArray(persist.achievements)) persist.achievements = [];
+    persist.achievements.push(id);
+    if (meta.rewardStars > 0) persist.starShards = (persist.starShards || 0) + meta.rewardStars;
+    if (meta.rewardGold > 0) persist.permGold = (persist.permGold || 0) + meta.rewardGold;
+    save();
+    achievementListeners.forEach(function (fn) { try { fn(meta); } catch (e) {} });
+    return meta;
+  }
+
+  function getAchievementProgress() {
+    var total = (AjunGame.DATA.ACHIEVEMENTS || []).length;
+    var done = (persist.achievements || []).length;
+    return { done: done, total: total };
+  }
+
+  function recordMonsterKill(monsterId, isNight) {
+    persist.stats = Object.assign(clone(DEFAULT_PERSIST.stats), persist.stats || {});
+    persist.stats.totalKills = (persist.stats.totalKills || 0) + 1;
+    if (isNight) persist.stats.nightKills = (persist.stats.nightKills || 0) + 1;
+    if (monsterId) {
+      if (!persist.bestiary || typeof persist.bestiary !== 'object') persist.bestiary = {};
+      var prev = persist.bestiary[monsterId] || { seen: true, kills: 0 };
+      prev.seen = true;
+      prev.kills = (prev.kills || 0) + 1;
+      persist.bestiary[monsterId] = prev;
+    }
+    save();
+    if (persist.stats.nightKills >= 10) unlockAchievement('night_hunter');
+  }
+
+  function recordPogoStreak(streak) {
+    var s = Math.max(0, Math.round(Number(streak) || 0));
+    persist.stats = Object.assign(clone(DEFAULT_PERSIST.stats), persist.stats || {});
+    if (s > (persist.stats.maxPogoStreak || 0)) {
+      persist.stats.maxPogoStreak = s;
+      save();
+    }
+    if (s >= 3) unlockAchievement('pogo_acrobat');
+  }
+
+  function recordScientistSeen(sciId) {
+    if (!sciId) return;
+    if (!Array.isArray(persist.seenScientists)) persist.seenScientists = [];
+    if (persist.seenScientists.indexOf(sciId) === -1) {
+      persist.seenScientists.push(sciId);
+      save();
+    }
+  }
+
+  function recordBossNoHit() {
+    persist.stats = Object.assign(clone(DEFAULT_PERSIST.stats), persist.stats || {});
+    persist.stats.noHitBosses = (persist.stats.noHitBosses || 0) + 1;
+    save();
+    unlockAchievement('boss_nohit');
+  }
+
+  function recordDeathDefianceWin() {
+    persist.stats = Object.assign(clone(DEFAULT_PERSIST.stats), persist.stats || {});
+    persist.stats.deathDefianceWins = (persist.stats.deathDefianceWins || 0) + 1;
+    save();
+    unlockAchievement('death_defier');
+  }
+
   function recordCombo(n) {
     var val = Math.max(0, Math.round(Number(n) || 0));
     if (val > (run.maxCombo || 0)) run.maxCombo = val;
     if (val > (persist.bestCombo || 0)) persist.bestCombo = val;
+    if (val >= 20) unlockAchievement('combo_20');
   }
 
   function recordParry() {
     run.parryCount = (run.parryCount || 0) + 1;
+    persist.stats = Object.assign(clone(DEFAULT_PERSIST.stats), persist.stats || {});
+    persist.stats.totalParries = (persist.stats.totalParries || 0) + 1;
+    save();
+    if (persist.stats.totalParries >= 5) unlockAchievement('parry_master');
   }
 
   function recordPerfectDodge() {
     run.perfectDodgeCount = (run.perfectDodgeCount || 0) + 1;
+    persist.stats = Object.assign(clone(DEFAULT_PERSIST.stats), persist.stats || {});
+    persist.stats.totalPerfectDodges = (persist.stats.totalPerfectDodges || 0) + 1;
+    save();
+    if (persist.stats.totalPerfectDodges >= 5) unlockAchievement('dodge_dancer');
   }
 
   function getBoonEffects() {
@@ -907,6 +1043,15 @@ AjunGame.Save = (function () {
     recordCombo: recordCombo,
     recordParry: recordParry,
     recordPerfectDodge: recordPerfectDodge,
+    recordMonsterKill: recordMonsterKill,
+    recordPogoStreak: recordPogoStreak,
+    recordScientistSeen: recordScientistSeen,
+    recordBossNoHit: recordBossNoHit,
+    recordDeathDefianceWin: recordDeathDefianceWin,
+    onAchievementUnlocked: onAchievementUnlocked,
+    isAchievementUnlocked: isAchievementUnlocked,
+    unlockAchievement: unlockAchievement,
+    getAchievementProgress: getAchievementProgress,
     getUpgradeLevel: getUpgradeLevel,
     getUpgradeCost: getUpgradeCost,
     buyMirrorUpgrade: buyMirrorUpgrade,

@@ -137,3 +137,45 @@ window.GAME_CONFIG = {
 };
 
 AjunGame.CONFIG = window.GAME_CONFIG;
+
+// 화면·접근성 설정 (흔들림 강도, 눈 편한 플래시, 패드 진동, FPS 표시)
+AjunGame.Comfort = (function () {
+  var KEY = 'ajun_comfort_prefs_v1';
+  var state = { shakeScale: 1.0, reduceFlash: false, rumbleEnabled: true, showFps: false };
+  var listeners = [];
+
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (p.shakeScale === 0 || p.shakeScale === 0.5 || p.shakeScale === 1) state.shakeScale = p.shakeScale;
+        state.reduceFlash = Boolean(p.reduceFlash);
+        state.rumbleEnabled = p.rumbleEnabled !== false;
+        state.showFps = Boolean(p.showFps);
+      }
+    }
+  } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    listeners.forEach(function (fn) { try { fn(get()); } catch (e) {} });
+  }
+  function get() {
+    return {
+      shakeScale: state.shakeScale,
+      reduceFlash: state.reduceFlash,
+      rumbleEnabled: state.rumbleEnabled,
+      showFps: state.showFps
+    };
+  }
+  return {
+    get: get,
+    isRumbleEnabled: function () { return state.rumbleEnabled; },
+    setShakeScale: function (v) { state.shakeScale = (v === 0 || v === 0.5 || v === 1) ? v : 1; save(); },
+    setReduceFlash: function (b) { state.reduceFlash = Boolean(b); save(); },
+    setRumbleEnabled: function (b) { state.rumbleEnabled = Boolean(b); save(); },
+    setShowFps: function (b) { state.showFps = Boolean(b); save(); },
+    onChange: function (cb) { if (typeof cb === 'function') listeners.push(cb); }
+  };
+})();

@@ -196,6 +196,7 @@ AjunGame.Boss = (function () {
       camera.addZoom(0.04, 0.25);
     }
     if (AjunGame.Sound) AjunGame.Sound.bossStagger();
+    if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.6, 0.35, 180);
     if (player && player.spawnPopup) {
       player.spawnPopup(current.x + current.w / 2, current.y - 34, '그로기!! 지금 공격!', '#ffe066', 1.35);
     }
@@ -750,9 +751,11 @@ AjunGame.Boss = (function () {
         camera.addZoom(0.045, 0.25);
       }
       if (AjunGame.Sound) {
-        AjunGame.Sound.bossRoar();
+        if (AjunGame.Sound.bossPhase2) AjunGame.Sound.bossPhase2();
+        else AjunGame.Sound.bossRoar();
         AjunGame.Sound.setMusicMode('boss_p2');
       }
+      if (AjunGame.Input && AjunGame.Input.rumble) AjunGame.Input.rumble(0.65, 0.45, 220);
       return;
     }
 

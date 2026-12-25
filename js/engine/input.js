@@ -13,7 +13,7 @@ AjunGame.Input = (function () {
   var ACTIONS = [
     'left', 'right', 'up', 'down',
     'jump', 'attack', 'dash', 'spell', 'focus',
-    'interact', 'inventory', 'potion', 'cancel',
+    'interact', 'inventory', 'potion', 'cancel', 'pause',
     'choice1', 'choice2', 'choice3'
   ];
 
@@ -23,7 +23,7 @@ AjunGame.Input = (function () {
     'spell', 'potion', 'interact', 'inventory'
   ];
 
-  var MODAL_ALLOWED = { cancel: true, choice1: true, choice2: true, choice3: true, inventory: true };
+  var MODAL_ALLOWED = { cancel: true, pause: true, choice1: true, choice2: true, choice3: true, inventory: true };
 
   // 표준 키 코드 메타데이터 (라벨 · 한글 두벌식 자모 · iOS UIKeyInput · keyCode)
   var CODE_INFO = {
@@ -310,6 +310,9 @@ AjunGame.Input = (function () {
 
   var keySources = {};      // token -> action
   var touchSources = {};    // pointerId -> action
+  var gamepadSources = {};  // action -> true
+  var connectedPadName = '';
+  var gamepadCallbacks = [];
   var padPointerIds = {};
   var prevDown = {};
   var state = {};
@@ -364,6 +367,7 @@ AjunGame.Input = (function () {
         return true;
       }
     }
+    if (gamepadSources[action]) return true;
     return false;
   }
 
@@ -454,6 +458,7 @@ AjunGame.Input = (function () {
   function clearAllInputs() {
     keySources = {};
     touchSources = {};
+    gamepadSources = {};
     padPointerIds = {};
     syncButtonVisuals();
   }
@@ -598,10 +603,92 @@ AjunGame.Input = (function () {
       document.getElementById('btn-right')
     );
 
+    window.addEventListener('gamepadconnected', function (e) {
+      var nm = (e.gamepad && e.gamepad.id) || '게임패드';
+      if (connectedPadName !== nm) {
+        connectedPadName = nm;
+        gamepadCallbacks.forEach(function (cb) { try { cb(nm, true); } catch (err) {} });
+      }
+    });
+    window.addEventListener('gamepaddisconnected', function () {
+      connectedPadName = '';
+      gamepadSources = {};
+      gamepadCallbacks.forEach(function (cb) { try { cb('', false); } catch (err) {} });
+    });
+
     setTimeout(focusGame, 150);
   }
 
+  function pollGamepads() {
+    var next = {};
+    var gp = null;
+    try {
+      var pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
+      for (var i = 0; i < (pads ? pads.length : 0); i++) {
+        if (pads[i] && pads[i].connected !== false) { gp = pads[i]; break; }
+      }
+    } catch (e) { gp = null; }
+
+    var name = gp ? (gp.id || '게임패드') : '';
+    if (name !== connectedPadName) {
+      connectedPadName = name;
+      gamepadCallbacks.forEach(function (cb) { try { cb(name, Boolean(name)); } catch (err) {} });
+    }
+    if (!gp) {
+      gamepadSources = next;
+      return;
+    }
+    var btns = gp.buttons || [];
+    var axes = gp.axes || [];
+    function bDown(idx) {
+      var b = btns[idx];
+      return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.5)));
+    }
+    var ax = axes[0] || 0;
+    var ay = axes[1] || 0;
+    if (ax < -0.28 || bDown(14)) next.left = true;
+    if (ax > 0.28 || bDown(15)) next.right = true;
+    if (ay < -0.28 || bDown(12)) next.up = true;
+    if (ay > 0.28 || bDown(13)) next.down = true;
+    if (bDown(0)) next.jump = true;
+    if (bDown(2)) next.attack = true;
+    if (bDown(1) || bDown(7)) next.dash = true;
+    if (bDown(3)) next.spell = true;
+    if (bDown(4) || bDown(6)) next.focus = true;
+    if (bDown(5)) next.potion = true;
+    if (bDown(9)) next.pause = true;
+    if (bDown(8)) next.inventory = true;
+
+    if (modalLocked) {
+      if (bDown(14)) next.choice1 = true;
+      if (bDown(13) || bDown(0)) next.choice2 = true;
+      if (bDown(15)) next.choice3 = true;
+      if (bDown(1)) next.cancel = true;
+    }
+    gamepadSources = next;
+  }
+
+  function rumble(strong, weak, durationMs) {
+    if (AjunGame.Comfort && AjunGame.Comfort.isRumbleEnabled && !AjunGame.Comfort.isRumbleEnabled()) return;
+    try {
+      var pads = (typeof navigator !== 'undefined' && navigator.getGamepads) ? navigator.getGamepads() : [];
+      for (var i = 0; i < (pads ? pads.length : 0); i++) {
+        var gp = pads[i];
+        if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+          gp.vibrationActuator.playEffect('dual-rumble', {
+            startDelay: 0,
+            duration: durationMs || 90,
+            strongMagnitude: Math.max(0, Math.min(1, strong || 0.35)),
+            weakMagnitude: Math.max(0, Math.min(1, weak || 0.2))
+          });
+          break;
+        }
+      }
+    } catch (e) {}
+  }
+
   function update() {
+    pollGamepads();
     ACTIONS.forEach(function (action) {
       var down = isActionDown(action);
       state[action].down = down;
@@ -627,6 +714,10 @@ AjunGame.Input = (function () {
     getState: function () { return state; },
     clear: clearAllInputs,
     hasHardwareKey: function () { return hasHardwareKey; },
+    hasGamepad: function () { return Boolean(connectedPadName); },
+    getGamepadName: function () { return connectedPadName; },
+    onGamepadChange: function (cb) { if (typeof cb === 'function') gamepadCallbacks.push(cb); },
+    rumble: rumble,
     getConfig: getConfig,
     getCodeLabel: getCodeLabel,
     getBindingLabel: getBindingLabel,

@@ -276,14 +276,28 @@ AjunGame.Renderer = (function () {
     ctx.restore();
   }
 
-  function drawThemedSolidBlock(ctx, s, pal) {
-    var ink = '#2a201b';
+  var DEFAULT_MEADOW_PALETTE = {
+    grassTop: '#49b95c', grassHi: '#8ee68a', soilTop: '#9c663b', soilBot: '#5c361d', pebble: '#754624',
+    platWood: '#c58044', platWoodHi: '#e8b375', platAlt: '#3da85a', platAltHi: '#85df91', nightSky: 'rgba(14, 24, 58, 0.42)'
+  };
+
+  function getBiomeKind(world) {
+    if (!world || world.mode === 'basecamp' || world.stageIndex === 0) return 'meadow';
+    var map = ['meadow', 'cloud', 'canyon', 'crystal', 'glass', 'mine', 'frost', 'meadow', 'lab', 'neon'];
+    return map[world.stageIndex] || 'meadow';
+  }
+
+  function drawBiomeSolidBlock(ctx, s, pal, biome) {
+    var ink = '#2a1e17';
     var isGround = s.kind === 'ground';
     var rad = isGround ? 0 : 12;
     ctx.save();
-    var sg = ctx.createLinearGradient(0, s.y + 12, 0, s.y + Math.min(240, s.h));
+
+    // 1. 깊은 지층 그라데이션 바탕
+    var sg = ctx.createLinearGradient(0, s.y + 12, 0, s.y + Math.min(260, Math.max(80, s.h)));
     sg.addColorStop(0, pal.soilTop);
-    sg.addColorStop(1, pal.soilBot);
+    sg.addColorStop(0.55, pal.soilBot);
+    sg.addColorStop(1, '#261a14');
     ctx.fillStyle = sg;
     if (isGround) {
       ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -292,54 +306,184 @@ AjunGame.Renderer = (function () {
       ctx.fill();
     }
 
-    // 장식 조약돌 / 광맥 / 지층
+    // 2. 내부 구조화 지층 · 석조 · 타일 패턴 (폴카닷 타원 제거!)
     ctx.save();
     if (!isGround) {
       roundRect(ctx, s.x, s.y, s.w, s.h + 12, rad);
       ctx.clip();
-    }
-    var step = 96;
-    for (var px = s.x + 28; px < s.x + s.w - 18; px += step) {
-      var hash = Math.sin(px * 0.13 + s.y * 0.07);
-      var py = s.y + 34 + (Math.abs(hash) * Math.min(72, Math.max(18, s.h - 46)));
-      ctx.fillStyle = pal.pebble;
-      ctx.globalAlpha = 0.6;
+    } else {
       ctx.beginPath();
-      ctx.ellipse(px, py, 16, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (isGround && s.h > 140) {
+      ctx.rect(s.x, s.y, s.w, s.h);
+      ctx.clip();
+    }
+
+    var bandStartY = s.y + (isGround ? 26 : 22);
+    if (biome === 'neon') {
+      // 네온 축제 도시 타일 격자 + 시안/골드 빛나는 띠
+      ctx.strokeStyle = 'rgba(255, 102, 196, 0.22)';
+      ctx.lineWidth = 2;
+      for (var ny = bandStartY; ny < s.y + s.h; ny += 34) {
+        ctx.beginPath(); ctx.moveTo(s.x, ny); ctx.lineTo(s.x + s.w, ny); ctx.stroke();
+        var off = (Math.floor((ny - bandStartY) / 34) % 2) * 32;
+        for (var nx = s.x + off; nx < s.x + s.w; nx += 64) {
+          ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx, ny + 34); ctx.stroke();
+          if (((Math.floor(nx / 64) + Math.floor(ny / 34)) % 5) === 0) {
+            ctx.fillStyle = ((nx + ny) % 2 === 0) ? 'rgba(102, 217, 232, 0.22)' : 'rgba(255, 212, 59, 0.2)';
+            ctx.fillRect(nx + 4, ny + 4, 56, 26);
+          }
+        }
+      }
+      ctx.fillStyle = '#ffe066';
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(s.x, bandStartY + 12, s.w, 4);
+      ctx.globalAlpha = 1;
+    } else if (biome === 'glass' || biome === 'lab') {
+      // 유리 온실/과학 요새 리벳 철골 패널 + 발광 도관
+      for (var lx = s.x; lx < s.x + s.w; lx += 88) {
+        ctx.fillStyle = biome === 'lab' ? 'rgba(148, 216, 45, 0.12)' : 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(lx + 6, bandStartY + 8, 76, 36);
+        ctx.strokeStyle = 'rgba(42, 30, 23, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(lx + 6, bandStartY + 8, 76, 36);
+        ctx.fillStyle = biome === 'lab' ? '#94d82d' : '#c5f6fa';
+        ctx.fillRect(lx + 10, bandStartY + 52, 68, 5);
+        ctx.fillStyle = 'rgba(42, 30, 23, 0.55)';
         ctx.beginPath();
-        ctx.ellipse(px + 42, py + 62, 22, 10, 0, 0, Math.PI * 2);
+        ctx.arc(lx + 12, bandStartY + 14, 2, 0, Math.PI * 2);
+        ctx.arc(lx + 76, bandStartY + 14, 2, 0, Math.PI * 2);
         ctx.fill();
       }
-    }
-    ctx.globalAlpha = 1;
+    } else {
+      // 수평 지층 띠 (자연스러운 암반/흙/눈 결)
+      var strataH = [26, 32, 38, 44];
+      var cy = bandStartY;
+      for (var bi = 0; bi < strataH.length && cy < s.y + s.h; bi++) {
+        var bh = strataH[bi];
+        ctx.fillStyle = bi % 2 === 0 ? 'rgba(255, 240, 210, 0.08)' : 'rgba(20, 12, 8, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(s.x, cy);
+        for (var wx = s.x; wx <= s.x + s.w; wx += 48) {
+          ctx.lineTo(wx, cy + Math.sin(wx * 0.025 + bi * 1.9) * 5);
+        }
+        ctx.lineTo(s.x + s.w, cy + bh);
+        ctx.lineTo(s.x, cy + bh);
+        ctx.closePath();
+        ctx.fill();
+        cy += bh;
+      }
 
-    // 상단 잔디 / 눈 / 암석 / 네온 덮개
-    var capH = isGround ? 24 : 22;
+      // 엇갈린 석재 / 블록 라인 & 작은 광물 파편
+      var rowH = 38;
+      for (var ry = bandStartY + 8, rIdx = 0; ry < s.y + Math.min(200, s.h); ry += rowH, rIdx++) {
+        var brickW = 78;
+        var shift = (rIdx % 2) * 39;
+        for (var bx = s.x - shift; bx < s.x + s.w; bx += brickW) {
+          var drawX = Math.max(s.x + 2, bx + 4);
+          var drawW = Math.min(s.x + s.w - 2, bx + brickW - 4) - drawX;
+          if (drawW < 18) continue;
+          var seed = Math.abs(Math.sin(bx * 0.07 + ry * 0.13));
+          ctx.fillStyle = seed > 0.55 ? 'rgba(255, 245, 225, 0.09)' : 'rgba(22, 14, 10, 0.16)';
+          ctx.strokeStyle = 'rgba(42, 30, 23, 0.34)';
+          ctx.lineWidth = 1.6;
+          roundRect(ctx, drawX, ry, drawW, rowH - 8, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          // 광산/수정/빙하 반짝임 포인트
+          if ((biome === 'mine' || biome === 'crystal' || biome === 'frost') && seed > 0.78) {
+            ctx.fillStyle = biome === 'crystal' ? '#63e6be' : (biome === 'mine' ? '#e7f5ff' : '#a5d8ff');
+            drawStarShape(ctx, drawX + drawW * 0.5, ry + (rowH - 8) * 0.5, 4.5);
+            ctx.fill();
+          }
+          // 미세한 세로 균열 디테일
+          if (seed < 0.25 && biome !== 'cloud') {
+            ctx.strokeStyle = 'rgba(28, 18, 12, 0.28)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(drawX + drawW * 0.35, ry + 4);
+            ctx.lineTo(drawX + drawW * 0.42, ry + rowH * 0.45);
+            ctx.lineTo(drawX + drawW * 0.36, ry + rowH - 12);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // 3. 상단 립 바로 아래 컨택트 그림자
+    var lipShadow = ctx.createLinearGradient(0, bandStartY - 4, 0, bandStartY + 24);
+    lipShadow.addColorStop(0, 'rgba(24, 14, 8, 0.42)');
+    lipShadow.addColorStop(1, 'rgba(24, 14, 8, 0)');
+    ctx.fillStyle = lipShadow;
+    ctx.fillRect(s.x, bandStartY - 4, s.w, 28);
+
+    // 4. 바이옴별 상단 덮개 (잔디/구름/절벽/수정/얼음/네온 트림)
+    var capH = isGround ? 24 : 20;
     ctx.fillStyle = pal.grassTop;
     ctx.fillRect(s.x, s.y, s.w, capH);
     ctx.fillStyle = pal.grassHi;
-    ctx.fillRect(s.x, s.y, s.w, 8);
-    // 톱니/물결 스캘럽
-    ctx.fillStyle = pal.grassTop;
-    for (var sx = s.x; sx < s.x + s.w; sx += 34) {
+    ctx.fillRect(s.x, s.y + 1, s.w, 7);
+
+    if (biome === 'frost' || biome === 'crystal') {
+      // 뾰족한 고드름 / 수정 끝단
+      ctx.fillStyle = pal.grassTop;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      for (var ix = s.x; ix < s.x + s.w; ix += 38) {
+        var ih = 12 + (Math.abs(Math.sin(ix * 0.17)) * 12);
+        ctx.beginPath();
+        ctx.moveTo(ix, s.y + capH - 1);
+        ctx.lineTo(ix + 19, s.y + capH + ih);
+        ctx.lineTo(ix + 38, s.y + capH - 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (biome === 'neon' || biome === 'glass' || biome === 'lab') {
+      // 세련된 수평 트림 바
+      ctx.fillStyle = biome === 'neon' ? '#ff66c4' : (biome === 'lab' ? '#94d82d' : '#ffffff');
+      ctx.fillRect(s.x, s.y + capH - 5, s.w, 4);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(sx + 17, s.y + capH - 1, 14, 0, Math.PI);
+      ctx.moveTo(s.x, s.y + capH);
+      ctx.lineTo(s.x + s.w, s.y + capH);
+      ctx.stroke();
+    } else {
+      // 손그림풍 유기적 잔디/구름/사암 오버행
+      ctx.fillStyle = pal.grassTop;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y + capH - 2);
+      for (var tx = s.x; tx < s.x + s.w; tx += 30) {
+        var dip = 8 + Math.abs(Math.sin(tx * 0.11)) * 7;
+        ctx.quadraticCurveTo(tx + 15, s.y + capH + dip, tx + 30, s.y + capH - 1);
+      }
+      ctx.lineTo(s.x + s.w, s.y + capH - 2);
+      ctx.closePath();
       ctx.fill();
-    }
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(s.x, s.y + capH + 10);
-    for (var wx = s.x; wx < s.x + s.w; wx += 34) {
-      ctx.arc(wx + 17, s.y + capH - 1, 14, Math.PI, 0, true);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // 잔디잎 포인트 (초원 전용)
+      if (biome === 'meadow') {
+        ctx.fillStyle = pal.grassHi;
+        for (var gx = s.x + 12; gx < s.x + s.w - 8; gx += 46) {
+          ctx.beginPath();
+          ctx.moveTo(gx, s.y + 4);
+          ctx.lineTo(gx - 3, s.y - 5);
+          ctx.lineTo(gx + 2, s.y + 1);
+          ctx.lineTo(gx + 6, s.y - 6);
+          ctx.lineTo(gx + 7, s.y + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
     }
     ctx.restore();
 
-    // 만화 외곽선
+    // 5. 외곽 잉크 윤곽선
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3.2;
     if (isGround) {
       ctx.beginPath();
       ctx.moveTo(s.x, s.y + 1.5);
@@ -348,17 +492,12 @@ AjunGame.Renderer = (function () {
     } else {
       roundRect(ctx, s.x, s.y, s.w, s.h + 8, rad);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(s.x + 2, s.y + 22);
-      ctx.lineTo(s.x + s.w - 2, s.y + 22);
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
     }
     ctx.restore();
   }
 
   function drawThemedPlatform(ctx, p, pal) {
-    var ink = '#2a201b';
+    var ink = '#2a1e17';
     var style = p.style || 'wood';
     var topCol = pal ? pal.platWood : '#c98849';
     var hiCol = pal ? pal.platWoodHi : '#eab575';
@@ -370,60 +509,69 @@ AjunGame.Renderer = (function () {
       hiCol = pal ? pal.platWoodHi : '#ffffff';
     }
 
-    // 움직이는 발판 가이드 레일
+    // 움직이는 발판 가이드 레일 + 양끝 스토퍼
     if (p.moving) {
       ctx.save();
+      var x1, y1, x2, y2;
+      if (p.moving.axis === 'y') {
+        x1 = x2 = p.moving.baseX + p.w / 2;
+        y1 = p.moving.baseY - p.moving.range + p.h / 2;
+        y2 = p.moving.baseY + p.moving.range + p.h / 2;
+      } else {
+        x1 = p.moving.baseX + p.w / 2 - p.moving.range;
+        x2 = p.moving.baseX + p.w / 2 + p.moving.range;
+        y1 = y2 = p.moving.baseY + p.h / 2;
+      }
       ctx.strokeStyle = 'rgba(255, 243, 191, 0.72)';
       ctx.lineWidth = 3.5;
       ctx.setLineDash([7, 7]);
-      ctx.beginPath();
-      if (p.moving.axis === 'y') {
-        ctx.moveTo(p.moving.baseX + p.w / 2, p.moving.baseY - p.moving.range + p.h / 2);
-        ctx.lineTo(p.moving.baseX + p.w / 2, p.moving.baseY + p.moving.range + p.h / 2);
-      } else {
-        ctx.moveTo(p.moving.baseX + p.w / 2 - p.moving.range, p.moving.baseY + p.h / 2);
-        ctx.lineTo(p.moving.baseX + p.w / 2 + p.moving.range, p.moving.baseY + p.h / 2);
-      }
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       ctx.setLineDash([]);
+      ctx.fillStyle = '#d4a64c';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.8;
+      [[x1, y1], [x2, y2]].forEach(function (pt) {
+        ctx.beginPath(); ctx.arc(pt[0], pt[1], 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
       ctx.restore();
     }
 
     ctx.save();
-    // 그림자
-    ctx.fillStyle = 'rgba(42, 32, 27, 0.28)';
-    roundRect(ctx, p.x + 2, p.y + 5, p.w, p.h, 11);
+    // 하단 드롭 섀도
+    ctx.fillStyle = 'rgba(24, 16, 10, 0.34)';
+    roundRect(ctx, p.x + 2, p.y + 6, p.w, p.h, 11);
     ctx.fill();
 
     if (style === 'cloud') {
       ctx.fillStyle = topCol;
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 3.2;
-      roundRect(ctx, p.x, p.y, p.w, p.h + 4, 15);
+      ctx.lineWidth = 3;
+      roundRect(ctx, p.x, p.y + 2, p.w, p.h + 2, 14);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = hiCol;
       ctx.beginPath();
-      ctx.arc(p.x + p.w * 0.24, p.y + 9, 13, Math.PI, 0);
-      ctx.arc(p.x + p.w * 0.5, p.y + 6, 17, Math.PI, 0);
-      ctx.arc(p.x + p.w * 0.76, p.y + 9, 13, Math.PI, 0);
+      ctx.arc(p.x + p.w * 0.2, p.y + 9, 13, Math.PI, 0);
+      ctx.arc(p.x + p.w * 0.44, p.y + 5, 16, Math.PI, 0);
+      ctx.arc(p.x + p.w * 0.68, p.y + 7, 14, Math.PI, 0);
+      ctx.arc(p.x + p.w * 0.85, p.y + 10, 10, Math.PI, 0);
       ctx.fill();
     } else if (style === 'neon') {
-      ctx.fillStyle = '#2d1a5e';
+      ctx.fillStyle = '#24144c';
       roundRect(ctx, p.x, p.y, p.w, p.h, 9);
       ctx.fill();
       ctx.fillStyle = hiCol;
-      roundRect(ctx, p.x + 2, p.y + 2, p.w - 4, 8, 5);
+      roundRect(ctx, p.x + 3, p.y + 2, p.w - 6, 8, 4);
       ctx.fill();
-      ctx.fillStyle = topCol;
-      roundRect(ctx, p.x + 8, p.y + p.h - 7, p.w - 16, 4, 2);
+      ctx.fillStyle = '#66d9e8';
+      roundRect(ctx, p.x + 10, p.y + p.h - 7, p.w - 20, 4, 2);
       ctx.fill();
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3;
       roundRect(ctx, p.x, p.y, p.w, p.h, 9);
       ctx.stroke();
     } else if (style === 'glass') {
-      ctx.fillStyle = 'rgba(197, 246, 250, 0.85)';
+      ctx.fillStyle = 'rgba(197, 246, 250, 0.88)';
       roundRect(ctx, p.x, p.y, p.w, p.h, 8);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
@@ -433,11 +581,11 @@ AjunGame.Renderer = (function () {
       ctx.lineWidth = 3;
       roundRect(ctx, p.x, p.y, p.w, p.h, 8);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(p.x + 22, p.y + 22); ctx.lineTo(p.x + 36, p.y + 4);
-      ctx.moveTo(p.x + p.w - 42, p.y + 22); ctx.lineTo(p.x + p.w - 28, p.y + 4);
+      ctx.moveTo(p.x + 22, p.y + 21); ctx.lineTo(p.x + 36, p.y + 4);
+      ctx.moveTo(p.x + p.w - 44, p.y + 21); ctx.lineTo(p.x + p.w - 30, p.y + 4);
       ctx.stroke();
     } else {
       ctx.fillStyle = topCol;
@@ -446,96 +594,83 @@ AjunGame.Renderer = (function () {
       ctx.fillStyle = hiCol;
       roundRect(ctx, p.x + 3, p.y + 2.5, p.w - 6, 8, 5);
       ctx.fill();
+      // 하단 베벨 셰이드
+      ctx.fillStyle = 'rgba(26, 16, 10, 0.22)';
+      roundRect(ctx, p.x + 3, p.y + p.h - 7, p.w - 6, 5, 3);
+      ctx.fill();
+
+      // 목조 널빤지 세로 이음새 / 밧줄 장식
+      if (style === 'wood') {
+        ctx.strokeStyle = 'rgba(42, 30, 23, 0.45)';
+        ctx.lineWidth = 1.8;
+        for (var sx = p.x + 42; sx < p.x + p.w - 28; sx += 44) {
+          ctx.beginPath();
+          ctx.moveTo(sx, p.y + 3);
+          ctx.lineTo(sx, p.y + p.h - 3);
+          ctx.stroke();
+        }
+      } else if (style === 'moss') {
+        // 이끼 덩굴 매달림 디테일
+        ctx.fillStyle = topCol;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.8;
+        for (var mx = p.x + 18; mx < p.x + p.w - 18; mx += 42) {
+          ctx.beginPath();
+          ctx.arc(mx, p.y + p.h - 1, 6, 0, Math.PI);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (style === 'snow') {
+        ctx.fillStyle = '#a5d8ff';
+        ctx.strokeStyle = '#1864ab';
+        ctx.lineWidth = 1.6;
+        for (var icx = p.x + 22; icx < p.x + p.w - 18; icx += 34) {
+          ctx.beginPath();
+          ctx.moveTo(icx - 5, p.y + p.h - 1);
+          ctx.lineTo(icx, p.y + p.h + 8);
+          ctx.lineTo(icx + 5, p.y + p.h - 1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3;
       roundRect(ctx, p.x, p.y, p.w, p.h, 10);
       ctx.stroke();
-      // 리벳 / 못 디테일
-      ctx.fillStyle = ink;
+
+      // 양끝 리벳 / 황동 못
+      ctx.fillStyle = style === 'wood' ? '#f4c44e' : ink;
       ctx.beginPath();
-      ctx.arc(p.x + 14, p.y + p.h * 0.62, 2.5, 0, Math.PI * 2);
-      ctx.arc(p.x + p.w - 14, p.y + p.h * 0.62, 2.5, 0, Math.PI * 2);
+      ctx.arc(p.x + 13, p.y + p.h * 0.56, 2.7, 0, Math.PI * 2);
+      ctx.arc(p.x + p.w - 13, p.y + p.h * 0.56, 2.7, 0, Math.PI * 2);
       ctx.fill();
     }
 
     if (p.moving) {
-      var mx = p.x + p.w / 2;
-      var my = p.y + p.h / 2 + 2;
+      var gmx = p.x + p.w / 2;
+      var gmy = p.y + p.h / 2 + 1;
       ctx.fillStyle = '#ffe066';
       ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(mx, my, 5, 0, Math.PI * 2);
+      ctx.arc(gmx, gmy, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(gmx, gmy, 2, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
 
   function drawSolidsAndPlatforms(ctx, world) {
-    var wp = AjunGame.Assets.WORLD_PATHS;
-    var pal = world.theme && world.theme.terrainPalette;
-    var useThemed = world.mode !== 'basecamp' && world.stageIndex > 0 && pal;
-
-    if (useThemed) {
-      world.solids.forEach(function (s) { drawThemedSolidBlock(ctx, s, pal); });
-      world.platforms.forEach(function (p) { drawThemedPlatform(ctx, p, pal); });
-      return;
-    }
-
-    var groundImg = AjunGame.Assets.getLoadedImage(wp.groundStrip);
-    var woodImg = AjunGame.Assets.getLoadedImage(wp.platformWood);
-    var mossImg = AjunGame.Assets.getLoadedImage(wp.platformMoss);
-
-    world.solids.forEach(function (s) {
-      if (s.kind === 'ground') {
-        var dg = ctx.createLinearGradient(0, s.y + 18, 0, s.y + 240);
-        dg.addColorStop(0, '#b47743');
-        dg.addColorStop(1, '#7a4c25');
-        ctx.fillStyle = dg;
-        ctx.fillRect(s.x, s.y + 18, s.w, s.h);
-        if (groundImg) {
-          drawSoilFill(ctx, groundImg, s.x, s.y + 52, s.w, s.h - 40);
-          drawGroundStrip(ctx, groundImg, s.x, s.w, s.y, 134, true);
-        }
-      } else {
-        ctx.save();
-        roundRect(ctx, s.x, s.y + 10, s.w, s.h + 10, 12);
-        ctx.clip();
-        ctx.fillStyle = '#a86f3e';
-        ctx.fillRect(s.x, s.y + 10, s.w, s.h + 10);
-        if (groundImg) drawSoilFill(ctx, groundImg, s.x, s.y + 20, s.w, s.h + 6);
-        ctx.restore();
-        if (groundImg) {
-          ctx.save();
-          roundRect(ctx, s.x - 10, s.y - 44, s.w + 20, 92, 12);
-          ctx.clip();
-          drawGroundStrip(ctx, groundImg, s.x - 12, s.w + 24, s.y, 112, false);
-          ctx.restore();
-        }
-        ctx.strokeStyle = '#2a201b';
-        ctx.lineWidth = 3;
-        roundRect(ctx, s.x, s.y + 2, s.w, s.h + 6, 10);
-        ctx.stroke();
-      }
-    });
-
-    world.platforms.forEach(function (p) {
-      if (p.moving) {
-        drawThemedPlatform(ctx, p, pal);
-        return;
-      }
-      var img = p.style === 'moss' ? mossImg : woodImg;
-      if (img) {
-        var drawW = p.w + (p.style === 'moss' ? 28 : 30);
-        var drawH = Math.round(drawW * (img.naturalHeight / Math.max(1, img.naturalWidth)));
-        var drawX = Math.round(p.x + p.w / 2 - drawW / 2);
-        var drawY = p.style === 'moss' ? Math.round(p.y - drawH * 0.24) : Math.round(p.y - drawH * 0.08);
-        ctx.drawImage(img, drawX, drawY, drawW, drawH);
-      } else {
-        drawThemedPlatform(ctx, p, pal);
-      }
-    });
+    var pal = (world.theme && world.theme.terrainPalette) || DEFAULT_MEADOW_PALETTE;
+    var biome = getBiomeKind(world);
+    world.solids.forEach(function (s) { drawBiomeSolidBlock(ctx, s, pal, biome); });
+    world.platforms.forEach(function (p) { drawThemedPlatform(ctx, p, pal); });
   }
 
   function drawPillLabel(ctx, x, y, text, sub, highlight, accentColor) {
@@ -627,12 +762,12 @@ AjunGame.Renderer = (function () {
     // 고정 거점 5종
     (world.stations || []).forEach(function (st) {
       var img = AjunGame.Assets.getLoadedImage(wp[st.assetKey]);
-      var drawH = st.id === 'depart' ? 190 : st.id === 'characters' ? 168 : st.id === 'mirror' ? 148 : 112;
+      var drawH = st.id === 'depart' ? 212 : st.id === 'characters' ? 182 : st.id === 'mirror' ? 168 : st.id === 'forge' ? 132 : 138;
       if (img) {
         var drawW = Math.round(drawH * (img.naturalWidth / Math.max(1, img.naturalHeight)));
         if (st.id === 'inventory' || st.id === 'depart' || st.id === 'mirror') {
           var gc = st.id === 'mirror' ? 'rgba(116,192,252,0.34)' : 'rgba(235,190,92,0.30)';
-          var gr = st.id === 'depart' ? 130 : 96;
+          var gr = st.id === 'depart' ? 140 : 108;
           var gg = ctx.createRadialGradient(st.x, st.y - drawH * 0.45, 10, st.x, st.y - drawH * 0.45, gr);
           gg.addColorStop(0, gc);
           gg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1962,10 +2097,174 @@ AjunGame.Renderer = (function () {
       ctx.restore();
     });
 
+    // 월드 공간 동적 가산 조명 (모닥불 / 거울 제단 / 열린 문 / 보스 오라 / 차지 광채)
+    drawAdditiveLights(ctx, world, player, time, night);
+
     ctx.restore();
+
+    // 화면 공간 대기 광선(햇살 줄기 / 오로라) + 하단 근경 패럴랙스 + 보스 레터박스 & 비네트
+    drawAtmosphereOverlay(ctx, vw, vh, camera, world, time, night);
+    drawForegroundParallax(ctx, vw, vh, camera, world, time, night);
+    drawBossLetterbox(ctx, vw, vh, world);
 
     // 코믹 VFX 스크린 오버레이 (집중선 / 화면 플래시 / 원형 아이리스 전환)
     if (AjunGame.Vfx) AjunGame.Vfx.renderOverlay(ctx, vw, vh);
+  }
+
+  function drawAdditiveLights(ctx, world, player, time, night) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var nightBoost = 0.14 + night * 0.16;
+
+    function addPool(lx, ly, r, rgb, a) {
+      var g = ctx.createRadialGradient(lx, ly, 4, lx, ly, r);
+      g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
+      g.addColorStop(0.5, 'rgba(' + rgb + ',' + (a * 0.42) + ')');
+      g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(lx, ly, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (world.mode === 'basecamp') {
+      (world.stations || []).forEach(function (st) {
+        if (st.id === 'inventory') {
+          var flick = Math.sin(time * 12) * 8 + Math.cos(time * 7) * 5;
+          addPool(st.x, st.y - 46, 130 + flick, '255,168,68', nightBoost + 0.12);
+        } else if (st.id === 'mirror') {
+          addPool(st.x, st.y - 78, 120 + Math.sin(time * 3) * 8, '116,192,252', nightBoost);
+        } else if (st.id === 'depart') {
+          addPool(st.x - 52, st.y - 88, 64, '255,212,92', nightBoost);
+          addPool(st.x + 52, st.y - 88, 64, '255,212,92', nightBoost);
+        }
+      });
+    } else {
+      if (world.rewardPedestal && !world.rewardPedestal.claimed) {
+        addPool(world.rewardPedestal.x, world.rewardPedestal.y - 68, 128 + Math.sin(time * 4) * 10, '255,224,102', 0.24);
+      }
+      (world.doors || []).forEach(function (dr) {
+        if (dr.unlocked) addPool(dr.x, dr.y - 72, 110, '116,192,252', 0.18 + Math.sin(time * 3.5) * 0.05);
+      });
+      var boss = AjunGame.Boss && AjunGame.Boss.getCurrent();
+      if (boss && !boss.dead) {
+        var bRgb = boss.phase === 2 ? '255,112,96' : '255,218,128';
+        addPool(boss.x + boss.w / 2, boss.y + boss.h / 2, boss.w * (boss.phase === 2 ? 1.45 : 1.15), bRgb, boss.phase === 2 ? 0.22 : 0.14);
+      }
+    }
+
+    if (player.chargeReady || player.dashTimer > 0) {
+      addPool(player.x + player.w / 2, player.y + player.h / 2, 74, '255,232,140', player.chargeReady ? 0.26 : 0.16);
+    }
+    ctx.restore();
+  }
+
+  function drawAtmosphereOverlay(ctx, vw, vh, camera, world, time, night) {
+    var biome = getBiomeKind(world);
+    ctx.save();
+    if (night < 0.65 && biome !== 'mine' && biome !== 'neon') {
+      var sunA = (1 - night / 0.65) * 0.085;
+      ctx.fillStyle = biome === 'crystal' ? ('rgba(150,255,235,' + sunA + ')') : ('rgba(255,244,196,' + sunA + ')');
+      for (var i = 0; i < 4; i++) {
+        var sx = ((i * 340 + 110 - camera.x * 0.09 + Math.sin(time * 0.4 + i) * 18) % (vw + 320) + (vw + 320)) % (vw + 320) - 160;
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx + 85, 0);
+        ctx.lineTo(sx + 250, vh * 0.78);
+        ctx.lineTo(sx + 125, vh * 0.78);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (night > 0.25 && biome !== 'mine') {
+      var aa = Math.min(0.11, (night - 0.25) * 0.14);
+      var ag = ctx.createLinearGradient(0, 0, vw, 190);
+      ag.addColorStop(0, 'rgba(99,230,190,0)');
+      ag.addColorStop(0.35, 'rgba(99,230,190,' + aa + ')');
+      ag.addColorStop(0.68, 'rgba(177,151,252,' + aa + ')');
+      ag.addColorStop(1, 'rgba(116,192,252,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.moveTo(0, 56 + Math.sin(time * 0.7) * 14);
+      ctx.quadraticCurveTo(vw * 0.35, 18 + Math.cos(time * 0.6) * 20, vw * 0.7, 74 + Math.sin(time * 0.5) * 14);
+      ctx.lineTo(vw, 48);
+      ctx.lineTo(vw, 152);
+      ctx.quadraticCurveTo(vw * 0.55, 118 + Math.cos(time * 0.7) * 16, 0, 146);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawForegroundParallax(ctx, vw, vh, camera, world, time, night) {
+    var biome = getBiomeKind(world);
+    var col = '#1d2b1d';
+    if (biome === 'cloud') col = 'rgba(218,236,252,0.52)';
+    else if (biome === 'canyon') col = '#3d1c16';
+    else if (biome === 'crystal') col = '#072a28';
+    else if (biome === 'glass') col = '#173836';
+    else if (biome === 'mine') col = '#181926';
+    else if (biome === 'frost') col = '#1c3554';
+    else if (biome === 'lab') col = '#14262b';
+    else if (biome === 'neon') col = '#1c1138';
+    else if (night > 0.4) col = '#13222b';
+
+    ctx.save();
+    ctx.globalAlpha = biome === 'cloud' ? 0.55 : 0.34;
+    ctx.fillStyle = col;
+    var span = 180;
+    var shift = -((camera.x * 1.16) % span);
+    for (var x = shift - span; x < vw + span; x += span) {
+      var sway = Math.sin(time * 1.9 + x * 0.02) * 3;
+      if (biome === 'meadow') {
+        ctx.beginPath();
+        ctx.moveTo(x, vh + 2);
+        ctx.quadraticCurveTo(x + 12 + sway, vh - 26, x + 28, vh - 4);
+        ctx.quadraticCurveTo(x + 42 + sway, vh - 32, x + 64, vh + 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (biome === 'cloud') {
+        ctx.beginPath();
+        ctx.arc(x + 40, vh + 10, 32, Math.PI, 0);
+        ctx.arc(x + 90, vh + 12, 26, Math.PI, 0);
+        ctx.fill();
+      } else if (biome === 'neon') {
+        ctx.fillRect(x + 16, vh - 16, 48, 16);
+        ctx.fillStyle = (Math.floor(x / span) % 2 === 0) ? '#ff66c4' : '#66d9e8';
+        ctx.fillRect(x + 20, vh - 12, 40, 4);
+        ctx.fillStyle = col;
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x, vh + 2);
+        ctx.lineTo(x + 26, vh - 26);
+        ctx.lineTo(x + 54, vh - 10);
+        ctx.lineTo(x + 78, vh - 30);
+        ctx.lineTo(x + 106, vh + 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBossLetterbox(ctx, vw, vh, world) {
+    if (!world || world.mode !== 'boss') return;
+    var active = AjunGame.Boss && AjunGame.Boss.getCurrent();
+    if (!active || active.dead) return;
+    var intro = world.bossIntroTimer || 0;
+    var barH = intro > 0 ? Math.min(24, Math.round(24 * Math.min(1, intro))) : 10;
+    ctx.save();
+    // 미세한 시네마틱 비네트
+    var vig = ctx.createRadialGradient(vw * 0.5, vh * 0.5, vh * 0.42, vw * 0.5, vh * 0.5, vw * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(20,10,16,' + (intro > 0 ? 0.34 : 0.16) + ')');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, vw, vh);
+    if (barH > 0) {
+      ctx.fillStyle = 'rgba(22, 14, 18, 0.88)';
+      ctx.fillRect(0, 0, vw, barH);
+      ctx.fillRect(0, vh - barH, vw, barH);
+    }
+    ctx.restore();
   }
 
   return { render: render };
