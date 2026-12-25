@@ -262,76 +262,59 @@ AjunGame.Renderer = (function () {
   function drawPillLabel(ctx, x, y, text, sub, highlight, accentColor) {
     ctx.save();
     var showSub = Boolean(sub && highlight);
-    ctx.font = '700 13.5px "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+    ctx.font = '800 13.5px "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif';
     var cleanText = String(text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    var w = Math.max(ctx.measureText(cleanText).width + 30, 86);
+    var w = Math.max(ctx.measureText(cleanText).width + 36, 92);
     var h = 30;
-    ctx.globalAlpha = highlight ? 1.0 : 0.86;
+    var rx = x - w / 2;
+    var ry = y - h / 2;
+    ctx.globalAlpha = highlight ? 1.0 : 0.94;
 
-    // 1. 드롭 섀도 + 깎은 호두나무 판자 (beveled polygon)
-    ctx.fillStyle = 'rgba(18, 10, 5, 0.42)';
-    roundRect(ctx, x - w / 2 + 1, y - h / 2 + 3, w, h, 4);
+    // 1. 단단한 만화식 오프셋 그림자
+    ctx.fillStyle = 'rgba(42, 32, 27, 0.72)';
+    roundRect(ctx, rx + 2, ry + 3, w, h, 8);
     ctx.fill();
 
-    var woodGrad = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-    woodGrad.addColorStop(0, highlight ? '#53351d' : '#412816');
-    woodGrad.addColorStop(0.5, highlight ? '#3c2412' : '#2f1c0f');
-    woodGrad.addColorStop(1, '#221309');
-    ctx.fillStyle = woodGrad;
-    roundRect(ctx, x - w / 2, y - h / 2, w, h, 4);
+    // 2. 밝은 도감 크림색 표지판 본체 (강조 시 햇살 크림)
+    ctx.fillStyle = highlight ? '#fff9db' : '#fffdf6';
+    roundRect(ctx, rx, ry, w, h, 8);
     ctx.fill();
 
-    // 가로 나뭇결
+    // 3. 왼쪽 컬러 라벨 포인트 바
     ctx.save();
-    roundRect(ctx, x - w / 2, y - h / 2, w, h, 4);
+    roundRect(ctx, rx, ry, w, h, 8);
     ctx.clip();
-    ctx.strokeStyle = 'rgba(18, 9, 4, 0.35)';
-    ctx.lineWidth = 1;
-    for (var gy = -h / 2 + 6; gy < h / 2; gy += 6) {
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2, y + gy);
-      ctx.lineTo(x + w / 2, y + gy + (gy % 12 === 0 ? 1 : -1));
-      ctx.stroke();
-    }
+    ctx.fillStyle = accentColor || (highlight ? '#ffd43b' : '#e85d56');
+    ctx.fillRect(rx, ry, 7, h);
     ctx.restore();
 
-    // 외곽 청동 테두리 + 안쪽 금선
-    ctx.strokeStyle = highlight ? (accentColor || '#d4a64c') : '#755635';
-    ctx.lineWidth = highlight ? 2.2 : 1.6;
-    roundRect(ctx, x - w / 2, y - h / 2, w, h, 4);
+    // 4. 깔끔한 만화 다크 잉크 외곽선
+    ctx.strokeStyle = '#2a201b';
+    ctx.lineWidth = highlight ? 2.8 : 2.3;
+    roundRect(ctx, rx, ry, w, h, 8);
     ctx.stroke();
 
-    ctx.strokeStyle = highlight ? 'rgba(244, 212, 138, 0.65)' : 'rgba(196, 162, 98, 0.32)';
-    ctx.lineWidth = 1;
-    roundRect(ctx, x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6, 2);
-    ctx.stroke();
-
-    // 모서리 황동 리벳 4개
-    ctx.fillStyle = highlight ? '#ecd084' : '#9c7d48';
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
-      ctx.beginPath();
-      ctx.arc(x + c[0] * (w / 2 - 6), y + c[1] * (h / 2 - 6), 1.7, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // 양피지색 글자
+    // 5. 진한 잉크 글자
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = highlight ? '#fff4d6' : '#efe1c2';
-    ctx.fillText(cleanText, x, y + 0.5);
+    ctx.fillStyle = '#2a201b';
+    ctx.fillText(cleanText, x + 3, y + 0.5);
 
-    // 플레이어가 가까이 왔을 때만 하단에 작은 황동 프롬프트 태그 표시
+    // 플레이어가 가까이 왔을 때 하단 상호작용 태그 (만화 말풍선 배지)
     if (showSub) {
-      ctx.font = '800 10.5px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-      var pw = ctx.measureText(sub).width + 16;
-      var py = y + h / 2 + 11;
-      ctx.fillStyle = '#25170d';
-      roundRect(ctx, x - pw / 2, py - 9, pw, 18, 3);
+      ctx.font = '800 10.5px "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", sans-serif';
+      var pw = ctx.measureText(sub).width + 18;
+      var py = y + h / 2 + 12;
+      ctx.fillStyle = 'rgba(42, 32, 27, 0.65)';
+      roundRect(ctx, x - pw / 2 + 1, py - 8, pw, 18, 9);
       ctx.fill();
-      ctx.strokeStyle = accentColor || '#d4a64c';
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = accentColor || '#ffd43b';
+      roundRect(ctx, x - pw / 2, py - 9, pw, 18, 9);
+      ctx.fill();
+      ctx.strokeStyle = '#2a201b';
+      ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#f5d98e';
+      ctx.fillStyle = '#2a201b';
       ctx.fillText(sub, x, py + 0.5);
     }
     ctx.restore();
