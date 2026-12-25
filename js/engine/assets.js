@@ -3,14 +3,14 @@
  * - 물리 이데아 10종 전원(키니·그라몽·루그·또르·하니·아토미·히트랩터·티모스·마꺼비·에노스): 책 화풍 2D 카툰 / 셀 셰이딩 4동작 원화 완료
  * - 주기율표 원소 보스 10종 전원(1 H ~ 10 Ne): assets/monsters/boss_*.png (책 화풍 2D 카툰 원화 완료)
  * - 필드 동물·몬스터 10종 전원: assets/monsters/mon_*.png (책 화풍 2D 카툰 원화 완료)
- * - 과학자 7명/캠프 장식: assets/svg/*.svg (과학자 7명 2D 카툰 원화는 이미지 한도 초기화 후 교체 예정)
+ * - 축복 과학자 7명 전원(갈릴레오·뉴턴·패러데이·줄·맥스웰·아인슈타인·러더퍼드): assets/characters/sci_*.png (책 화풍 2D 카툰 원화 완료)
  *   추후 같은 이름의 PNG 파일을 assets/ 폴더에 넣으면 코드 수정 없이 즉시 교체되도록 README에 안내됨.
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=mon1';
+  var ASSET_VER = 'v=sci1';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -128,13 +128,13 @@ AjunGame.Assets = (function () {
 
   function getScientistPortraitPath(sciId) {
     var map = {
-      galileo: 'assets/svg/sci_01_galileo.svg',
-      newton: 'assets/svg/sci_02_newton.svg',
-      faraday: 'assets/svg/sci_03_faraday.svg',
-      joule: 'assets/svg/sci_04_joule.svg',
-      maxwell: 'assets/svg/sci_05_maxwell.svg',
-      einstein: 'assets/svg/sci_06_einstein.svg',
-      rutherford: 'assets/svg/sci_07_rutherford.svg'
+      galileo: 'assets/characters/sci_01_galileo.png',
+      newton: 'assets/characters/sci_02_newton.png',
+      faraday: 'assets/characters/sci_03_faraday.png',
+      joule: 'assets/characters/sci_04_joule.png',
+      maxwell: 'assets/characters/sci_05_maxwell.png',
+      einstein: 'assets/characters/sci_06_einstein.png',
+      rutherford: 'assets/characters/sci_07_rutherford.png'
     };
     return map[sciId] || map.galileo;
   }
