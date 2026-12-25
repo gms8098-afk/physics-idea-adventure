@@ -89,8 +89,11 @@ AjunGame.Modals = (function () {
       var useBtn = data.category === 'consumable'
         ? '<button class="ledger-btn btn-wax" data-use-item="' + itemId + '">마시기 (+35)</button>'
         : '';
+      var itemIconHtml = (AjunGame.Assets && AjunGame.Assets.getItemIconPath)
+        ? '<img class="item-art-icon" src="' + AjunGame.Assets.resolveSrc(AjunGame.Assets.getItemIconPath(itemId)) + '" alt="' + data.name + '">'
+        : ico(ITEM_ICON_MAP[itemId] || 'item_drop', 'ico-lg');
       return '<div class="grid-slot slot-run">' +
-        '<span class="slot-glyph">' + ico(ITEM_ICON_MAP[itemId] || 'item_drop', 'ico-lg') + '</span>' +
+        '<span class="slot-glyph">' + itemIconHtml + '</span>' +
         '<strong>' + data.name + '</strong>' +
         '<span class="slot-qty">×' + cnt + '</span>' +
         useBtn +
@@ -116,6 +119,13 @@ AjunGame.Modals = (function () {
         '</div>';
     }).join('');
 
+    var starIcon = (AjunGame.Assets && AjunGame.Assets.getItemIconPath)
+      ? '<img class="item-art-icon" src="' + AjunGame.Assets.resolveSrc(AjunGame.Assets.getItemIconPath('star_shard')) + '" alt="별조각">'
+      : ico('star', 'ico-lg');
+    var goldIcon = (AjunGame.Assets && AjunGame.Assets.getItemIconPath)
+      ? '<img class="item-art-icon" src="' + AjunGame.Assets.resolveSrc(AjunGame.Assets.getItemIconPath('perm_gold')) + '" alt="영구 게임 머니">'
+      : ico('gem', 'ico-lg');
+
     body.innerHTML =
       '<div class="inv-section">' +
         '<h3><span class="seal-tag seal-run">임시</span> 이번 탐험 배낭 <span class="sec-note">(복귀 시 초기화)</span></h3>' +
@@ -129,8 +139,8 @@ AjunGame.Modals = (function () {
       '<div class="inv-section">' +
         '<h3><span class="seal-tag seal-perm">영구</span> 영구 보관함 <span class="sec-note">(100% 보존)</span></h3>' +
         '<div class="inv-grid">' +
-          '<div class="grid-slot slot-perm"><span class="slot-glyph">' + ico('star', 'ico-lg') + '</span><strong>별조각</strong><span class="slot-qty">' + persist.starShards + '개</span></div>' +
-          '<div class="grid-slot slot-perm"><span class="slot-glyph">' + ico('gem', 'ico-lg') + '</span><strong>영구 게임 머니</strong><span class="slot-qty">' + persist.permGold + '</span></div>' +
+          '<div class="grid-slot slot-perm"><span class="slot-glyph">' + starIcon + '</span><strong>별조각</strong><span class="slot-qty">' + persist.starShards + '개</span></div>' +
+          '<div class="grid-slot slot-perm"><span class="slot-glyph">' + goldIcon + '</span><strong>영구 게임 머니</strong><span class="slot-qty">' + persist.permGold + '</span></div>' +
           '<div class="grid-slot slot-perm"><span class="slot-glyph">' + ico('trophy', 'ico-lg') + '</span><strong>최고 처치 기록</strong><span class="slot-qty">' + (persist.bestKills || 0) + '마리</span></div>' +
           '<div class="grid-slot slot-perm"><span class="slot-glyph">' + ico('compass', 'ico-lg') + '</span><strong>원소 스테이지</strong><span class="slot-qty">' + (persist.highestStageCleared || 0) + ' / 10</span></div>' +
         '</div>' +
@@ -176,8 +186,11 @@ AjunGame.Modals = (function () {
           var info = (AjunGame.DATA.ITEMS || []).find(function (x) { return x.id === m.itemId; });
           return (info ? info.name : m.itemId) + ' ' + (run.runItems[m.itemId] || 0) + '/' + m.count;
         }).join(' · ');
+        var wIconHtml = (AjunGame.Assets && AjunGame.Assets.getWeaponIconPath)
+          ? '<img class="weapon-art-icon" src="' + AjunGame.Assets.resolveSrc(AjunGame.Assets.getWeaponIconPath(w)) + '" alt="' + w.name + '">'
+          : ico('sword', 'ico-md');
         return '<div class="hub-card ' + (eq ? 'is-equipped' : '') + '">' +
-          '<div class="hub-card-head"><span class="hub-emblem">' + ico('sword', 'ico-md') + '</span><div><strong>' + w.name + '</strong><small>공격 +' + w.damageBonus + ' · 사거리 +' + w.rangeBonus + '</small></div></div>' +
+          '<div class="hub-card-head"><span class="hub-emblem">' + wIconHtml + '</span><div><strong>' + w.name + '</strong><small>공격 +' + w.damageBonus + ' · 사거리 +' + w.rangeBonus + '</small></div></div>' +
           (w.perkLabel ? '<div class="weapon-perk-tag">' + w.perkLabel + '</div>' : '') +
           '<p>' + w.description + '</p>' +
           '<div class="hub-cost">' + (owned ? '제작 완료' : ('코인 ' + w.craftCost.runCoins + '원' + (matText ? ' · ' + matText : ''))) + '</div>' +

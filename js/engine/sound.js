@@ -201,10 +201,48 @@ AjunGame.Sound = (function () {
     setMusicMode: setMusicMode,
     jump: function () { playTone({ type: 'triangle', freqStart: 290, freqEnd: 590, duration: 0.13, volume: 0.11 }); },
     land: function () { playTone({ type: 'sine', freqStart: 125, freqEnd: 62, duration: 0.08, volume: 0.08 }); },
-    attack: function (comboStep) {
-      var pitch = comboStep === 2 ? 540 : comboStep === 1 ? 450 : 380;
-      playNoiseBurst(0.11, 0.1, pitch * 2.1);
-      playTone({ type: 'sawtooth', freqStart: pitch, freqEnd: pitch * 0.42, duration: 0.1, volume: 0.06 });
+    attack: function (comboStep, charId) {
+      var cMult = comboStep === 2 ? 1.24 : comboStep === 1 ? 1.09 : 1.0;
+      if (charId === 'kini') {
+        playNoiseBurst(0.14, 0.1, 2400 * cMult, 0, 'highpass');
+        playTone({ type: 'sine', freqStart: 420 * cMult, freqEnd: 780 * cMult, duration: 0.12, volume: 0.065 });
+      } else if (charId === 'gramong') {
+        playTone({ type: 'sine', freqStart: 155 * cMult, freqEnd: 62, duration: 0.15, volume: 0.14 });
+        playTone({ type: 'triangle', freqStart: 320 * cMult, freqEnd: 160, duration: 0.08, volume: 0.07 });
+      } else if (charId === 'lug') {
+        var lugF = (comboStep === 2 ? 1397 : comboStep === 1 ? 1175 : 880);
+        playTone({ type: 'sine', freqStart: lugF, freqEnd: lugF * 1.18, duration: 0.14, volume: 0.085 });
+        playNoiseBurst(0.08, 0.055, 3600, 0, 'highpass');
+      } else if (charId === 'tor') {
+        playTone({ type: 'square', freqStart: 720 * cMult, freqEnd: 260, duration: 0.06, volume: 0.055 });
+        playTone({ type: 'square', freqStart: 960 * cMult, freqEnd: 480, duration: 0.07, volume: 0.045, delay: 0.035 });
+        playNoiseBurst(0.07, 0.09, 2800, 0, 'bandpass');
+      } else if (charId === 'hani') {
+        var haniF = comboStep === 2 ? 784 : comboStep === 1 ? 659.25 : 523.25;
+        playTone({ type: 'triangle', freqStart: haniF, duration: 0.14, volume: 0.09 });
+        playTone({ type: 'sine', freqStart: haniF * 1.5, duration: 0.12, volume: 0.045, delay: 0.025 });
+      } else if (charId === 'atomy') {
+        playTone({ type: 'square', freqStart: 340 * cMult, freqEnd: 580 * cMult, duration: 0.1, volume: 0.055 });
+        playNoiseBurst(0.08, 0.08, 950, 0, 'bandpass');
+      } else if (charId === 'heatraptor') {
+        playNoiseBurst(0.16, 0.12, 650 * cMult, 0, 'bandpass');
+        playTone({ type: 'sawtooth', freqStart: 220 * cMult, freqEnd: 98, duration: 0.14, volume: 0.075 });
+      } else if (charId === 'timos') {
+        playNoiseBurst(0.03, 0.1, 4200, 0, 'highpass');
+        playTone({ type: 'triangle', freqStart: 1400, freqEnd: 980, duration: 0.04, volume: 0.065 });
+        playTone({ type: 'sine', freqStart: 587 * cMult, freqEnd: 880 * cMult, duration: 0.14, volume: 0.05, delay: 0.02 });
+      } else if (charId === 'makeobi') {
+        playTone({ type: 'triangle', freqStart: 190 * cMult, freqEnd: 340 * cMult, duration: 0.14, volume: 0.095 });
+        playNoiseBurst(0.06, 0.06, 1800, 0.03, 'bandpass');
+      } else if (charId === 'enos') {
+        playTone({ type: 'sine', freqStart: 440 * cMult, duration: 0.15, volume: 0.06 });
+        playTone({ type: 'triangle', freqStart: 660 * cMult, duration: 0.14, volume: 0.05, delay: 0.015 });
+        playTone({ type: 'sine', freqStart: 880 * cMult, duration: 0.16, volume: 0.04, delay: 0.03 });
+      } else {
+        var pitch = comboStep === 2 ? 540 : comboStep === 1 ? 450 : 380;
+        playNoiseBurst(0.11, 0.1, pitch * 2.1);
+        playTone({ type: 'sawtooth', freqStart: pitch, freqEnd: pitch * 0.42, duration: 0.1, volume: 0.06 });
+      }
     },
     pogo: function () {
       playTone({ type: 'triangle', freqStart: 420, freqEnd: 920, duration: 0.12, volume: 0.12 });

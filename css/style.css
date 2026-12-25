@@ -1211,3 +1211,23 @@ html, body {
 @media (max-width: 960px) {
   .diff-grid { grid-template-columns: 1fr; }
 }
+
+.item-art-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 2px 0 rgba(42, 32, 27, 0.22));
+}
+.weapon-art-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 0 rgba(42, 32, 27, 0.22));
+}
+.hub-emblem {
+  overflow: visible;
+}
+

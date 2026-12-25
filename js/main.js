@@ -769,7 +769,7 @@
       player.x = 790;
       camera.snapTo(player);
     } else if (qaMode === 'camp') {
-      AjunGame.Modals.openCamp('characters');
+      AjunGame.Modals.openCamp(params.get('tab') || 'characters');
     } else if (qaMode === 'settings') {
       AjunGame.Modals.openSettings('saves');
     } else if (qaMode === 'keys') {
@@ -790,6 +790,45 @@
       player.comboCount = 12;
       player.comboTimer = 8;
       player.soul = 66;
+      camera.snapTo(player);
+    } else if (qaMode === 'charvfx') {
+      var charId = params.get('char') || 'kini';
+      var chObj = null;
+      for (var cvi = 0; cvi < AjunGame.DATA.CHARACTERS.length; cvi++) {
+        if (AjunGame.DATA.CHARACTERS[cvi].id === charId) { chObj = AjunGame.DATA.CHARACTERS[cvi]; break; }
+      }
+      startRunAtStage(0, true);
+      if (chObj) player.setCharacter(chObj);
+      AjunGame.Monsters.clear();
+      world.spawnWaves = [];
+      AjunGame.Monsters.spawnSpecificList(world, ['acorn_boar', 'bouncy_frog'], 520, 220);
+      player.x = 240;
+      player.facing = 1;
+      player.comboStep = (parseInt(params.get('combo') || '0', 10) || 0) % 3;
+      player.startAttack({ up: { down: false }, down: { down: false } }, params.get('charge') === '1', camera);
+      var vfxCfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig(charId) : null;
+      if (vfxCfg) {
+        player.projectiles = [];
+        player.spawnProjectile(vfxCfg.chargeProjKind, 28, vfxCfg.primary, 0, 26, {
+          x: player.x + player.w + 150,
+          y: player.y + player.h / 2 - 6,
+          vx: 0,
+          vy: 0,
+          facing: 1,
+          life: 4.0,
+          pierce: true
+        });
+        player.spawnShockwave(player.x + player.w / 2, player.y + player.h - 2, 130, vfxCfg.primary, null, 0, 0, vfxCfg.shockwaveStyle);
+      }
+      if (params.get('freeze') === '1') {
+        if (player.slashVfx) {
+          player.slashVfx.frozen = true;
+          player.slashVfx.timer = player.slashVfx.duration * 0.68;
+        }
+        player.shockwaves.forEach(function (sw) { sw.radius = 84; sw.life = sw.maxLife * 0.68; sw.frozen = true; });
+        player.particles.forEach(function (pt) { pt.frozen = true; pt.life = pt.maxLife * 0.85; });
+      }
+      player.popups = [];
       camera.snapTo(player);
     } else if (qaMode === 'inv') {
       AjunGame.Save.addRunCoins(250);

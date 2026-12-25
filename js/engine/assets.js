@@ -10,7 +10,7 @@ window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=cartoon3';
+  var ASSET_VER = 'v=cartoon4';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -37,20 +37,20 @@ AjunGame.Assets = (function () {
     return null;
   }
 
-  var BG_DAY_PATH = 'assets/bg/bg_meadow_day.png';
-  var BG_NIGHT_PATH = 'assets/bg/bg_meadow_night.png';
+  var BG_DAY_PATH = 'assets/svg/bg_meadow_day.svg';
+  var BG_NIGHT_PATH = 'assets/svg/bg_meadow_night.svg';
 
   var WORLD_PATHS = {
-    groundStrip: 'assets/world/ground_strip.png',
-    platformWood: 'assets/world/platform_wood.png',
-    platformMoss: 'assets/world/platform_moss.png',
-    scarecrow: 'assets/world/scarecrow.png',
-    signpost: 'assets/world/signpost.png',
-    flowersTuft: 'assets/world/flowers_tuft.png',
-    campTent: 'assets/camp/camp_cozy_tent.png',
-    campArchway: 'assets/camp/camp_archway.png',
-    campCampfire: 'assets/camp/camp_warm_campfire.png',
-    campCrate: 'assets/camp/camp_storybook_crate.png',
+    groundStrip: 'assets/svg/world_ground_strip.svg',
+    platformWood: 'assets/svg/world_platform_wood.svg',
+    platformMoss: 'assets/svg/world_platform_moss.svg',
+    scarecrow: 'assets/svg/world_scarecrow.svg',
+    signpost: 'assets/svg/world_signpost.svg',
+    flowersTuft: 'assets/svg/world_flowers_tuft.svg',
+    campTent: 'assets/svg/camp_cozy_tent.svg',
+    campArchway: 'assets/svg/camp_archway.svg',
+    campCampfire: 'assets/svg/camp_warm_campfire.svg',
+    campCrate: 'assets/svg/camp_storybook_crate.svg',
     campMirror: 'assets/svg/camp_mirror_altar.svg',
     campForge: 'assets/svg/camp_forge_anvil.svg',
     campShelf: 'assets/svg/camp_storybook_shelf.svg',
@@ -135,6 +135,15 @@ AjunGame.Assets = (function () {
     return map[itemId] || WORLD_PATHS.campCrate;
   }
 
+  function getWeaponIconPath(weapon) {
+    var id = typeof weapon === 'string' ? weapon : (weapon && weapon.id) || 'wood_sword';
+    return 'assets/svg/wpn_' + id + '.svg';
+  }
+
+  function getItemIconPath(itemId) {
+    return 'assets/svg/item_' + (itemId || 'slime_gel') + '.svg';
+  }
+
   function preloadAll() {
     loadImage(BG_DAY_PATH);
     loadImage(BG_NIGHT_PATH);
@@ -146,6 +155,8 @@ AjunGame.Assets = (function () {
     (AjunGame.DATA.MONSTERS || []).forEach(function (m) { loadImage(getMonsterPath(m)); });
     (AjunGame.DATA.BOSSES || []).forEach(function (b) { loadImage(getBossPath(b)); });
     (AjunGame.DATA.SCIENTISTS || []).forEach(function (s) { loadImage(getScientistPortraitPath(s.id)); });
+    (AjunGame.DATA.WEAPONS || []).forEach(function (w) { loadImage(getWeaponIconPath(w)); });
+    (AjunGame.DATA.ITEMS || []).forEach(function (it) { loadImage(getItemIconPath(it.id)); });
   }
 
   function drawStar(ctx, x, y, r) {
@@ -246,21 +257,23 @@ AjunGame.Assets = (function () {
       ctx.restore();
     }
 
-    // 홀드 차지 강타 황금 오라
+    // 홀드 차지 강타 캐릭터 고유 오라
     var chargeRatio = state.chargeRatio || 0;
     if ((chargeRatio > 0.25 || state.chargeReady) && !isAfterimage) {
+      var secondary = (charData && charData.vfxSecondary) || '#ffe066';
       ctx.save();
       var cr = 34 + chargeRatio * 14 + (state.chargeReady ? Math.sin(time * 24) * 5 : 0);
-      ctx.strokeStyle = state.chargeReady ? '#ffe066' : 'rgba(255, 212, 59, 0.78)';
-      ctx.lineWidth = state.chargeReady ? 4 : 2.6;
+      ctx.strokeStyle = state.chargeReady ? secondary : primary;
+      ctx.globalAlpha = state.chargeReady ? 0.96 : 0.72;
+      ctx.lineWidth = state.chargeReady ? 4.2 : 2.8;
       ctx.beginPath();
       ctx.arc(0, -36, cr, 0, Math.PI * 2);
       ctx.stroke();
       var orbCount = state.chargeReady ? 4 : 2;
       for (var ci = 0; ci < orbCount; ci++) {
         var ca = time * (state.chargeReady ? 12 : 7) + ci * (Math.PI * 2 / orbCount);
-        ctx.fillStyle = state.chargeReady ? '#fffdf4' : '#ffe066';
-        drawStar(ctx, Math.cos(ca) * cr, -36 + Math.sin(ca) * (cr * 0.72), state.chargeReady ? 7 : 5);
+        ctx.fillStyle = state.chargeReady ? accent : primary;
+        drawStar(ctx, Math.cos(ca) * cr, -36 + Math.sin(ca) * (cr * 0.72), state.chargeReady ? 7.5 : 5);
         ctx.fill();
       }
       ctx.restore();
@@ -485,6 +498,8 @@ AjunGame.Assets = (function () {
     getScientistPortraitPath: getScientistPortraitPath,
     getScientistPortraitSrc: getScientistPortraitSrc,
     getCampItemPath: getCampItemPath,
+    getWeaponIconPath: getWeaponIconPath,
+    getItemIconPath: getItemIconPath,
     drawCharacterSprite: drawCharacterSprite,
     drawMonsterSprite: drawMonsterSprite,
     drawBossSprite: drawBossSprite,

@@ -162,7 +162,7 @@ AjunGame.Renderer = (function () {
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.clip();
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = 0.72;
     for (var ty = y, row = 0; ty < y + h; ty += tileH - 12, row++) {
       for (var tx = x - (row % 2 === 1 ? 140 : 0), col = 0; tx < x + w; tx += tileW - 14, col++) {
         ctx.save();
@@ -178,9 +178,9 @@ AjunGame.Renderer = (function () {
     }
     ctx.globalAlpha = 1;
     var glaze = ctx.createLinearGradient(0, y, 0, y + Math.min(260, h));
-    glaze.addColorStop(0, 'rgba(130, 86, 50, 0.22)');
-    glaze.addColorStop(0.55, 'rgba(92, 58, 32, 0.44)');
-    glaze.addColorStop(1, 'rgba(62, 37, 20, 0.72)');
+    glaze.addColorStop(0, 'rgba(180, 119, 67, 0.14)');
+    glaze.addColorStop(0.55, 'rgba(138, 86, 44, 0.28)');
+    glaze.addColorStop(1, 'rgba(96, 58, 28, 0.48)');
     ctx.fillStyle = glaze;
     ctx.fillRect(x, y, w, h);
     ctx.restore();
@@ -217,8 +217,8 @@ AjunGame.Renderer = (function () {
     world.solids.forEach(function (s) {
       if (s.kind === 'ground') {
         var dg = ctx.createLinearGradient(0, s.y + 18, 0, s.y + 240);
-        dg.addColorStop(0, '#8e613b');
-        dg.addColorStop(1, '#58371e');
+        dg.addColorStop(0, '#b47743');
+        dg.addColorStop(1, '#7a4c25');
         ctx.fillStyle = dg;
         ctx.fillRect(s.x, s.y + 18, s.w, s.h);
         if (groundImg) {
@@ -229,7 +229,7 @@ AjunGame.Renderer = (function () {
         ctx.save();
         roundRect(ctx, s.x, s.y + 10, s.w, s.h + 10, 12);
         ctx.clip();
-        ctx.fillStyle = '#8b5e3c';
+        ctx.fillStyle = '#a86f3e';
         ctx.fillRect(s.x, s.y + 10, s.w, s.h + 10);
         if (groundImg) drawSoilFill(ctx, groundImg, s.x, s.y + 20, s.w, s.h + 6);
         ctx.restore();
@@ -733,8 +733,12 @@ AjunGame.Renderer = (function () {
     ctx.restore();
   }
 
-  function drawSlashVfx(ctx, player) {
+  function drawSlashVfx(ctx, player, time) {
     if (!player.slashVfx) return;
+    if (AjunGame.CharVfx && AjunGame.CharVfx.drawSlash) {
+      AjunGame.CharVfx.drawSlash(ctx, player, time);
+      return;
+    }
     var sv = player.slashVfx;
     var prog = 1 - sv.timer / sv.duration;
     var alpha = Math.max(0, 1 - Math.pow(prog, 1.35));
@@ -1014,6 +1018,62 @@ AjunGame.Renderer = (function () {
           ctx.restore();
         }
 
+        // 물리 상태이상 표시: 화상(히트랩터) / 대전(또르) / 시간차 메아리(티모스)
+        if (m.burnTimer > 0) {
+          ctx.save();
+          for (var bfi = 0; bfi < 2; bfi++) {
+            var bfx = mcx + (bfi === 0 ? -16 : 16) + Math.sin(time * 14 + bfi * 2) * 3;
+            var bfy = m.y + m.h * 0.28 + Math.cos(time * 12 + bfi) * 5;
+            ctx.fillStyle = bfi === 0 ? '#ff6b6b' : '#ff922b';
+            ctx.strokeStyle = '#2a201b';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(bfx, bfy - 10);
+            ctx.quadraticCurveTo(bfx + 7, bfy, bfx, bfy + 6);
+            ctx.quadraticCurveTo(bfx - 7, bfy, bfx, bfy - 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (m.chargedTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#ffe066';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          var cz = Math.sin(time * 30) * 5;
+          ctx.moveTo(mcx - m.w * 0.52, mcy - 10 + cz);
+          ctx.lineTo(mcx - m.w * 0.62, mcy);
+          ctx.lineTo(mcx - m.w * 0.46, mcy + 6);
+          ctx.moveTo(mcx + m.w * 0.52, mcy - 8 - cz);
+          ctx.lineTo(mcx + m.w * 0.62, mcy + 2);
+          ctx.lineTo(mcx + m.w * 0.46, mcy + 8);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (player.timeEchoes && player.timeEchoes.length) {
+          for (var tei = 0; tei < player.timeEchoes.length; tei++) {
+            var te = player.timeEchoes[tei];
+            if (te.target !== m) continue;
+            var tep = Math.max(0, 1 - te.timer / (te.maxTimer || 0.55));
+            ctx.save();
+            ctx.strokeStyle = '#9775fa';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(mcx, mcy, m.w * 0.55, -Math.PI / 2, -Math.PI / 2 + tep * Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffd43b';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(mcx, mcy);
+            ctx.lineTo(mcx + Math.cos(-Math.PI / 2 + tep * Math.PI * 2) * 16, mcy + Math.sin(-Math.PI / 2 + tep * Math.PI * 2) * 16);
+            ctx.stroke();
+            ctx.restore();
+            break;
+          }
+        }
+
         if (m.hp < m.maxHp) {
           var bw = Math.max(46, m.w);
           ctx.fillStyle = '#2a201b';
@@ -1227,7 +1287,7 @@ AjunGame.Renderer = (function () {
       time: player.animTime
     });
 
-    drawSlashVfx(ctx, player);
+    drawSlashVfx(ctx, player, time);
 
     // 연쇄 번개 아크
     (player.lightningArcs || []).forEach(function (la) {
@@ -1248,8 +1308,12 @@ AjunGame.Renderer = (function () {
       ctx.restore();
     });
 
-    // 충격파
+    // 충격파 (캐릭터별 스타일)
     player.shockwaves.forEach(function (sw) {
+      if (AjunGame.CharVfx && AjunGame.CharVfx.drawShockwave) {
+        AjunGame.CharVfx.drawShockwave(ctx, sw, time);
+        return;
+      }
       var lr = Math.max(0, sw.life / sw.maxLife);
       ctx.save();
       ctx.globalAlpha = lr * 0.9;
@@ -1261,8 +1325,12 @@ AjunGame.Renderer = (function () {
       ctx.restore();
     });
 
-    // 플레이어 투사체
+    // 플레이어 투사체 (캐릭터별 벡터 아트)
     player.projectiles.forEach(function (pr) {
+      if (AjunGame.CharVfx && AjunGame.CharVfx.drawProjectile) {
+        AjunGame.CharVfx.drawProjectile(ctx, pr, time);
+        return;
+      }
       ctx.save();
       ctx.translate(pr.x, pr.y);
       ctx.scale(pr.facing, 1);
@@ -1287,8 +1355,12 @@ AjunGame.Renderer = (function () {
     // 코믹 VFX 월드 레이어 (스타버스트 / 확산 링)
     if (AjunGame.Vfx) AjunGame.Vfx.renderWorld(ctx);
 
-    // 파티클
+    // 파티클 (캐릭터별 코믹 벡터)
     player.particles.forEach(function (pt) {
+      if (AjunGame.CharVfx && AjunGame.CharVfx.drawParticle) {
+        AjunGame.CharVfx.drawParticle(ctx, pt, time);
+        return;
+      }
       var lr = Math.max(0, pt.life / pt.maxLife);
       ctx.save();
       ctx.globalAlpha = lr;

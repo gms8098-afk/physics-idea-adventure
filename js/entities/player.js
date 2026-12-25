@@ -52,10 +52,13 @@ AjunGame.Player = function (world, spawnX, spawnY) {
   this.focusTimer = 0;
   this.isFocusing = false;
 
-  // 피격 무적 / 완벽 회피 / 아토미 거대화 / 아인슈타인 치명타 / 맥스웰 보호막
+  // 피격 무적 / 완벽 회피 / 아토미 거대화 / 아인슈타인 치명타 / 맥스웰 보호막 / 시간차 메아리
   this.hurtInvulnTimer = 0;
   this.perfectDodgeCooldown = 0;
   this.enlargeTimer = 0;
+  this.atomScaleBonus = 1.0;
+  this.activeAttackCombo = 0;
+  this.timeEchoes = [];
   this.postDashCritTimer = 0;
   this.prismShieldReady = false;
   this.prismShieldCooldown = 0;
@@ -138,6 +141,8 @@ AjunGame.Player.prototype.setCharacter = function (charData) {
   if (!charData) return;
   this.character = charData;
   this.enlargeTimer = 0;
+  this.atomScaleBonus = 1.0;
+  this.timeEchoes = [];
   this.applyStats(true);
   this.spawnDust(this.x + this.w / 2, this.y + this.h / 2, 12, charData.primaryColor || '#5ec8f8', 150);
   this.spawnPopup(this.x + this.w / 2, this.y - 16, charData.name + ' 등장!', charData.accentColor || '#fff9db', 1.15);
@@ -146,7 +151,7 @@ AjunGame.Player.prototype.setCharacter = function (charData) {
 
 AjunGame.Player.prototype.gainSoul = function (amount) {
   var maxSoul = (window.GAME_CONFIG.SOUL && window.GAME_CONFIG.SOUL.max) || 100;
-  var mult = this.getWeaponPerk().soulMult || 1;
+  var mult = (this.getWeaponPerk().soulMult || 1) * (this.character && this.character.id === 'enos' ? 1.5 : 1);
   this.soul = Math.min(maxSoul, this.soul + amount * mult);
 };
 
@@ -190,11 +195,16 @@ AjunGame.Player.prototype.getAttackDamageInfo = function (isFinisher, dir) {
   var w = this.getWeapon();
   var wp = this.getWeaponPerk();
   var boon = this.getBoon();
+  var charId = (this.character && this.character.id) || 'kini';
   var atkLv = AjunGame.Save ? AjunGame.Save.getUpgradeLevel('attack_power') : 0;
 
   var dmg = window.GAME_CONFIG.COMBAT.baseDamage + (b.attack || 0) + (w.damageBonus || 0) + atkLv * 4 + (boon.attackDamageBonus || 0);
   if (isFinisher) dmg += 6;
   if (isFinisher && b.comboEnlarge) dmg += 12;
+  if (charId === 'kini') {
+    var speedRatio = Math.min(1, Math.abs(this.vx) / 420);
+    dmg *= (1 + speedRatio * 0.3);
+  }
   if (this.activeAttackIsCharge) dmg *= 2.1;
   else if (this.activeAttackIsDash) dmg *= (1.35 + (wp.dashStrikeBonus || 0));
 
@@ -218,10 +228,12 @@ AjunGame.Player.prototype.getAttackRange = function () {
   var b = this.getBonus();
   var w = this.getWeapon();
   var boon = this.getBoon();
-  var enlargeBonus = this.enlargeTimer > 0 ? 32 : 0;
+  var charId = (this.character && this.character.id) || 'kini';
+  var enlargeBonus = this.enlargeTimer > 0 ? Math.max(32, Math.round((this.atomScaleBonus - 1) * 105)) : 0;
+  var lugBeamBonus = (charId === 'lug' && this.attackDir === 'side') ? 135 : 0;
   var finBonus = (this.comboStep === 0 ? (boon.finisherRadiusBonus || 0) : 0);
   var chargeBonus = this.activeAttackIsCharge ? 48 : (this.activeAttackIsDash ? 36 : 0);
-  return window.GAME_CONFIG.COMBAT.attackRange + (b.rangeBonus || 0) + (w.rangeBonus || 0) + (boon.attackRangeBonus || 0) + enlargeBonus + finBonus + chargeBonus;
+  return window.GAME_CONFIG.COMBAT.attackRange + (b.rangeBonus || 0) + (w.rangeBonus || 0) + (boon.attackRangeBonus || 0) + enlargeBonus + lugBeamBonus + finBonus + chargeBonus;
 };
 
 AjunGame.Player.prototype.getAttackCooldownSec = function () {
@@ -268,21 +280,29 @@ AjunGame.Player.prototype.spawnPopup = function (x, y, text, color, scale) {
 };
 
 AjunGame.Player.prototype.spawnAttackSparks = function (cx, cy, dir, count, customColor) {
-  var primary = customColor || (this.character && this.character.primaryColor) || '#ff922b';
-  var accent = (this.character && this.character.accentColor) || '#fff3bf';
+  var charId = (this.character && this.character.id) || 'kini';
+  var cfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig(charId) : null;
+  var primary = customColor || (cfg && cfg.primary) || (this.character && this.character.primaryColor) || '#ff922b';
+  var secondary = (cfg && cfg.secondary) || (this.character && this.character.vfxSecondary) || '#ffe066';
+  var accent = (cfg && cfg.accent) || (this.character && this.character.accentColor) || '#fff3bf';
+  var pKind = (cfg && cfg.particleKind) || 'star';
   for (var i = 0; i < count; i++) {
     var ang = (Math.random() - 0.5) * 2.0;
     var spd = 125 + Math.random() * 215;
+    var kind = i % 4 === 3 ? 'star' : (i % 5 === 4 ? 'dot' : pKind);
+    var col = i % 3 === 0 ? accent : (i % 2 === 0 ? secondary : primary);
     this.particles.push({
-      kind: i % 2 === 0 ? 'star' : 'dot',
+      kind: kind,
       x: cx + dir * (16 + Math.random() * 28),
       y: cy + (Math.random() - 0.5) * 38,
       vx: Math.cos(ang) * spd * dir,
-      vy: Math.sin(ang) * spd - 35,
-      size: i % 2 === 0 ? 5.5 + Math.random() * 4.5 : 3.2 + Math.random() * 3.5,
-      life: 0.24 + Math.random() * 0.16,
-      maxLife: 0.4,
-      color: i % 3 === 0 ? '#fffdf4' : (i % 2 === 0 ? accent : primary)
+      vy: Math.sin(ang) * spd - (kind === 'flame_drop' ? 110 : kind === 'music_note' ? 80 : 35),
+      size: kind === 'dot' ? 3.4 + Math.random() * 3 : (kind === 'apple' || kind === 'music_note' || kind === 'clock_gear' ? 6.5 + Math.random() * 3.5 : 5.5 + Math.random() * 4.5),
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 10,
+      life: 0.28 + Math.random() * 0.22,
+      maxLife: 0.5,
+      color: col
     });
   }
 };
@@ -305,11 +325,13 @@ AjunGame.Player.prototype.spawnDashStreaks = function (cx, cy, dir) {
   }
 };
 
-AjunGame.Player.prototype.spawnShockwave = function (cx, cy, maxRadius, color, label, damage, airborneForce) {
+AjunGame.Player.prototype.spawnShockwave = function (cx, cy, maxRadius, color, label, damage, airborneForce, style) {
+  var swStyle = style || 'default';
   this.shockwaves.push({
     x: cx, y: cy, radius: 14, maxRadius: maxRadius,
     life: 0.34, maxLife: 0.34,
     color: color || '#74c66b',
+    style: swStyle,
     damage: damage || 0,
     airborneForce: airborneForce || 0,
     hitSet: {}
@@ -326,9 +348,10 @@ AjunGame.Player.prototype.spawnProjectile = function (kind, dmgOverride, colorOv
   var radius = radiusOverride || (kind === 'spell' ? 28 : kind === 'energy_orb' ? 20 : kind === 'parry_reflect' ? 20 : 17);
   var dmg = dmgOverride || Math.round(this.getAttackDamageInfo(false, 'side').damage * 0.65);
 
-  this.projectiles.push({
+  var startX = opts.x != null ? opts.x : (this.x + this.w / 2 + this.facing * 32);
+  var pr = {
     kind: kind,
-    x: opts.x != null ? opts.x : (this.x + this.w / 2 + this.facing * 32),
+    x: startX,
     y: opts.y != null ? opts.y : (this.y + this.h / 2 - 4),
     vx: opts.vx != null ? opts.vx : (this.facing * speed),
     vy: opts.vy != null ? opts.vy : (vyOffset || 0),
@@ -342,10 +365,18 @@ AjunGame.Player.prototype.spawnProjectile = function (kind, dmgOverride, colorOv
     pierce: opts.pierce != null ? opts.pierce : (kind === 'sound_wave' || kind === 'spell' || kind === 'twin_wave' || kind === 'boomerang' || kind === 'crescent'),
     returning: kind === 'boomerang',
     originDir: opts.facing || this.facing,
+    originX: opts.originX != null ? opts.originX : startX,
+    echoBounces: opts.echoBounces || 0,
+    teslaPulseTimer: opts.teslaPulseTimer != null ? opts.teslaPulseTimer : null,
+    homing: Boolean(opts.homing),
+    bouncesLeft: opts.bouncesLeft || 0,
+    knockbackMult: opts.knockbackMult || 1,
     staggerBonus: opts.staggerBonus || 0,
     gravity: opts.gravity || 0,
-    hitSet: {}
-  });
+    hitSet: opts.hitSet || {}
+  };
+  this.projectiles.push(pr);
+  return pr;
 };
 
 AjunGame.Player.prototype.spawnOrbitalMeteors = function (cx, combatHooks) {
@@ -529,6 +560,7 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
   this.focusTimer = 0;
 
   var id = this.character.id;
+  var cfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig(id) : null;
   var cx = this.x + this.w / 2;
   var cy = this.y + this.h / 2;
   var baseDmg = Math.round(this.getAttackDamageInfo(true, 'side').damage * 2.1);
@@ -538,15 +570,15 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
     // 운동 이데아: 초속 돌풍 돌진 관통파 + 짧은 무적
     this.invulnTimer = Math.max(this.invulnTimer, 0.35);
     this.vx = this.facing * 720;
-    this.spawnProjectile('spell', baseDmg, '#5ec8f8', 0, 32);
-    this.spawnShockwave(cx, cy, 135, '#5ec8f8', '관성 질주파!', Math.round(baseDmg * 0.65), 160);
+    this.spawnProjectile('wind_cyclone', baseDmg, '#5ec8f8', 0, 32);
+    this.spawnShockwave(cx, cy, 135, '#5ec8f8', '관성 질주파!', Math.round(baseDmg * 0.65), 160, 'wind');
   } else if (id === 'gramong') {
     // 중력 이데아: 만유인력 충격파 + 적 높이 띄우기
-    this.spawnShockwave(cx, this.y + this.h, 255, '#74c66b', '만유인력 쿵!!', baseDmg, 380);
+    this.spawnShockwave(cx, this.y + this.h, 255, '#74c66b', '만유인력 쿵!!', baseDmg, 380, 'gravity');
   } else if (id === 'lug') {
     // 빛 이데아: 태양 프리즘 광선
-    this.spawnProjectile('spell', Math.round(baseDmg * 1.15), '#ffd43b', 0, 36, { speed: 780, life: 0.9 });
-    this.spawnShockwave(cx, cy, 145, '#ffe066', '태양 프리즘!', Math.round(baseDmg * 0.6), 120);
+    this.spawnProjectile('prism_lance', Math.round(baseDmg * 1.15), '#ffd43b', 0, 36, { speed: 780, life: 0.9, pierce: true });
+    this.spawnShockwave(cx, cy, 145, '#ffe066', '태양 프리즘!', Math.round(baseDmg * 0.6), 120, 'prism');
   } else if (id === 'tor') {
     // 전기 이데아: 패러데이 연쇄 낙뢰
     var hitCount = 0;
@@ -558,7 +590,7 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
         hitCount += 1;
       }
     }
-    this.spawnShockwave(cx, cy, 175, '#ffe066', '패러데이 낙뢰!', Math.round(baseDmg * 0.7), 180);
+    this.spawnShockwave(cx, cy, 175, '#ffe066', '패러데이 낙뢰!', Math.round(baseDmg * 0.7), 180, 'lightning');
   } else if (id === 'hani') {
     // 소리 이데아: 적 투사체 소거 초음속 파동!
     if (AjunGame.Monsters && AjunGame.Monsters.getProjectiles) {
@@ -572,20 +604,20 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
       });
     }
     this.spawnProjectile('sound_wave', baseDmg, '#339af0', 0, 34, { speed: 740 });
-    this.spawnShockwave(cx, cy, 240, '#74c0fc', '초음속 파동 소거!', Math.round(baseDmg * 0.75), 180);
+    this.spawnShockwave(cx, cy, 240, '#74c0fc', '초음속 파동 소거!', Math.round(baseDmg * 0.75), 180, 'sonic');
   } else if (id === 'atomy') {
     // 원자 이데아: 거대화 핵분열 강타
     this.enlargeTimer = 1.6;
-    this.spawnShockwave(cx, cy, 220, '#fab005', '거대화 강타!', Math.round(baseDmg * 1.1), 280);
+    this.spawnShockwave(cx, cy, 220, '#fab005', '거대화 강타!', Math.round(baseDmg * 1.1), 280, 'atom');
     for (var ai = -1; ai <= 1; ai++) {
-      this.spawnProjectile('energy_orb', Math.round(baseDmg * 0.45), '#ff922b', ai * 120, 16, { speed: 520 });
+      this.spawnProjectile('atom_cluster', Math.round(baseDmg * 0.45), '#ff922b', ai * 120, 18, { speed: 520 });
     }
   } else if (id === 'heatraptor') {
     // 열 이데아: 3갈래 화염구 폭발
     [-140, 0, 140].forEach(function (vy) {
       this.spawnProjectile('flame_burst', Math.round(baseDmg * 0.75), '#ff6b6b', vy, 24, { speed: 600 });
     }, this);
-    this.spawnShockwave(cx, cy, 150, '#ff8787', '치솟는 화염 폭발!', Math.round(baseDmg * 0.55), 140);
+    this.spawnShockwave(cx, cy, 150, '#ff8787', '치솟는 화염 폭발!', Math.round(baseDmg * 0.55), 140, 'flame');
   } else if (id === 'timos') {
     // 시간 이데아: 시간 정지(0.2x 슬로우) 장막!
     enemies.forEach(function (et) {
@@ -597,7 +629,7 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
     if (AjunGame.Boss && AjunGame.Boss.getProjectiles) {
       AjunGame.Boss.getProjectiles().forEach(function (pr) { pr.vx *= 0.28; pr.vy *= 0.28; });
     }
-    this.spawnShockwave(cx, cy, 320, '#b197fc', '시간 감속 장막!', Math.round(baseDmg * 0.65), 100);
+    this.spawnShockwave(cx, cy, 320, '#b197fc', '시간 감속 장막!', Math.round(baseDmg * 0.65), 100, 'time');
   } else if (id === 'makeobi') {
     // 자기 이데아: 주변 몬스터 & 보물 끌어당긴 뒤 자기장 폭발!
     enemies.forEach(function (et) {
@@ -606,18 +638,18 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
       }
     });
     if (AjunGame.Loot && AjunGame.Loot.pullAllToward) AjunGame.Loot.pullAllToward(cx, cy, 760);
-    this.spawnShockwave(cx, cy, 240, '#9775fa', '자기장 블랙홀!', Math.round(baseDmg * 0.9), 200);
+    this.spawnShockwave(cx, cy, 240, '#9775fa', '자기장 블랙홀!', Math.round(baseDmg * 0.9), 200, 'magnet');
   } else {
     // 에노스 (에너지 이데아): 트리플 황금 에너지 노바
     [-110, 0, 110].forEach(function (vy) {
-      this.spawnProjectile('spell', Math.round(baseDmg * 0.85), '#ffd43b', vy, 28, { speed: 680 });
+      this.spawnProjectile('energy_orb', Math.round(baseDmg * 0.85), '#ffd43b', vy, 28, { speed: 680, pierce: true });
     }, this);
-    this.spawnShockwave(cx, cy, 165, '#f59f00', '황금 에너지 노바!', Math.round(baseDmg * 0.6), 160);
+    this.spawnShockwave(cx, cy, 165, '#f59f00', '황금 에너지 노바!', Math.round(baseDmg * 0.6), 160, 'nova');
   }
 
   if (AjunGame.Vfx) {
-    AjunGame.Vfx.triggerSpeedlines(this.character.primaryColor || '#ffe066', 0.26);
-    AjunGame.Vfx.spawnBurst(cx, cy, this.character.primaryColor || '#ffe066', 54, 10);
+    AjunGame.Vfx.triggerSpeedlines((cfg && cfg.primary) || this.character.primaryColor || '#ffe066', 0.26);
+    AjunGame.Vfx.spawnBurst(cx, cy, (cfg && cfg.primary) || this.character.primaryColor || '#ffe066', 54, (cfg && cfg.burstSpikes) || 10);
   }
   if (camera) {
     camera.addShake(6.5, 0.16);
@@ -627,11 +659,13 @@ AjunGame.Player.prototype.castSoulSpell = function (camera, ctxHooks) {
   return true;
 };
 
-AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera) {
+AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera, combatHooks) {
   var cCfg = window.GAME_CONFIG.COMBAT;
   var b = this.getBonus();
   var wp = this.getWeaponPerk();
   var boon = this.getBoon();
+  var charId = (this.character && this.character.id) || 'kini';
+  var cfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig(charId) : null;
   if (!isChargeRelease && this.attackCooldown > 0) return false;
 
   this.isFocusing = false;
@@ -651,7 +685,7 @@ AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera
   if (this.activeAttackIsDash) {
     this.vx = this.facing * 420;
     this.dashStrikeWindow = 0;
-    if (AjunGame.Vfx) AjunGame.Vfx.triggerSpeedlines(this.character.primaryColor || '#74c0fc', 0.16);
+    if (AjunGame.Vfx) AjunGame.Vfx.triggerSpeedlines((cfg && cfg.primary) || this.character.primaryColor || '#74c0fc', 0.16);
   }
 
   this.attackTimer = cCfg.attackDurationMs / 1000 * (isChargeRelease ? 1.25 : 1.0);
@@ -660,38 +694,195 @@ AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera
   this.attackHitSet = {};
 
   var currentCombo = isChargeRelease ? 2 : this.comboStep;
+  this.activeAttackCombo = currentCombo;
   if (this.attackDir === 'side' && !isChargeRelease) {
     this.comboStep = (this.comboStep + 1) % 3;
   }
 
-  if (currentCombo === 2 && b.comboEnlarge && this.attackDir === 'side') {
-    this.enlargeTimer = 0.48;
-    this.spawnPopup(this.x + this.w / 2, this.y - 26, '거대화!', '#fab005', 1.15);
+  var pcx = this.x + this.w / 2;
+  var pcy = this.y + this.h / 2;
+  var targets = (combatHooks && combatHooks.getTargets) ? combatHooks.getTargets() : [];
+
+  // 1) 키니 (운동·관성): 공격 시 전진 추진!
+  if (charId === 'kini' && this.attackDir === 'side' && !this.activeAttackIsDash) {
+    var lunge = this.grounded ? 310 : 250;
+    this.vx = this.facing * Math.max(Math.abs(this.vx), lunge);
   }
 
+  // 6) 아토미 (원자): 1→2→3타 단계적 거대화
+  if (charId === 'atomy' && this.attackDir === 'side') {
+    if (currentCombo === 0) {
+      this.atomScaleBonus = 1.0;
+    } else if (currentCombo === 1) {
+      this.atomScaleBonus = 1.16;
+      this.enlargeTimer = Math.max(this.enlargeTimer, 0.35);
+    } else {
+      this.atomScaleBonus = 1.38;
+      this.enlargeTimer = Math.max(this.enlargeTimer, 0.65);
+      this.spawnPopup(pcx, this.y - 26, '거대화 강타!', '#fab005', 1.18);
+    }
+  } else if (currentCombo === 2 && b.comboEnlarge && this.attackDir === 'side') {
+    this.atomScaleBonus = 1.28;
+    this.enlargeTimer = 0.48;
+    this.spawnPopup(pcx, this.y - 26, '거대화!', '#fab005', 1.15);
+  }
+
+  // 2) 그라몽 (중력): 1·2타 만유인력 끌어당김 + 공중 적 바닥 추락!
+  if (charId === 'gramong' && this.attackDir === 'side' && currentCombo < 2) {
+    var pullX = pcx + this.facing * 64;
+    var pulledAny = false;
+    targets.forEach(function (et) {
+      if (et.dead || et.isBoss) return;
+      var dx = (et.x + et.w / 2) - pcx;
+      if (dx * this.facing > -20 && Math.abs(dx) <= 240) {
+        et.x += (pullX - (et.x + et.w / 2)) * 0.28;
+        if (!et.grounded) et.vy += 420;
+        pulledAny = true;
+      }
+    }, this);
+    if (pulledAny) this.spawnDust(pullX, pcy + 12, 5, '#74c66b', 90);
+  }
+
+  // 9) 마꺼비 (자기): 1타 N극 끌어당김 ↔ 2타 S극 밀쳐냄 ↔ 3타 쌍극 폭발
+  if (charId === 'makeobi' && this.attackDir === 'side') {
+    if (currentCombo === 0) {
+      var mPullX = pcx + this.facing * 56;
+      var mPulled = false;
+      targets.forEach(function (et) {
+        if (et.dead || et.isBoss) return;
+        var dx = (et.x + et.w / 2) - pcx;
+        if (dx * this.facing > -10 && Math.abs(dx) <= 250) {
+          et.x += (mPullX - (et.x + et.w / 2)) * 0.34;
+          mPulled = true;
+        }
+      }, this);
+      if (AjunGame.Loot && AjunGame.Loot.pullAllToward) AjunGame.Loot.pullAllToward(pcx, pcy, 240);
+      if (mPulled) this.spawnPopup(pcx, this.y - 22, 'N극 인력!', '#ff6b6b', 0.96);
+    } else if (currentCombo === 1) {
+      var mPushed = false;
+      targets.forEach(function (et) {
+        if (et.dead || et.isBoss) return;
+        var dx = (et.x + et.w / 2) - pcx;
+        if (dx * this.facing > -10 && Math.abs(dx) <= 185) {
+          et.vx = (et.vx || 0) + this.facing * 340;
+          et.x += this.facing * 34;
+          mPushed = true;
+          if (et.x < 48 || et.x + et.w > this.world.width - 48) {
+            if (combatHooks && combatHooks.damageTarget) combatHooks.damageTarget(et, 8, this.facing * 0.5, false, '벽 충돌 +8');
+          }
+        }
+      }, this);
+      if (mPushed) this.spawnPopup(pcx, this.y - 22, 'S극 척력!', '#4dabf7', 0.96);
+    } else {
+      var dipDmg = Math.round(this.getAttackDamageInfo(true, 'side').damage * 0.65);
+      this.spawnShockwave(pcx + this.facing * 36, pcy, 165, '#9775fa', '쌍극 폭발!', dipDmg, 180, 'magnet');
+    }
+  }
+
+  var vfxDur = (cCfg.attackDurationMs / 1000) * (isChargeRelease ? 1.65 : (currentCombo === 2 ? 1.45 : 1.32));
+  var weapon = this.getWeapon();
   this.slashVfx = {
+    charId: charId,
+    style: cfg ? cfg.style : 'wind_spiral',
     combo: currentCombo,
     dir: this.attackDir,
-    duration: this.attackTimer,
-    timer: this.attackTimer,
+    duration: vfxDur,
+    timer: vfxDur,
     facing: this.facing,
+    seed: Math.random() * 100,
     isCharge: this.activeAttackIsCharge,
     isDash: this.activeAttackIsDash,
     radiusBonus: (b.rangeBonus || 0) * 0.4 + (this.enlargeTimer > 0 ? 18 : 0) + (boon.finisherRadiusBonus && currentCombo === 2 ? boon.finisherRadiusBonus * 0.5 : 0) + (isChargeRelease ? 42 : (this.activeAttackIsDash ? 28 : 0)),
-    color: isChargeRelease ? '#ffd43b' : (this.getWeapon().slashColor || (this.character && this.character.primaryColor))
+    color: (this.character && this.character.primaryColor) || '#5ec8f8',
+    secondaryColor: (cfg && cfg.secondary) || (this.character && this.character.vfxSecondary) || '#fff3bf',
+    accentColor: (this.character && this.character.accentColor) || '#fffdf4',
+    weaponTint: (weapon && weapon.id !== 'wood_sword') ? weapon.slashColor : null
   };
 
-  if (this.attackDir === 'side' && b.projectile) {
-    this.spawnProjectile(b.projectile);
+  // 캐릭터별 물리 법칙 투사체 발사 (중복 방지)
+  if (this.attackDir === 'side') {
+    var baseP = this.getAttackDamageInfo(currentCombo === 2, 'side').damage;
+    if (charId === 'kini' && currentCombo === 2) {
+      this.spawnProjectile('wind_cyclone', Math.round(baseP * 0.65), '#5ec8f8', 0, 22, { speed: 520, life: 0.42, pierce: true, knockbackMult: 1.8 });
+    } else if (charId === 'gramong' && currentCombo === 2) {
+      this.spawnProjectile('gravity_apple', Math.round(baseP * 1.15), '#fa5252', 0, 22, {
+        x: pcx + this.facing * 130,
+        y: Math.max(24, this.y - 230),
+        vx: this.facing * 60,
+        vy: 80,
+        gravity: 1350,
+        life: 1.4,
+        pierce: false
+      });
+    } else if (charId === 'lug' && currentCombo === 2) {
+      var selfLug = this;
+      [-130, 0, 130].forEach(function (vy) {
+        selfLug.spawnProjectile('prism_lance', Math.round(baseP * 0.58), '#ffd43b', vy, 16, {
+          x: pcx + selfLug.facing * 120,
+          speed: 780,
+          life: 0.45,
+          pierce: true
+        });
+      });
+    } else if (charId === 'hani') {
+      this.spawnProjectile('sound_wave', Math.round(baseP * 0.68), '#339af0', 0, 20, {
+        speed: 740,
+        life: 0.95,
+        pierce: true,
+        echoBounces: 1,
+        originX: pcx + this.facing * 32
+      });
+      if (currentCombo === 2) {
+        var cleared = 0;
+        if (AjunGame.Monsters && AjunGame.Monsters.getProjectiles) {
+          AjunGame.Monsters.getProjectiles().forEach(function (pr) {
+            if (!pr.parried && Math.hypot(pr.x - pcx, pr.y - pcy) <= 190) { pr.parried = true; cleared++; }
+          });
+        }
+        if (AjunGame.Boss && AjunGame.Boss.getProjectiles) {
+          AjunGame.Boss.getProjectiles().forEach(function (pr) {
+            if (!pr.parried && Math.hypot(pr.x - pcx, pr.y - pcy) <= 190) { pr.parried = true; cleared++; }
+          });
+        }
+        this.spawnShockwave(pcx, pcy, 190, '#339af0', cleared > 0 ? '탄환 소거!' : null, 0, 0, 'sonic');
+      }
+    } else if (charId === 'enos') {
+      var enVys = currentCombo === 2 ? [-170, 0, 170] : [0];
+      var selfEn = this;
+      enVys.forEach(function (vy) {
+        selfEn.spawnProjectile('energy_orb', Math.round(baseP * (currentCombo === 2 ? 0.56 : 0.72)), '#f59f00', vy, 18, {
+          speed: 520,
+          life: 1.15,
+          homing: true,
+          pierce: false
+        });
+      });
+    } else if (b.projectile && charId !== 'hani' && charId !== 'enos') {
+      this.spawnProjectile(b.projectile);
+    }
   }
+
   if (this.attackDir === 'side' && isChargeRelease) {
     var chDmg = Math.round(this.getAttackDamageInfo(true, 'side').damage * 0.8);
-    this.spawnProjectile('spell', chDmg, '#ffd43b', 0, 26, { speed: 700 });
-    this.spawnPopup(this.x + this.w / 2, this.y - 30, '차지 강타!', '#ffe066', 1.24);
+    var chKind = (cfg && cfg.chargeProjKind) || 'spell';
+    var chColor = (cfg && cfg.primary) || '#ffd43b';
+    if (charId === 'tor') {
+      // 또르 차지 공격: 주변을 지지는 느린 테슬라 구체!
+      this.spawnProjectile('thunder_ball', chDmg, '#ffe066', 0, 26, {
+        speed: 240,
+        life: 1.6,
+        pierce: true,
+        teslaPulseTimer: 0.18
+      });
+      this.spawnPopup(pcx, this.y - 30, '테슬라 구체!', '#ffe066', 1.22);
+    } else {
+      this.spawnProjectile(chKind, chDmg, chColor, 0, 26, { speed: 700, pierce: true, homing: charId === 'enos' });
+      this.spawnPopup(pcx, this.y - 30, '차지 강타!', (cfg && cfg.secondary) || '#ffe066', 1.24);
+    }
     this.lastHitStop = 0.06;
     if (AjunGame.Vfx) {
-      AjunGame.Vfx.triggerSpeedlines('#ffd43b', 0.22);
-      AjunGame.Vfx.spawnBurst(this.x + this.w / 2 + this.facing * 42, this.y + this.h / 2, '#ffd43b', 46, 9);
+      AjunGame.Vfx.triggerSpeedlines(chColor, 0.22);
+      AjunGame.Vfx.spawnBurst(pcx + this.facing * 42, pcy, chColor, 46, (cfg && cfg.burstSpikes) || 9);
     }
     if (camera) {
       camera.addShake(7, 0.14);
@@ -699,7 +890,7 @@ AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera
     }
     if (AjunGame.Sound) AjunGame.Sound.chargeSlash();
   } else {
-    if (AjunGame.Sound) AjunGame.Sound.attack(currentCombo);
+    if (AjunGame.Sound) AjunGame.Sound.attack(currentCombo, charId);
   }
 
   if (this.attackDir === 'side' && boon.twinWave) {
@@ -713,11 +904,8 @@ AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera
   if (this.attackDir === 'side' && wp.crescentWave) {
     this.spawnProjectile('crescent', Math.round(this.getAttackDamageInfo(false, 'side').damage * 0.52), '#74c0fc', 0, 18, { speed: 660, life: 0.65 });
   }
-  if (b.magnetRadius) {
-    this.spawnShockwave(this.x + this.w / 2, this.y + this.h / 2, 118, '#9775fa', null, 0, 0);
-  }
 
-  this.spawnAttackSparks(this.x + this.w / 2, this.y + this.h / 2, this.facing, (currentCombo === 2 || isChargeRelease) ? 10 : 5);
+  this.spawnAttackSparks(pcx, pcy, this.facing, (currentCombo === 2 || isChargeRelease) ? 10 : 5);
   this.scaleX = this.attackDir === 'side' ? 1.14 : 0.9;
   this.scaleY = this.attackDir === 'side' ? 0.9 : 1.14;
   return true;
@@ -726,13 +914,23 @@ AjunGame.Player.prototype.startAttack = function (input, isChargeRelease, camera
 AjunGame.Player.prototype.getAttackHitbox = function () {
   var cCfg = window.GAME_CONFIG.COMBAT;
   var range = this.getAttackRange();
+  var charId = (this.character && this.character.id) || 'kini';
   if (this.attackDir === 'down') {
     return { x: this.x - 24, y: this.y + this.h - 14, w: this.w + 48, h: 78 };
   }
   if (this.attackDir === 'up') {
     return { x: this.x - 20, y: this.y - 72, w: this.w + 40, h: 86 };
   }
-  var h = cCfg.attackHeight + (this.enlargeTimer > 0 ? 30 : 0) + (this.activeAttackIsCharge ? 24 : 0);
+  if (charId === 'lug') {
+    var bh = 52 + (this.activeAttackIsCharge ? 18 : 0);
+    var lx = this.facing === 1 ? this.x + this.w - 10 : this.x + 10 - range;
+    return { x: lx, y: this.y + (this.h - bh) / 2, w: range, h: bh };
+  }
+  if (charId === 'timos') {
+    var th = cCfg.attackHeight + 18 + (this.activeAttackIsCharge ? 24 : 0);
+    return { x: this.x - 52, y: this.y + (this.h - th) / 2, w: this.w + range + 52, h: th };
+  }
+  var h = cCfg.attackHeight + (this.enlargeTimer > 0 ? Math.max(30, Math.round((this.atomScaleBonus - 1) * 90)) : 0) + (this.activeAttackIsCharge ? 24 : 0);
   var rx = this.facing === 1 ? this.x + this.w - 10 : this.x + 10 - range;
   var ry = this.y + (this.h - h) / 2;
   return { x: rx, y: ry, w: range, h: h };
@@ -998,7 +1196,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
   }
   if (this.attackBufferTimer > 0 && this.attackCooldown <= 0) {
     this.attackBufferTimer = 0;
-    this.startAttack(input, false, camera);
+    this.startAttack(input, false, camera, combatHooks);
   }
 
   // 홀드-투-차지 강타 (탭 공격을 막지 않고 계속 누르고 있으면 차지!)
@@ -1012,7 +1210,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     }
   } else {
     if (input.attack.released && this.chargeReady) {
-      this.startAttack(input, true, camera);
+      this.startAttack(input, true, camera, combatHooks);
     }
     this.chargeTimer = 0;
     this.chargeReady = false;
@@ -1154,7 +1352,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     if ((b.landingShockwave || boon.landingShockwave) && prevVy > 320) {
       var swDmg = (b.landingShockwave ? 14 : 0) + (boon.shockwaveDamage || 0);
       var swRad = Math.max(b.landingShockwave ? 138 : 0, boon.shockwaveRadius || 120);
-      this.spawnShockwave(this.x + this.w / 2, this.y + this.h - 2, swRad, '#74c66b', '중력 쿵!', swDmg, boon.airborneForce || 240);
+      this.spawnShockwave(this.x + this.w / 2, this.y + this.h - 2, swRad, '#74c66b', '중력 쿵!', swDmg, boon.airborneForce || 240, 'gravity');
       if (camera) camera.addShake(5.5, 0.12);
     }
     if (boon.duoOrbitalDrop && prevVy > 320) {
@@ -1170,6 +1368,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
   else this.animState = 'idle';
 
   var self = this;
+  var charVfxCfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig((this.character && this.character.id) || 'kini') : null;
   var activeBox = this.attackTimer > 0 ? this.getAttackHitbox() : null;
 
   // 인터랙티브 프롭 업데이트 & 타격 판정
@@ -1188,7 +1387,14 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
         AjunGame.ChamberBuilder.hitDummy(d, self.facing, info.damage);
         self.addComboHit(1);
         self.spawnAttackSparks(d.x + d.w / 2, d.y + 34, self.facing, info.isCrit ? 10 : 7, info.isCrit ? '#ffe066' : null);
-        if (AjunGame.Vfx) AjunGame.Vfx.spawnBurst(d.x + d.w / 2, d.y + 36, info.isCrit ? '#ffe066' : '#fff3bf', info.isCrit ? 32 : 22, 7);
+        if (AjunGame.Vfx) {
+          AjunGame.Vfx.spawnBurst(
+            d.x + d.w / 2, d.y + 36,
+            info.isCrit ? '#ffe066' : ((charVfxCfg && charVfxCfg.primary) || '#fff3bf'),
+            info.isCrit ? 34 : 24,
+            (charVfxCfg && charVfxCfg.burstSpikes) || 7
+          );
+        }
         self.spawnPopup(d.x + d.w / 2, d.y - 12, info.damage + (info.isCrit ? ' 치명!' : '!'), info.isCrit ? '#ffe066' : '#fff3bf', info.isCrit ? 1.25 : 1.0);
         if (self.attackDir === 'down') {
           self.vy = -pCfg.pogoBounceSpeed * (wp.pogoMult || 1);
@@ -1206,19 +1412,81 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
 
     // 2) 몬스터 & 보스 타격
     var targets = (combatHooks && combatHooks.getTargets) ? combatHooks.getTargets() : [];
+    var curCharId = (self.character && self.character.id) || 'kini';
     targets.forEach(function (t) {
       if (t.dead || t.spawnDelay > 0 || self.attackHitSet[t.id]) return;
       if (activeBox.x < t.x + t.w && activeBox.x + activeBox.w > t.x && activeBox.y < t.y + t.h && activeBox.y + activeBox.h > t.y) {
         self.attackHitSet[t.id] = true;
-        var isFin = self.comboStep === 0 && self.attackDir === 'side';
+        var isFin = (self.activeAttackCombo === 2 || (self.comboStep === 0 && self.attackDir === 'side'));
         var info = self.getAttackDamageInfo(isFin, self.attackDir);
         var kbMult = (boon.knockbackMult || 1) * (wp.knockbackMult || 1);
+        if (curCharId === 'makeobi' && self.activeAttackCombo === 1) kbMult *= 2.4;
         var hitOpts = {
-          armorPierce: Boolean(wp.armorPierce),
+          armorPierce: Boolean(wp.armorPierce) || curCharId === 'lug',
           staggerMult: (wp.staggerMult || 1) * (self.activeAttackIsCharge ? 1.5 : 1)
         };
+        var wasCharged = t.chargedTimer > 0;
+        var wasBurning = t.burnTimer > 0;
         combatHooks.damageTarget(t, info.damage, self.facing * kbMult, info.isCrit, null, self.attackDir, hitOpts);
         self.addComboHit(1);
+
+        // 4) 또르 (전기): 대전 표식 & 3타/대전 대상 연쇄 방전 + 짧은 기절
+        if (curCharId === 'tor') {
+          t.chargedTimer = 4.0;
+          if (isFin || wasCharged) {
+            var discDmg = 14 + (b.lightningBonus || 0);
+            targets.forEach(function (nt) {
+              if (nt.dead || nt.spawnDelay > 0 || nt.id === t.id || !(nt.chargedTimer > 0)) return;
+              if (Math.hypot((nt.x + nt.w / 2) - (t.x + t.w / 2), (nt.y + nt.h / 2) - (t.y + t.h / 2)) <= 360) {
+                self.addLightningArc(t.x + t.w / 2, t.y + t.h / 2, nt.x + nt.w / 2, nt.y + nt.h / 2, '#ffe066');
+                combatHooks.damageTarget(nt, discDmg, self.facing * 0.4, false, '감전 방전 ' + discDmg);
+                if (!nt.isBoss) nt.stunTimer = Math.max(nt.stunTimer || 0, 0.45);
+              }
+            });
+            if (!t.isBoss) t.stunTimer = Math.max(t.stunTimer || 0, 0.45);
+          }
+        }
+
+        // 6) 아토미 (원자): 3타 통통 튀는 원자 파편 3개 분열
+        if (curCharId === 'atomy' && isFin && self.attackDir === 'side') {
+          for (var ai = 0; ai < 3; ai++) {
+            var skipHit = {};
+            skipHit[t.id] = true;
+            self.spawnProjectile('atom_cluster', Math.max(10, Math.round(info.damage * 0.45)), '#fab005', 0, 15, {
+              x: t.x + t.w / 2,
+              y: t.y + t.h / 2 - 6,
+              vx: self.facing * (180 + ai * 90),
+              vy: -260 - ai * 80,
+              gravity: 900,
+              bouncesLeft: 1,
+              life: 0.85,
+              pierce: false,
+              hitSet: skipHit
+            });
+          }
+        }
+
+        // 7) 히트랩터 (열): 화상(DoT) 누적 + 불타는 적 3타 열폭발
+        if (curCharId === 'heatraptor') {
+          t.burnTimer = 3.2;
+          t.burnTick = t.burnTick > 0 ? t.burnTick : 0.45;
+          t.burnDmg = Math.max(6, Math.round(info.damage * 0.28));
+          if (isFin && wasBurning) {
+            var thermDmg = Math.round(info.damage * 0.85);
+            self.spawnShockwave(t.x + t.w / 2, t.y + t.h / 2, 155, '#ff6b6b', '열폭발!', thermDmg, 180, 'flame');
+          }
+        }
+
+        // 8) 티모스 (시간): 슬로우 + 0.55초 시간차 2단 피해 예약
+        if (curCharId === 'timos') {
+          t.slowTimer = Math.max(t.slowTimer || 0, 1.8);
+          self.timeEchoes.push({
+            target: t,
+            timer: 0.55,
+            maxTimer: 0.55,
+            damage: Math.max(8, Math.round(info.damage * 0.48))
+          });
+        }
 
         if (self.attackDir === 'down') {
           self.vy = -pCfg.pogoBounceSpeed * (wp.pogoMult || 1);
@@ -1234,7 +1502,12 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
         self.lastHitStop = self.activeAttackIsCharge ? 0.062 : (info.isCrit || isFin ? 0.042 : 0.025);
         self.spawnAttackSparks(t.x + t.w / 2, t.y + t.h / 2, self.facing, info.isCrit ? 11 : 7, info.isCrit ? '#ffe066' : null);
         if (AjunGame.Vfx) {
-          AjunGame.Vfx.spawnBurst(t.x + t.w / 2, t.y + t.h / 2, info.isCrit ? '#ffe066' : (self.character.primaryColor || '#ff922b'), info.isCrit ? 40 : 26, info.isCrit ? 9 : 7);
+          AjunGame.Vfx.spawnBurst(
+            t.x + t.w / 2, t.y + t.h / 2,
+            info.isCrit ? '#ffe066' : ((charVfxCfg && charVfxCfg.primary) || self.character.primaryColor || '#ff922b'),
+            info.isCrit ? 40 : 28,
+            info.isCrit ? Math.max(9, (charVfxCfg && charVfxCfg.burstSpikes) || 9) : ((charVfxCfg && charVfxCfg.burstSpikes) || 7)
+          );
         }
         if (camera) {
           camera.addShake(info.isCrit || isFin ? 5.8 : 3.2, 0.09);
@@ -1270,7 +1543,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
         if ((isFin && boon.combo3FireBurst) || ((isFin || info.isCrit) && boon.duoFusionCore)) {
           var burstLabel = boon.duoFusionCore ? '핵융합 폭발!' : '열 폭발!';
           var burstDmg = (boon.burstDamage || 20) + (boon.duoFusionCore ? 18 : 0);
-          self.spawnShockwave(t.x + t.w / 2, t.y + t.h / 2, boon.duoFusionCore ? 145 : (boon.burstRadius || 110), '#ff6b6b', burstLabel, burstDmg, 140);
+          self.spawnShockwave(t.x + t.w / 2, t.y + t.h / 2, boon.duoFusionCore ? 145 : (boon.burstRadius || 110), '#ff6b6b', burstLabel, burstDmg, 140, 'flame');
         }
 
         // 러더퍼드 치명타 원자핵 산란
@@ -1297,8 +1570,78 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     });
   }
 
-  // 투사체 업데이트 (부메랑 되돌아오기 + 전자기장 폭풍 번개 + 패리 그로기)
+  // 상태이상 틱 (화상 DoT · 대전 타이머 · 티모스 시간차 메아리)
+  var allTargets = (combatHooks && combatHooks.getTargets) ? combatHooks.getTargets() : [];
+  allTargets.forEach(function (et) {
+    if (et.dead) return;
+    if (et.chargedTimer > 0) et.chargedTimer = Math.max(0, et.chargedTimer - dt);
+    if (et.burnTimer > 0) {
+      et.burnTimer = Math.max(0, et.burnTimer - dt);
+      et.burnTick = (et.burnTick || 0.45) - dt;
+      if (et.burnTick <= 0 && combatHooks && combatHooks.damageTarget) {
+        et.burnTick = 0.45;
+        combatHooks.damageTarget(et, et.burnDmg || 6, 0, false, '화상 ' + (et.burnDmg || 6));
+      }
+    }
+  });
+  this.timeEchoes = this.timeEchoes.filter(function (ec) {
+    if (!ec.target || ec.target.dead) return false;
+    ec.timer -= dt;
+    if (ec.timer <= 0) {
+      var ecx = ec.target.x + ec.target.w / 2;
+      var ecy = ec.target.y + ec.target.h / 2;
+      if (combatHooks && combatHooks.damageTarget) {
+        combatHooks.damageTarget(ec.target, ec.damage, 0, true, '시간차!');
+      }
+      if (AjunGame.Vfx) AjunGame.Vfx.spawnBurst(ecx, ecy, '#9775fa', 26, 8);
+      self.spawnShockwave(ecx, ecy, 58, '#ffd43b', null, 0, 0, 'time');
+      return false;
+    }
+    return true;
+  });
+
+  // 투사체 업데이트 (부메랑 + 메아리 반사 + 유도 + 테슬라 구체 + 바운스 + 낙하 사과 + 패리 그로기)
   this.projectiles = this.projectiles.filter(function (pr) {
+    var targets = (combatHooks && combatHooks.getTargets) ? combatHooks.getTargets() : [];
+
+    // 10) 에노스 유도 에너지 구체
+    if (pr.homing && targets.length) {
+      var hBest = null;
+      var hDist = 560;
+      for (var hi = 0; hi < targets.length; hi++) {
+        var ht = targets[hi];
+        if (ht.dead || ht.spawnDelay > 0 || pr.hitSet[ht.id]) continue;
+        var d = Math.hypot((ht.x + ht.w / 2) - pr.x, (ht.y + ht.h / 2) - pr.y);
+        if (d < hDist) { hDist = d; hBest = ht; }
+      }
+      if (hBest) {
+        var curSpd = Math.max(360, Math.hypot(pr.vx, pr.vy));
+        var desVx = ((hBest.x + hBest.w / 2) - pr.x) / Math.max(1, hDist) * curSpd;
+        var desVy = ((hBest.y + hBest.h / 2) - pr.y) / Math.max(1, hDist) * curSpd;
+        var steer = Math.min(1, dt * 7.5);
+        pr.vx += (desVx - pr.vx) * steer;
+        pr.vy += (desVy - pr.vy) * steer;
+        pr.facing = pr.vx >= 0 ? 1 : -1;
+      }
+    }
+
+    // 4) 또르 테슬라 구체 주기적 번개 방전
+    if (pr.teslaPulseTimer != null) {
+      pr.teslaPulseTimer -= dt;
+      if (pr.teslaPulseTimer <= 0) {
+        pr.teslaPulseTimer = 0.24;
+        for (var zi = 0; zi < targets.length; zi++) {
+          var zt = targets[zi];
+          if (zt.dead || zt.spawnDelay > 0) continue;
+          if (Math.hypot((zt.x + zt.w / 2) - pr.x, (zt.y + zt.h / 2) - pr.y) <= 190) {
+            self.addLightningArc(pr.x, pr.y, zt.x + zt.w / 2, zt.y + zt.h / 2, '#ffe066');
+            if (combatHooks && combatHooks.damageTarget) combatHooks.damageTarget(zt, Math.max(10, Math.round(pr.damage * 0.45)), 0, false, '테슬라!');
+            break;
+          }
+        }
+      }
+    }
+
     if (pr.returning && pr.life < pr.maxLife * 0.55) {
       var backDx = (self.x + self.w / 2) - pr.x;
       var backDy = (self.y + self.h / 2) - pr.y;
@@ -1312,23 +1655,58 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     pr.y += pr.vy * dt;
     pr.life -= dt;
 
+    // 5) 하니 음파 메아리 반사 (벽 또는 460px 도달)
+    if (pr.echoBounces > 0 && (pr.x < 24 || pr.x > self.world.width - 24 || Math.abs(pr.x - (pr.originX || pr.x)) >= 460)) {
+      pr.vx = -pr.vx;
+      pr.facing = -pr.facing;
+      pr.originX = pr.x;
+      pr.echoBounces -= 1;
+      pr.hitSet = {};
+      self.spawnPopup(pr.x, pr.y - 20, '메아리!', '#74c0fc', 0.92);
+    }
+
+    // 6) 아토미 원자 파편 바닥 바운스
+    if (pr.bouncesLeft > 0 && pr.y >= self.world.groundY - 8 && pr.vy > 0) {
+      pr.y = self.world.groundY - 8;
+      pr.vy = -Math.abs(pr.vy) * 0.62;
+      pr.bouncesLeft -= 1;
+      pr.hitSet = {};
+    }
+
+    // 2) 그라몽 낙하 사과 바닥 충돌 → 중력 충격파!
+    if (pr.kind === 'gravity_apple' && pr.y >= self.world.groundY - 12) {
+      self.spawnShockwave(pr.x, self.world.groundY, 135, '#74c66b', '사과 쿵!', Math.max(22, pr.damage), 280, 'gravity');
+      if (camera) camera.addShake(6, 0.14);
+      return false;
+    }
+
     if (pr.kind === 'orbital_meteor' && pr.y >= self.world.groundY - 12) {
       self.spawnShockwave(pr.x, self.world.groundY, 105, '#ffd43b', null, Math.round(pr.damage * 0.7), 180);
       return false;
     }
 
     var alive = true;
-    var targets = (combatHooks && combatHooks.getTargets) ? combatHooks.getTargets() : [];
     for (var ti = 0; ti < targets.length; ti++) {
       var t = targets[ti];
       if (t.dead || t.spawnDelay > 0 || pr.hitSet[t.id]) continue;
       if (pr.x + pr.radius > t.x && pr.x - pr.radius < t.x + t.w && pr.y + pr.radius > t.y && pr.y - pr.radius < t.y + t.h) {
         pr.hitSet[t.id] = true;
         var pOpts = pr.staggerBonus ? { staggerMult: 1 + pr.staggerBonus * 2, armorPierce: true } : null;
-        combatHooks.damageTarget(t, pr.damage, pr.facing * 0.7, pr.kind === 'spell' || pr.kind === 'parry_reflect', null, 'side', pOpts);
+        combatHooks.damageTarget(t, pr.damage, pr.facing * 0.7 * (pr.knockbackMult || 1), pr.kind === 'spell' || pr.kind === 'parry_reflect', null, 'side', pOpts);
         self.addComboHit(1);
         self.spawnAttackSparks(pr.x, pr.y, pr.facing, 6, pr.primaryColor);
         self.gainSoul(8);
+
+        if (pr.kind === 'flame_burst') {
+          t.burnTimer = 3.2;
+          t.burnTick = t.burnTick > 0 ? t.burnTick : 0.45;
+          t.burnDmg = Math.max(6, Math.round(pr.damage * 0.3));
+        }
+        if (pr.kind === 'gravity_apple') {
+          self.spawnShockwave(pr.x, pr.y, 135, '#74c66b', '사과 쿵!', Math.max(22, pr.damage), 280, 'gravity');
+          alive = false;
+          break;
+        }
 
         // 듀오: 패러데이×맥스웰 전자기장 폭풍 (파동에 3연쇄 번개!)
         if (boon.duoEmStorm && (pr.kind === 'twin_wave' || pr.kind === 'sound_wave' || pr.kind === 'crescent' || pr.kind === 'spell')) {
@@ -1353,6 +1731,7 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
 
   // 충격파 업데이트
   this.shockwaves = this.shockwaves.filter(function (sw) {
+    if (sw.frozen) return true;
     sw.life -= dt;
     var prog = 1 - sw.life / sw.maxLife;
     sw.radius = 12 + (sw.maxRadius - 12) * Math.min(1, prog);
@@ -1387,14 +1766,19 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     return a.life > 0;
   });
 
-  if (this.slashVfx) {
+  if (this.slashVfx && !this.slashVfx.frozen) {
     this.slashVfx.timer -= dt;
     if (this.slashVfx.timer <= 0) this.slashVfx = null;
   }
   this.lightningArcs = this.lightningArcs.filter(function (l) { l.life -= dt; return l.life > 0; });
   this.particles = this.particles.filter(function (pt) {
+    if (pt.frozen) return true;
     pt.x += pt.vx * dt; pt.y += pt.vy * dt;
-    if (pt.kind !== 'streak') pt.vy += (pt.kind === 'star' ? 180 : 420) * dt;
+    if (pt.vRot) pt.rot = (pt.rot || 0) + pt.vRot * dt;
+    if (pt.kind !== 'streak') {
+      var grav = pt.kind === 'flame_drop' ? -80 : (pt.kind === 'music_note' ? 20 : (pt.kind === 'wind_ribbon' ? 40 : (pt.kind === 'star' ? 180 : 420)));
+      pt.vy += grav * dt;
+    }
     pt.life -= dt;
     return pt.life > 0;
   });
