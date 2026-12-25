@@ -36,7 +36,10 @@ AjunGame.Save = (function () {
     defeatedBosses: [],
     bestKills: 0,
     bestTimeSec: 0,
-    totalRuns: 0
+    bestCombo: 0,
+    totalRuns: 0,
+    difficultyMode: 'cheer',
+    godModeStacks: 0
   };
 
   function clone(obj) {
@@ -62,7 +65,10 @@ AjunGame.Save = (function () {
     p.highestStageCleared = Math.max(0, Math.min(10, Number(p.highestStageCleared) || 0));
     p.bestKills = Math.max(0, Number(p.bestKills) || 0);
     p.bestTimeSec = Math.max(0, Number(p.bestTimeSec) || 0);
+    p.bestCombo = Math.max(0, Number(p.bestCombo) || 0);
     p.totalRuns = Math.max(0, Number(p.totalRuns) || 0);
+    p.difficultyMode = (p.difficultyMode === 'normal' || p.difficultyMode === 'challenge' || p.difficultyMode === 'cheer') ? p.difficultyMode : 'cheer';
+    p.godModeStacks = Math.max(0, Math.min(7, Math.round(Number(p.godModeStacks) || 0)));
     return p;
   }
 
@@ -91,6 +97,10 @@ AjunGame.Save = (function () {
       equippedWeaponId: 'wood_sword',
       activeBoons: [],
       deathDefiancesLeft: 0,
+      rerollsLeft: 1,
+      maxCombo: 0,
+      parryCount: 0,
+      perfectDodgeCount: 0,
       runKills: 0,
       bossesKilled: 0,
       earnedStarShards: 0,
@@ -426,6 +436,7 @@ AjunGame.Save = (function () {
   function startNewRun(stageIndex, nightChallenge) {
     var startCoins = getUpgradeLevel('starting_coins') * 50;
     var ddLevel = getUpgradeLevel('death_defiance');
+    var extraReroll = getUpgradeLevel('loot_luck') >= 3 ? 1 : 0;
     run = {
       active: true,
       inBasecamp: false,
@@ -439,6 +450,10 @@ AjunGame.Save = (function () {
       equippedWeaponId: 'wood_sword',
       activeBoons: [],
       deathDefiancesLeft: ddLevel,
+      rerollsLeft: 1 + extraReroll,
+      maxCombo: 0,
+      parryCount: 0,
+      perfectDodgeCount: 0,
       runKills: 0,
       bossesKilled: 0,
       earnedStarShards: 0,
@@ -470,8 +485,16 @@ AjunGame.Save = (function () {
 
     var isNewKillRecord = run.runKills > (persist.bestKills || 0);
     var isNewTimeRecord = elapsed > (persist.bestTimeSec || 0);
+    var isNewComboRecord = (run.maxCombo || 0) > (persist.bestCombo || 0);
     if (isNewKillRecord) persist.bestKills = run.runKills;
     if (isNewTimeRecord) persist.bestTimeSec = elapsed;
+    if (isNewComboRecord) persist.bestCombo = run.maxCombo || 0;
+
+    var cheerShieldGained = 0;
+    if ((reason || 'defeat') === 'defeat' && persist.difficultyMode === 'cheer' && (persist.godModeStacks || 0) < 7) {
+      persist.godModeStacks = (persist.godModeStacks || 0) + 1;
+      cheerShieldGained = 4;
+    }
 
     var report = {
       reason: reason || 'defeat',
@@ -486,8 +509,15 @@ AjunGame.Save = (function () {
       earnedStarShards: run.earnedStarShards,
       earnedPermGold: run.earnedPermGold,
       boonCount: run.activeBoons.length,
+      maxCombo: run.maxCombo || 0,
+      parryCount: run.parryCount || 0,
+      perfectDodgeCount: run.perfectDodgeCount || 0,
+      difficultyMode: persist.difficultyMode || 'cheer',
+      cheerShieldPct: getCheerShieldPct(),
+      cheerShieldGained: cheerShieldGained,
       isNewKillRecord: isNewKillRecord,
-      isNewTimeRecord: isNewTimeRecord
+      isNewTimeRecord: isNewTimeRecord,
+      isNewComboRecord: isNewComboRecord
     };
 
     run.active = false;
@@ -498,6 +528,10 @@ AjunGame.Save = (function () {
     run.craftedWeapons = ['wood_sword'];
     run.equippedWeaponId = 'wood_sword';
     run.activeBoons = [];
+    run.rerollsLeft = 1 + (getUpgradeLevel('loot_luck') >= 3 ? 1 : 0);
+    run.maxCombo = 0;
+    run.parryCount = 0;
+    run.perfectDodgeCount = 0;
     run.runKills = 0;
     run.bossesKilled = 0;
     run.earnedStarShards = 0;
@@ -665,6 +699,76 @@ AjunGame.Save = (function () {
     return { ok: true, placed: idx === -1 };
   }
 
+  // ==================== 난이도 · 응원 보호막 · 기록 API ====================
+  function getDifficultyMode() {
+    var m = persist.difficultyMode;
+    return (m === 'normal' || m === 'challenge' || m === 'cheer') ? m : 'cheer';
+  }
+
+  function setDifficultyMode(mode) {
+    if (mode !== 'cheer' && mode !== 'normal' && mode !== 'challenge') return false;
+    persist.difficultyMode = mode;
+    save();
+    return true;
+  }
+
+  function getDifficultyConfig() {
+    var table = (window.GAME_CONFIG && window.GAME_CONFIG.DIFFICULTY) || {};
+    var mode = getDifficultyMode();
+    return table[mode] || {
+      id: mode,
+      name: mode === 'challenge' ? '아빠 챌린지' : (mode === 'normal' ? '표준 모험' : '아준이 응원 모드'),
+      desc: '',
+      damageTakenBase: mode === 'challenge' ? 1.28 : (mode === 'normal' ? 1.0 : 0.76),
+      cheerStep: 0.04,
+      cheerMax: 0.40,
+      enemyScale: mode === 'challenge' ? 1.28 : (mode === 'normal' ? 1.0 : 0.90),
+      rewardMult: mode === 'challenge' ? 1.5 : 1.0,
+      parryGraceBonus: mode === 'cheer' ? 14 : (mode === 'normal' ? 4 : 0)
+    };
+  }
+
+  function getCheerShieldPct() {
+    if (getDifficultyMode() !== 'cheer') return 0;
+    var stacks = Math.max(0, Math.min(7, Math.round(Number(persist.godModeStacks) || 0)));
+    return Math.min(40, 12 + stacks * 4);
+  }
+
+  function getDamageTakenMult() {
+    if (getDifficultyMode() === 'cheer') {
+      return Math.max(0.60, 1 - getCheerShieldPct() / 100);
+    }
+    return getDifficultyConfig().damageTakenBase || 1.0;
+  }
+
+  function getEnemyScaleMult() {
+    return getDifficultyConfig().enemyScale || 1.0;
+  }
+
+  function getRewardMult() {
+    return getDifficultyConfig().rewardMult || 1.0;
+  }
+
+  function useReroll() {
+    if ((run.rerollsLeft || 0) <= 0) return false;
+    run.rerollsLeft -= 1;
+    return true;
+  }
+
+  function recordCombo(n) {
+    var val = Math.max(0, Math.round(Number(n) || 0));
+    if (val > (run.maxCombo || 0)) run.maxCombo = val;
+    if (val > (persist.bestCombo || 0)) persist.bestCombo = val;
+  }
+
+  function recordParry() {
+    run.parryCount = (run.parryCount || 0) + 1;
+  }
+
+  function recordPerfectDodge() {
+    run.perfectDodgeCount = (run.perfectDodgeCount || 0) + 1;
+  }
+
   function getBoonEffects() {
     var eff = {
       moveSpeedMult: 1,
@@ -703,59 +807,68 @@ AjunGame.Save = (function () {
       critScatterCount: 0,
       scatterDamage: 0,
       finisherScaleMult: 1,
-      finisherRadiusBonus: 0
+      finisherRadiusBonus: 0,
+      duoOrbitalDrop: false,
+      duoEmStorm: false,
+      duoFusionCore: false,
+      duoQuantumFlash: false
     };
     run.activeBoons.forEach(function (b) {
       var e = b.effect || {};
-      if (e.moveSpeedMult) eff.moveSpeedMult *= e.moveSpeedMult;
-      if (e.jumpForceMult) eff.jumpForceMult *= e.jumpForceMult;
-      if (e.airControlMult) eff.airControlMult *= e.airControlMult;
-      if (e.airAttackMult) eff.airAttackMult *= e.airAttackMult;
-      if (e.fallingBonusDamage) eff.fallingBonusDamage += e.fallingBonusDamage;
+      var rm = Number(b.rarityMult) || 1;
+      if (e.moveSpeedMult) eff.moveSpeedMult *= 1 + (e.moveSpeedMult - 1) * rm;
+      if (e.jumpForceMult) eff.jumpForceMult *= 1 + (e.jumpForceMult - 1) * rm;
+      if (e.airControlMult) eff.airControlMult *= 1 + (e.airControlMult - 1) * rm;
+      if (e.airAttackMult) eff.airAttackMult *= 1 + (e.airAttackMult - 1) * rm;
+      if (e.fallingBonusDamage) eff.fallingBonusDamage += Math.round(e.fallingBonusDamage * rm);
       if (e.landingShockwave) {
         eff.landingShockwave = true;
         eff.shockwaveRadius = Math.max(eff.shockwaveRadius, e.shockwaveRadius || 120);
-        eff.shockwaveDamage += e.shockwaveDamage || 16;
+        eff.shockwaveDamage += Math.round((e.shockwaveDamage || 16) * rm);
         eff.airborneForce = Math.max(eff.airborneForce, e.airborneForce || 280);
       }
-      if (e.knockbackMult) eff.knockbackMult *= e.knockbackMult;
-      if (e.attackDamageBonus) eff.attackDamageBonus += e.attackDamageBonus;
-      if (e.attackDamageMult) eff.attackDamageMult *= e.attackDamageMult;
+      if (e.knockbackMult) eff.knockbackMult *= 1 + (e.knockbackMult - 1) * rm;
+      if (e.attackDamageBonus) eff.attackDamageBonus += Math.round(e.attackDamageBonus * rm);
+      if (e.attackDamageMult) eff.attackDamageMult *= 1 + (e.attackDamageMult - 1) * rm;
       if (e.chainLightning) {
         eff.chainLightning = true;
-        eff.lightningDamage += e.lightningDamage || 12;
+        eff.lightningDamage += Math.round((e.lightningDamage || 12) * rm);
         eff.lightningChains = Math.max(eff.lightningChains, e.lightningChains || 2);
         eff.lightningRange = Math.max(eff.lightningRange, e.lightningRange || 170);
       }
-      if (e.magnetRadiusBonus) eff.magnetRadiusBonus += e.magnetRadiusBonus;
-      if (e.dropRateMult) eff.dropRateMult *= e.dropRateMult;
+      if (e.magnetRadiusBonus) eff.magnetRadiusBonus += Math.round(e.magnetRadiusBonus * rm);
+      if (e.dropRateMult) eff.dropRateMult *= 1 + (e.dropRateMult - 1) * rm;
       if (e.combo3FireBurst) {
         eff.combo3FireBurst = true;
         eff.burstRadius = Math.max(eff.burstRadius, e.burstRadius || 110);
-        eff.burstDamage += e.burstDamage || 20;
+        eff.burstDamage += Math.round((e.burstDamage || 20) * rm);
       }
-      if (e.healOnKill) eff.healOnKill += e.healOnKill;
+      if (e.healOnKill) eff.healOnKill += Math.round(e.healOnKill * rm);
       if (e.twinWave) {
         eff.twinWave = true;
-        eff.waveDamageRatio = Math.max(eff.waveDamageRatio, e.waveDamageRatio || 0.55);
-        eff.attackRangeBonus += e.attackRangeBonus || 26;
+        eff.waveDamageRatio = Math.max(eff.waveDamageRatio, (e.waveDamageRatio || 0.55) * (rm > 1 ? 1 + (rm - 1) * 0.5 : 1));
+        eff.attackRangeBonus += Math.round((e.attackRangeBonus || 26) * rm);
       }
-      if (e.shieldCooldown) eff.shieldCooldown = e.shieldCooldown;
+      if (e.shieldCooldown) eff.shieldCooldown = Math.max(8, Math.round(e.shieldCooldown / (rm > 1 ? 1 + (rm - 1) * 0.4 : 1)));
       if (e.dashAfterimageDamage) {
-        eff.dashAfterimageDamage += e.dashAfterimageDamage;
+        eff.dashAfterimageDamage += Math.round(e.dashAfterimageDamage * rm);
         eff.slowFactor = Math.min(eff.slowFactor, e.slowFactor || 0.5);
         eff.slowDuration = Math.max(eff.slowDuration, e.slowDuration || 2.0);
       }
-      if (e.dashCooldownMult) eff.dashCooldownMult *= e.dashCooldownMult;
-      if (e.invulnBonusSec) eff.invulnBonusSec += e.invulnBonusSec;
+      if (e.dashCooldownMult) eff.dashCooldownMult *= Math.max(0.55, 1 - (1 - e.dashCooldownMult) * rm);
+      if (e.invulnBonusSec) eff.invulnBonusSec += e.invulnBonusSec * rm;
       if (e.guaranteedCritAfterDash) eff.guaranteedCritAfterDash = true;
-      if (e.critChanceBonus) eff.critChanceBonus += e.critChanceBonus;
+      if (e.critChanceBonus) eff.critChanceBonus += e.critChanceBonus * rm;
       if (e.critScatterCount) {
         eff.critScatterCount = Math.max(eff.critScatterCount, e.critScatterCount);
-        eff.scatterDamage += e.scatterDamage || 11;
+        eff.scatterDamage += Math.round((e.scatterDamage || 11) * rm);
       }
-      if (e.finisherScaleMult) eff.finisherScaleMult *= e.finisherScaleMult;
-      if (e.finisherRadiusBonus) eff.finisherRadiusBonus += e.finisherRadiusBonus;
+      if (e.finisherScaleMult) eff.finisherScaleMult *= 1 + (e.finisherScaleMult - 1) * rm;
+      if (e.finisherRadiusBonus) eff.finisherRadiusBonus += Math.round(e.finisherRadiusBonus * rm);
+      if (e.duoOrbitalDrop) eff.duoOrbitalDrop = true;
+      if (e.duoEmStorm) eff.duoEmStorm = true;
+      if (e.duoFusionCore) eff.duoFusionCore = true;
+      if (e.duoQuantumFlash) eff.duoQuantumFlash = true;
     });
     return eff;
   }
@@ -776,6 +889,17 @@ AjunGame.Save = (function () {
     resetSlot: resetSlot,
     exportSlotCode: exportSlotCode,
     importSlotCode: importSlotCode,
+    getDifficultyMode: getDifficultyMode,
+    setDifficultyMode: setDifficultyMode,
+    getDifficultyConfig: getDifficultyConfig,
+    getCheerShieldPct: getCheerShieldPct,
+    getDamageTakenMult: getDamageTakenMult,
+    getEnemyScaleMult: getEnemyScaleMult,
+    getRewardMult: getRewardMult,
+    useReroll: useReroll,
+    recordCombo: recordCombo,
+    recordParry: recordParry,
+    recordPerfectDodge: recordPerfectDodge,
     getUpgradeLevel: getUpgradeLevel,
     getUpgradeCost: getUpgradeCost,
     buyMirrorUpgrade: buyMirrorUpgrade,

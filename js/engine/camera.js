@@ -15,6 +15,11 @@ AjunGame.Camera = function (worldWidth, worldHeight) {
   this.shakeTimer = 0;
   this.shakeOffsetX = 0;
   this.shakeOffsetY = 0;
+  this.zoom = 1;
+  this.targetZoom = 1;
+  this.zoomTimer = 0;
+  this.punchX = 0;
+  this.punchY = 0;
 };
 
 AjunGame.Camera.prototype.setViewport = function (viewWidth, viewHeight) {
@@ -27,19 +32,41 @@ AjunGame.Camera.prototype.addShake = function (intensity, durationSec) {
   this.shakeTimer = Math.max(this.shakeTimer, durationSec);
 };
 
+AjunGame.Camera.prototype.addZoom = function (amount, durationSec) {
+  this.targetZoom = Math.min(1.12, Math.max(this.targetZoom, 1 + (amount || 0.035)));
+  this.zoomTimer = Math.max(this.zoomTimer, durationSec || 0.18);
+};
+
+AjunGame.Camera.prototype.addPunch = function (dx, dy) {
+  this.punchX = Math.max(-18, Math.min(18, this.punchX + (dx || 0)));
+  this.punchY = Math.max(-14, Math.min(14, this.punchY + (dy || 0)));
+};
+
 AjunGame.Camera.prototype.snapTo = function (target) {
   var desiredX = target.x + target.w / 2 - this.viewWidth * 0.42;
   var desiredY = target.y + target.h / 2 - this.viewHeight * 0.62;
   this.x = Math.max(0, Math.min(Math.max(0, this.worldWidth - this.viewWidth), desiredX));
   this.y = Math.max(0, Math.min(Math.max(0, this.worldHeight - this.viewHeight), desiredY));
+  this.zoom = 1;
+  this.targetZoom = 1;
+  this.zoomTimer = 0;
+  this.punchX = 0;
+  this.punchY = 0;
 };
 
-AjunGame.Camera.prototype.update = function (dt, target) {
+AjunGame.Camera.prototype.update = function (dt, target, boss) {
   var targetLook = target.facing * 88;
   this.lookAhead += (targetLook - this.lookAhead) * Math.min(1, dt * 4.5);
 
-  var desiredX = target.x + target.w / 2 + this.lookAhead - this.viewWidth * 0.46;
-  var desiredY = target.y + target.h / 2 - this.viewHeight * 0.64;
+  var focusX = target.x + target.w / 2 + this.lookAhead;
+  var focusY = target.y + target.h / 2;
+  if (boss && !boss.dead) {
+    var bossX = boss.x + boss.w / 2;
+    focusX = (target.x + target.w / 2) * 0.72 + bossX * 0.28;
+  }
+
+  var desiredX = focusX - this.viewWidth * 0.46;
+  var desiredY = focusY - this.viewHeight * 0.64;
 
   var maxX = Math.max(0, this.worldWidth - this.viewWidth);
   var maxY = Math.max(0, this.worldHeight - this.viewHeight);
@@ -50,6 +77,18 @@ AjunGame.Camera.prototype.update = function (dt, target) {
   var lerpY = Math.min(1, dt * 5.0);
   this.x += (desiredX - this.x) * lerpX;
   this.y += (desiredY - this.y) * lerpY;
+
+  if (this.zoomTimer > 0) {
+    this.zoomTimer = Math.max(0, this.zoomTimer - dt);
+    if (this.zoomTimer === 0) this.targetZoom = 1;
+  }
+  this.zoom += (this.targetZoom - this.zoom) * Math.min(1, dt * 11);
+  if (Math.abs(this.zoom - 1) < 0.0005 && this.targetZoom === 1) this.zoom = 1;
+
+  this.punchX *= Math.pow(0.001, dt);
+  this.punchY *= Math.pow(0.001, dt);
+  if (Math.abs(this.punchX) < 0.1) this.punchX = 0;
+  if (Math.abs(this.punchY) < 0.1) this.punchY = 0;
 
   if (this.shakeTimer > 0) {
     this.shakeTimer = Math.max(0, this.shakeTimer - dt);

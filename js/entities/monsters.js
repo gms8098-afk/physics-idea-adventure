@@ -1,15 +1,5 @@
 /**
- * 몬스터 스폰 · 10종 고유 AI 행동 패턴 · 적 투사체/충격파 · 피격/가드/기절/드랍 매니저
- * 1) forest_slime  : 3연속 리듬 점프 (hop)
- * 2) acorn_boar    : 모래 긁기 예고 -> 고속 멧돼지 돌진 -> 어지럼 기절 (charge)
- * 3) bouncy_frog   : 근·중거리 혀 채찍 / 원거리 포물선 높이 도약 (leap)
- * 4) leaf_fox      : 거리 유지 카이팅 + 후방 백스텝 + 회전 나뭇잎 2연발 (patrol)
- * 5) thorn_hedgehog: 가시 방어(정면 피해 감소, 공중 포고로 격파+기절!) -> 가시 구르기 돌진 (guard)
- * 6) moon_owl      : 상공 선회 -> 조준 락온 -> U자 급강하 비행 (swoop)
- * 7) shadow_wolf   : 그림자 2연타 덮치기 (1차 돌진 -> 그림자 잔상 이동 -> 2차 돌진)
- * 8) lantern_bat   : 8자 비행 -> 등불 불티 2~3개 느리게 낙하 (flutter)
- * 9) crystal_bear  : 중장갑(넉백 저항) -> 점프 내려찍기 -> 좌우 수정 충격파 (stomp)
- * 10) starlight_stag: (희귀) 3갈래 별빛 구체 발사 ↔ 오로라 질주 + 별빛 흔적 (boss_dash)
+ * 몬스터 스폰 · 10종 고유 AI 행동 패턴 · 소환 포탈 예고 · 핑크 패리 투사체 · 관통 피격 매니저
  */
 window.AjunGame = window.AjunGame || {};
 
@@ -31,7 +21,6 @@ AjunGame.Monsters = (function () {
       var nonRare = pool.filter(function (m) { return !m.isRare; });
       if (nonRare.length) pool = nonRare;
     }
-    // 1~2스테이지 낮에도 4종(슬라임·멧돼지·개구리·여우) 패턴을 모두 경험하도록 개방!
     if (stageIndex <= 1 && !isNight) {
       var early = pool.slice(0, 4);
       return early[Math.floor(Math.random() * early.length)];
@@ -39,8 +28,9 @@ AjunGame.Monsters = (function () {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  function createMonsterInstance(data, world, sx, sy, scale) {
+  function createMonsterInstance(data, world, sx, sy, scale, spawnDelay) {
     var flying = data.behavior === 'swoop' || data.behavior === 'flutter';
+    var diffScale = (AjunGame.Save && AjunGame.Save.getEnemyScaleMult) ? AjunGame.Save.getEnemyScaleMult() : 1.0;
     return {
       id: 'mon_' + (nextId++),
       data: data,
@@ -51,11 +41,12 @@ AjunGame.Monsters = (function () {
       vx: 0,
       vy: 0,
       facing: -1,
-      hp: Math.round(data.hp * scale),
-      maxHp: Math.round(data.hp * scale),
-      damage: Math.max(5, Math.round(data.damage * (0.78 + world.stageIndex * 0.08))),
+      hp: Math.max(10, Math.round(data.hp * scale * diffScale)),
+      maxHp: Math.max(10, Math.round(data.hp * scale * diffScale)),
+      damage: Math.max(4, Math.round(data.damage * (0.78 + world.stageIndex * 0.08) * diffScale)),
       flying: flying,
       grounded: !flying,
+      spawnDelay: spawnDelay || 0,
       state: 'idle',
       aiTimer: 0.75 + Math.random() * 0.9,
       telegraphTimer: 0,
@@ -91,11 +82,11 @@ AjunGame.Monsters = (function () {
       var flying = data.behavior === 'swoop' || data.behavior === 'flutter';
       var sx = 720 + Math.random() * Math.max(260, world.width - 1180);
       var sy = flying ? (world.groundY - 210 - Math.random() * 70) : (world.groundY - data.height);
-      list.push(createMonsterInstance(data, world, sx, sy, scale));
+      list.push(createMonsterInstance(data, world, sx, sy, scale, 0.45));
     }
   }
 
-  // QA 검증용: 특정 몬스터 ID 목록을 간격을 띄워 소환
+  // QA 검증용: 특정 몬스터 ID 목록을 즉시(spawnDelay=0) 간격을 띄워 소환
   function spawnSpecificList(world, ids, xStart, spacing) {
     var all = AjunGame.DATA.MONSTERS || [];
     var scale = 1 + world.stageIndex * 0.1;
@@ -105,7 +96,7 @@ AjunGame.Monsters = (function () {
       var flying = data.behavior === 'swoop' || data.behavior === 'flutter';
       var sx = (xStart || 520) + idx * (spacing || 210);
       var sy = flying ? (world.groundY - 220) : (world.groundY - data.height);
-      var m = createMonsterInstance(data, world, sx, sy, scale);
+      var m = createMonsterInstance(data, world, sx, sy, scale, 0);
       m.aiTimer = 0.22 + idx * 0.12;
       list.push(m);
     });
@@ -121,7 +112,9 @@ AjunGame.Monsters = (function () {
       gravity: opts.gravity || 0,
       radius: opts.radius || 12,
       damage: opts.damage || 8,
-      color: opts.color || '#51cf66',
+      color: opts.parryable ? '#ff66c4' : (opts.color || '#51cf66'),
+      parryable: Boolean(opts.parryable),
+      parried: false,
       life: opts.life || 2.4,
       maxLife: opts.life || 2.4,
       spin: 0
@@ -152,6 +145,7 @@ AjunGame.Monsters = (function () {
 
   function updateProjectilesAndWaves(dt, world, player, camera) {
     projectiles = projectiles.filter(function (pr) {
+      if (pr.parried) return false;
       pr.life -= dt;
       if (pr.life <= 0) return false;
       pr.vy += pr.gravity * dt;
@@ -164,6 +158,10 @@ AjunGame.Monsters = (function () {
       var pcx = player.x + player.w / 2;
       var pcy = player.y + player.h / 2;
       if (Math.hypot(pcx - pr.x, pcy - pr.y) < pr.radius + 18) {
+        if (player.invulnTimer > 0) {
+          player.tryPerfectDodge(pr.x, camera);
+          return true;
+        }
         player.takeDamage(pr.damage, pr.x, camera);
         return false;
       }
@@ -185,8 +183,12 @@ AjunGame.Monsters = (function () {
           player.y + 10 < wv.y &&
           player.y + player.h - 4 > wy
         ) {
-          wv.hitPlayer = true;
-          player.takeDamage(wv.damage, wv.x, camera);
+          if (player.invulnTimer > 0) {
+            player.tryPerfectDodge(wv.x, camera);
+          } else {
+            wv.hitPlayer = true;
+            player.takeDamage(wv.damage, wv.x, camera);
+          }
         }
       }
       return true;
@@ -200,6 +202,16 @@ AjunGame.Monsters = (function () {
     list = list.filter(function (m) {
       if (m.dead) return false;
 
+      // 소환 포탈 예고 중 (타격 불가, 완료 시 펑! 등장)
+      if (m.spawnDelay > 0) {
+        m.spawnDelay = Math.max(0, m.spawnDelay - dt);
+        if (m.spawnDelay === 0) {
+          player.spawnDust(m.x + m.w / 2, m.y + m.h / 2, 10, m.data.primaryColor || '#b197fc', 140);
+          if (AjunGame.Vfx) AjunGame.Vfx.spawnRing(m.x + m.w / 2, m.y + m.h / 2, 56, m.data.primaryColor || '#b197fc', 4);
+        }
+        return true;
+      }
+
       if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
       if (m.slowTimer > 0) m.slowTimer = Math.max(0, m.slowTimer - dt);
       var speedMult = m.slowTimer > 0 ? 0.5 : 1.0;
@@ -209,7 +221,6 @@ AjunGame.Monsters = (function () {
       var pcx = player.x + player.w / 2;
       var pcy = player.y + player.h / 2;
       var dx = pcx - mcx;
-      var dy = pcy - mcy;
       var dist = Math.abs(dx);
       var id = m.data.id;
       var beh = m.data.behavior;
@@ -229,7 +240,6 @@ AjunGame.Monsters = (function () {
         }
       }
 
-      // 1) 기절 상태 (멧돼지 돌진 후 / 고슴도치 포고 가시 격파 후)
       if (m.stunTimer > 0) {
         m.stunTimer = Math.max(0, m.stunTimer - dt);
         m.vx *= 0.84;
@@ -239,9 +249,7 @@ AjunGame.Monsters = (function () {
           m.state = 'idle';
           m.aiTimer = 0.75 + Math.random() * 0.5;
         }
-      }
-      // 2) 고슴도치 가시 방어 상태
-      else if (m.guardTimer > 0) {
+      } else if (m.guardTimer > 0) {
         m.guardTimer = Math.max(0, m.guardTimer - dt);
         m.state = 'guard';
         m.vx *= 0.82;
@@ -249,9 +257,7 @@ AjunGame.Monsters = (function () {
           m.facing = dx >= 0 ? 1 : -1;
           beginTelegraph(m, 0.45, 'roll');
         }
-      }
-      // 3) 예고(텔레그래프) 상태
-      else if (m.telegraphTimer > 0) {
+      } else if (m.telegraphTimer > 0) {
         m.telegraphTimer -= dt;
         m.vx *= 0.84;
         if (m.telegraphTimer <= 0) {
@@ -314,24 +320,25 @@ AjunGame.Monsters = (function () {
             m.shadowAlpha = 1;
           } else if (id === 'lantern_bat' || beh === 'flutter') {
             m.attackTimer = 0.55;
-            var dropCount = 2 + (Math.random() < 0.5 ? 1 : 0);
+            var dropCount = 3;
             for (var bi = 0; bi < dropCount; bi++) {
               spawnEnemyProjectile({
                 kind: 'lantern_ember',
-                x: mcx + (bi - (dropCount - 1) / 2) * 38,
+                x: mcx + (bi - 1) * 38,
                 y: mcy + 14,
-                vx: (bi - (dropCount - 1) / 2) * 65 + (Math.random() - 0.5) * 30,
+                vx: (bi - 1) * 65 + (Math.random() - 0.5) * 20,
                 vy: -40,
                 gravity: 240,
-                radius: 11,
+                radius: 12,
                 damage: Math.max(5, Math.round(m.damage * 0.8)),
                 color: '#ffb703',
+                parryable: bi === 1,
                 life: 3.0
               });
             }
           } else if (id === 'crystal_bear' || beh === 'stomp') {
             m.attackTimer = 0.95;
-            m.subStep = 1; // jumping
+            m.subStep = 1;
             m.vx = m.facing * m.data.speed * 1.1 * speedMult;
             m.vy = -600;
             m.grounded = false;
@@ -340,7 +347,7 @@ AjunGame.Monsters = (function () {
               m.attackTimer = 0.55;
               var angles = [-0.28, 0, 0.28];
               var baseAng = m.facing > 0 ? 0 : Math.PI;
-              angles.forEach(function (offset) {
+              angles.forEach(function (offset, idx) {
                 var a = baseAng + offset;
                 spawnEnemyProjectile({
                   kind: 'star_orb',
@@ -351,6 +358,7 @@ AjunGame.Monsters = (function () {
                   radius: 13,
                   damage: Math.max(6, Math.round(m.damage * 0.85)),
                   color: '#38bdf8',
+                  parryable: idx === 1,
                   life: 2.8
                 });
               });
@@ -362,9 +370,7 @@ AjunGame.Monsters = (function () {
             m.patternToggle = 1 - m.patternToggle;
           }
         }
-      }
-      // 4) 공격 실행 상태
-      else if (m.attackTimer > 0) {
+      } else if (m.attackTimer > 0) {
         m.attackTimer -= dt;
 
         if (id === 'forest_slime' || beh === 'hop') {
@@ -387,7 +393,7 @@ AjunGame.Monsters = (function () {
           }
         } else if (id === 'acorn_boar') {
           if (m.attackTimer <= 0) {
-            m.stunTimer = 0.65; // 돌진 후 미끄러지며 어지럼!
+            m.stunTimer = 0.65;
             m.vx *= 0.35;
           }
         } else if (id === 'leaf_fox' || beh === 'patrol') {
@@ -398,10 +404,11 @@ AjunGame.Monsters = (function () {
               kind: 'leaf_blade',
               x: mcx + m.facing * 24,
               y: mcy + 6,
-              vx: m.facing * 335 * speedMult,
-              radius: 12,
+              vx: m.facing * 330 * speedMult,
+              radius: 13,
               damage: Math.max(5, Math.round(m.damage * 0.85)),
               color: '#51cf66',
+              parryable: true,
               life: 2.1
             });
           }
@@ -414,26 +421,23 @@ AjunGame.Monsters = (function () {
         } else if (id === 'moon_owl' || beh === 'swoop') {
           m.diveProgress = Math.min(1, m.diveProgress + dt / 0.72);
           var t = m.diveProgress;
-          var midX = (m.diveStartX + m.diveTargetX) / 2;
           var targetEndX = m.diveStartX + (m.diveTargetX - m.diveStartX) * 1.65;
           targetEndX = Math.max(world.basecampEndX + 80, Math.min(world.width - 80, targetEndX));
-          // U자 곡선 급강하 후 상승 복귀
           var nx = m.diveStartX + (targetEndX - m.diveStartX) * t;
           var dip = Math.sin(t * Math.PI);
           var ny = m.diveStartY + (m.diveTargetY - m.diveStartY) * dip;
           m.vx = (nx - mcx) / Math.max(0.016, dt);
           m.vy = (ny - mcy) / Math.max(0.016, dt);
-          void midX;
         } else if (id === 'shadow_wolf') {
           m.subTimer -= dt;
           if (m.subStep === 1 && m.subTimer <= 0) {
-            m.subStep = 2; // 짧은 그림자 점멸
+            m.subStep = 2;
             m.subTimer = 0.24;
             m.shadowAlpha = 0.32;
             m.facing = dx >= 0 ? 1 : -1;
             m.vx = m.facing * 260 * speedMult;
           } else if (m.subStep === 2 && m.subTimer <= 0) {
-            m.subStep = 3; // 2차 덮치기!
+            m.subStep = 3;
             m.subTimer = 0.28;
             m.shadowAlpha = 1;
             m.facing = dx >= 0 ? 1 : -1;
@@ -475,9 +479,7 @@ AjunGame.Monsters = (function () {
           m.rollAngle = 0;
           m.aiTimer = 1.05 + Math.random() * 0.65;
         }
-      }
-      // 5) 기본 이동 · 간격 조절
-      else {
+      } else {
         m.state = 'idle';
         m.shadowAlpha = 1;
         m.facing = dx >= 0 ? 1 : -1;
@@ -495,7 +497,6 @@ AjunGame.Monsters = (function () {
           m.vy += (targetY - m.y) * 4.2 * dt;
           m.vy *= 0.92;
         } else if (id === 'leaf_fox') {
-          // 190~330px 거리 유지, 너무 가까우면 백스텝!
           if (dist < 155 && m.grounded) {
             m.vx = -m.facing * 260 * speedMult;
             m.vy = -290;
@@ -554,7 +555,6 @@ AjunGame.Monsters = (function () {
         m.y = Math.max(96, Math.min(world.groundY - m.h - 24, m.y));
       }
 
-      // 플레이어 접촉 피해 (기절 중에는 약간의 관용: 정지 시에도 닿으면 피해, 그림자 점멸 중엔 무피해)
       if (m.shadowAlpha > 0.5 && m.stunTimer <= 0) {
         if (
           player.x + 8 < m.x + m.w - 6 &&
@@ -573,20 +573,21 @@ AjunGame.Monsters = (function () {
     void onMonsterDeath;
   }
 
-  function damage(m, amount, knockDir, player, isCrit, label, onDeath, attackDir) {
-    if (!m || m.dead) return;
+  function damage(m, amount, knockDir, player, isCrit, label, onDeath, attackDir, opts) {
+    if (!m || m.dead || m.spawnDelay > 0) return;
+    opts = opts || {};
     var finalDmg = amount;
     var popupLabel = label;
     var popupColor = isCrit ? '#ffe066' : '#fffdf4';
 
-    // 가시 고슴도치 가시 방어: 정면 공격 40% 피해 / 공중 포고(down)는 방어 격파 + 기절 + 1.5배!
+    // 가시 고슴도치 방어: 포고 또는 관통 무기(도토리 창)는 방어 격파 + 기절 + 1.5배!
     if (m.data.id === 'thorn_hedgehog' && m.guardTimer > 0) {
-      if (attackDir === 'down') {
+      if (attackDir === 'down' || opts.armorPierce) {
         m.guardTimer = 0;
         m.stunTimer = 1.25;
         m.state = 'stun';
         finalDmg = Math.round(amount * 1.5);
-        popupLabel = '가시 격파! ' + finalDmg;
+        popupLabel = (opts.armorPierce ? '방어 관통! ' : '가시 격파! ') + finalDmg;
         popupColor = '#63e6be';
         if (AjunGame.Sound) AjunGame.Sound.crit();
       } else {
@@ -612,6 +613,7 @@ AjunGame.Monsters = (function () {
     if (m.hp <= 0) {
       m.dead = true;
       player.spawnDust(m.x + m.w / 2, m.y + m.h / 2, 12, m.data.primaryColor || '#ffd43b', 180);
+      if (AjunGame.Vfx) AjunGame.Vfx.spawnBurst(m.x + m.w / 2, m.y + m.h / 2, m.data.primaryColor || '#ffd43b', 34, 8);
       if (AjunGame.Sound) AjunGame.Sound.monsterDie();
       if (onDeath) onDeath(m);
     }

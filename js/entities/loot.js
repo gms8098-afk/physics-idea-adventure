@@ -1,5 +1,7 @@
 /**
- * 드랍 전리품(탐험 코인 50원 / 임시 재료 / 영구 별조각 / 영구 머니) 물리 & 자석 흡수 엔진
+ * 드랍 전리품(탐험 코인 50원 / 임시 재료 / 영구 별조각 / 영구 머니 / 하트 / 에너지) 물리 & 자석 흡수 엔진
+ * - RAW OS 이모지 전면 제거
+ * - 난이도 보상 배수(아빠 챌린지 +50%) 적용
  */
 window.AjunGame = window.AjunGame || {};
 
@@ -10,7 +12,7 @@ AjunGame.Loot = (function () {
   function spawnDrop(kind, x, y, amount, itemId, label) {
     items.push({
       id: 'loot_' + (nextId++),
-      kind: kind, // 'coin' | 'star' | 'gem' | 'item'
+      kind: kind, // 'coin' | 'star' | 'gem' | 'item' | 'heart' | 'soul'
       x: x,
       y: y,
       vx: (Math.random() - 0.5) * 180,
@@ -31,6 +33,7 @@ AjunGame.Loot = (function () {
     var luckLv = AjunGame.Save.getUpgradeLevel('loot_luck');
     var nightMult = isNight ? (window.GAME_CONFIG.DAY_NIGHT.nightPermanentDropMultiplier || 1.8) : 1.0;
     var dropMult = (1 + luckLv * 0.1) * (boon.dropRateMult || 1);
+    var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
 
     // 탐험 코인 (50원 감성)
     var coinMin = d.coinDrop ? d.coinDrop.min : 25;
@@ -40,12 +43,16 @@ AjunGame.Loot = (function () {
 
     // 영구 별조각
     if (Math.random() < (d.starShardChance || 0.2) * dropMult * nightMult) {
-      spawnDrop('star', cx + 10, cy, isNight ? 2 : 1);
+      spawnDrop('star', cx + 10, cy, Math.max(1, Math.round((isNight ? 2 : 1) * rewMult)));
     }
     // 영구 게임 머니
     if (Math.random() < (d.permGoldChance || 0.25) * dropMult * nightMult) {
-      spawnDrop('gem', cx - 10, cy, isNight ? 40 : 25);
+      spawnDrop('gem', cx - 10, cy, Math.round((isNight ? 40 : 25) * rewMult));
     }
+    // 가끔 회복 하트 / 이데아 에너지 드랍
+    if (Math.random() < 0.16) spawnDrop('heart', cx - 6, cy - 8, 18);
+    else if (Math.random() < 0.18) spawnDrop('soul', cx + 6, cy - 8, 20);
+
     // 재료 아이템 확률 드랍
     (d.drops || []).forEach(function (dr) {
       if (Math.random() < dr.chance * dropMult) {
@@ -56,11 +63,23 @@ AjunGame.Loot = (function () {
 
   function spawnBossLoot(boss) {
     var r = boss.data.rewards || { runCoins: 240, starShards: 8, permGold: 120 };
+    var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
     var cx = boss.x + boss.w / 2;
     var cy = boss.y + boss.h / 2;
     for (var i = 0; i < 4; i++) spawnDrop('coin', cx, cy, Math.round(r.runCoins / 4));
-    for (var s = 0; s < 3; s++) spawnDrop('star', cx, cy, Math.max(1, Math.round(r.starShards / 3)));
-    for (var g = 0; g < 3; g++) spawnDrop('gem', cx, cy, Math.max(10, Math.round(r.permGold / 3)));
+    for (var s = 0; s < 3; s++) spawnDrop('star', cx, cy, Math.max(1, Math.round((r.starShards * rewMult) / 3)));
+    for (var g = 0; g < 3; g++) spawnDrop('gem', cx, cy, Math.max(10, Math.round((r.permGold * rewMult) / 3)));
+  }
+
+  function pullAllToward(tx, ty, speed) {
+    var spd = speed || 720;
+    items.forEach(function (it) {
+      var dx = tx - it.x;
+      var dy = ty - it.y;
+      var dist = Math.max(1, Math.hypot(dx, dy));
+      it.vx = (dx / dist) * spd;
+      it.vy = (dy / dist) * spd;
+    });
   }
 
   function update(dt, world, player) {
@@ -101,12 +120,22 @@ AjunGame.Loot = (function () {
           if (AjunGame.Sound) AjunGame.Sound.coin();
         } else if (it.kind === 'star') {
           AjunGame.Save.addStarShards(it.amount);
-          player.spawnPopup(it.x, it.y - 20, '⭐ 별조각 +' + it.amount, '#74c0fc', 1.02);
+          player.spawnPopup(it.x, it.y - 20, '별조각 +' + it.amount, '#74c0fc', 1.02);
           if (AjunGame.Sound) AjunGame.Sound.star();
         } else if (it.kind === 'gem') {
           AjunGame.Save.addPermGold(it.amount);
-          player.spawnPopup(it.x, it.y - 20, '💎 영구 머니 +' + it.amount, '#69db7c', 1.02);
+          player.spawnPopup(it.x, it.y - 20, '영구 머니 +' + it.amount, '#69db7c', 1.02);
           if (AjunGame.Sound) AjunGame.Sound.gem();
+        } else if (it.kind === 'heart') {
+          var healAmt = it.amount || 18;
+          player.hp = Math.min(player.maxHp, player.hp + healAmt);
+          player.spawnPopup(it.x, it.y - 18, '체력 +' + healAmt, '#ff8787', 0.96);
+          if (AjunGame.Sound) AjunGame.Sound.potion();
+        } else if (it.kind === 'soul') {
+          var soulAmt = it.amount || 20;
+          player.gainSoul(soulAmt);
+          player.spawnPopup(it.x, it.y - 18, '에너지 +' + soulAmt, '#74c0fc', 0.96);
+          if (AjunGame.Sound) AjunGame.Sound.star();
         } else if (it.kind === 'item' && it.itemId) {
           AjunGame.Save.addRunItem(it.itemId, it.amount);
           var info = (AjunGame.DATA.ITEMS || []).find(function (x) { return x.id === it.itemId; });
@@ -126,6 +155,7 @@ AjunGame.Loot = (function () {
     spawnDrop: spawnDrop,
     spawnMonsterLoot: spawnMonsterLoot,
     spawnBossLoot: spawnBossLoot,
+    pullAllToward: pullAllToward,
     update: update,
     clear: clear
   };

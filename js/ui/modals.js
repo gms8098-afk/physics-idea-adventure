@@ -178,6 +178,7 @@ AjunGame.Modals = (function () {
         }).join(' · ');
         return '<div class="hub-card ' + (eq ? 'is-equipped' : '') + '">' +
           '<div class="hub-card-head"><span class="hub-emblem">' + ico('sword', 'ico-md') + '</span><div><strong>' + w.name + '</strong><small>공격 +' + w.damageBonus + ' · 사거리 +' + w.rangeBonus + '</small></div></div>' +
+          (w.perkLabel ? '<div class="weapon-perk-tag">' + w.perkLabel + '</div>' : '') +
           '<p>' + w.description + '</p>' +
           '<div class="hub-cost">' + (owned ? '제작 완료' : ('코인 ' + w.craftCost.runCoins + '원' + (matText ? ' · ' + matText : ''))) + '</div>' +
           '<button class="ledger-btn ' + (eq ? 'btn-moss' : (owned || canCraft ? 'btn-brass' : 'btn-stone')) + '" data-craft="' + w.id + '">' +
@@ -358,12 +359,47 @@ AjunGame.Modals = (function () {
     openModal('modal-camp');
   }
 
-  // ==================== 3. 하데스식 과학자의 축복 3두루마리 ====================
-  function pickThreeDistinctBoons() {
+  // ==================== 3. 하데스식 과학자의 축복 3두루마리 (등급 · 듀오 합체 · 리롤) ====================
+  function rollBoonRarity(isElite, isNight) {
+    var r = Math.random();
+    var epicCut = (isElite ? 0.28 : 0.10) + (isNight ? 0.08 : 0);
+    var rareCut = epicCut + (isElite ? 0.42 : 0.30);
+    if (r < epicCut) return 'epic';
+    if (r < rareCut) return 'rare';
+    return 'common';
+  }
+
+  function findEligibleDuos() {
+    var owned = AjunGame.Save.getRun().activeBoons || [];
     var ownedIds = {};
-    AjunGame.Save.getRun().activeBoons.forEach(function (b) { ownedIds[b.id] = true; });
+    var ownedSci = {};
+    owned.forEach(function (b) {
+      ownedIds[b.id] = true;
+      if (b.scientistId) ownedSci[b.scientistId] = true;
+      if (b.partnerId) ownedSci[b.partnerId] = true;
+    });
+    return (AjunGame.DATA.DUO_BOONS || []).filter(function (d) {
+      if (ownedIds[d.id]) return false;
+      return (d.requires || []).every(function (sid) { return ownedSci[sid]; });
+    });
+  }
+
+  function pickThreeDistinctBoons(forceDuo) {
+    var run = AjunGame.Save.getRun();
+    var ownedIds = {};
+    run.activeBoons.forEach(function (b) { ownedIds[b.id] = true; });
     var available = (AjunGame.DATA.BOONS || []).filter(function (b) { return !ownedIds[b.id]; });
     if (available.length < 3) available = (AjunGame.DATA.BOONS || []).slice();
+
+    var rarities = AjunGame.DATA.BOON_RARITIES || {};
+    var isElite = run.chamberRewardType === 'elite';
+    var isNight = Boolean(run.nightChallenge);
+    var picks = [];
+
+    var duos = findEligibleDuos();
+    if (duos.length > 0 && (forceDuo || Math.random() < 0.65)) {
+      picks.push(Object.assign({}, duos[0], { rarity: 'duo', rarityMult: 1.0, rarityLabel: '전설 합체' }));
+    }
 
     var bySci = {};
     available.forEach(function (b) {
@@ -371,28 +407,39 @@ AjunGame.Modals = (function () {
       bySci[b.scientistId].push(b);
     });
     var sciIds = Object.keys(bySci).sort(function () { return Math.random() - 0.5; });
-    var picks = [];
     for (var i = 0; i < sciIds.length && picks.length < 3; i++) {
       var list = bySci[sciIds[i]];
-      picks.push(list[Math.floor(Math.random() * list.length)]);
+      var raw = list[Math.floor(Math.random() * list.length)];
+      var rKey = rollBoonRarity(isElite, isNight);
+      var rMeta = rarities[rKey] || { label: '일반', mult: 1.0 };
+      picks.push(Object.assign({}, raw, {
+        rarity: rKey,
+        rarityMult: rMeta.mult || 1.0,
+        rarityLabel: rMeta.label || '일반'
+      }));
     }
     return picks;
   }
 
-  function openBoonChooser() {
-    currentBoonChoices = pickThreeDistinctBoons();
+  function renderBoonChoices(forceDuo) {
+    currentBoonChoices = pickThreeDistinctBoons(Boolean(forceDuo));
     var container = el('boon-cards');
     if (!container) return;
+    var rarities = AjunGame.DATA.BOON_RARITIES || {};
     var numerals = ['I', 'II', 'III'];
     container.innerHTML = currentBoonChoices.map(function (b, idx) {
       var sci = (AjunGame.DATA.SCIENTISTS || []).find(function (s) { return s.id === b.scientistId; }) || {};
       var pSrc = AjunGame.Assets.getScientistPortraitSrc(b.scientistId);
-      return '<button class="boon-scroll" type="button" data-boon-idx="' + idx + '" style="--boon-accent:' + b.color + '">' +
+      var rKey = b.isDuo ? 'duo' : (b.rarity || 'common');
+      var rMeta = rarities[rKey] || { label: b.rarityLabel || '일반', badgeColor: '#495057', badgeBg: '#f1f3f5' };
+      var powerNote = (b.rarityMult && b.rarityMult > 1) ? (' · 효과 ' + Math.round(b.rarityMult * 100) + '%') : '';
+      return '<button class="boon-scroll' + (b.isDuo ? ' is-duo' : '') + '" type="button" data-boon-idx="' + idx + '" style="--boon-accent:' + b.color + '">' +
         '<div class="scroll-crest">' +
           '<span class="scroll-roman">' + numerals[idx] + '</span>' +
+          '<span class="boon-rarity-pill is-' + rKey + '" style="background:' + rMeta.badgeBg + ';color:' + rMeta.badgeColor + '">' + rMeta.label + powerNote + '</span>' +
           '<div class="scroll-portrait-ring"><img src="' + pSrc + '" alt="' + b.scientist + '"></div>' +
           '<strong class="scroll-sci-name">' + b.scientist + '</strong>' +
-          '<small class="scroll-sci-era">' + (sci.era || '') + ' · ' + b.discovery + '</small>' +
+          '<small class="scroll-sci-era">' + (b.isDuo ? '합체 시너지' : ((sci.era || '') + ' · ' + b.discovery)) + '</small>' +
         '</div>' +
         '<div class="scroll-filigree"><span></span><i></i><span></span></div>' +
         '<div class="scroll-body">' +
@@ -409,6 +456,28 @@ AjunGame.Modals = (function () {
         chooseBoon(parseInt(btn.getAttribute('data-boon-idx'), 10));
       });
     });
+
+    var rerollWrap = el('boon-reroll-wrap');
+    if (rerollWrap) {
+      var left = (AjunGame.Save.getRun().rerollsLeft || 0);
+      rerollWrap.innerHTML =
+        '<button id="btn-boon-reroll" class="boon-reroll-btn" type="button"' + (left <= 0 ? ' disabled' : '') + '>' +
+          ico('sparkles', 'ico-xs') + ' 운명의 주사위 · 다시 뽑기 (' + left + '회)' +
+        '</button>';
+      var rBtn = el('btn-boon-reroll');
+      if (rBtn && left > 0) {
+        rBtn.addEventListener('click', function () {
+          if (AjunGame.Save.useReroll()) {
+            if (AjunGame.Sound) AjunGame.Sound.reroll();
+            renderBoonChoices(false);
+          }
+        });
+      }
+    }
+  }
+
+  function openBoonChooser(opts) {
+    renderBoonChoices(Boolean(opts && opts.forceDuo));
     if (AjunGame.Sound) AjunGame.Sound.boonOpen();
     openModal('modal-boon');
   }
@@ -431,6 +500,9 @@ AjunGame.Modals = (function () {
     var ss = report.elapsedSec % 60;
     var timeStr = (mm > 0 ? mm + '분 ' : '') + ss + '초';
     var lostItemCount = Object.keys(report.lostItems || {}).reduce(function (sum, k) { return sum + report.lostItems[k]; }, 0);
+    var cheerNote = report.cheerShieldGained > 0
+      ? '<div class="cheer-report-note">아준이 응원 보호막 +' + report.cheerShieldGained + '% 강화! (현재 ' + report.cheerShieldPct + '% 피해 감소)</div>'
+      : '';
 
     body.innerHTML =
       '<div class="report-banner">' +
@@ -440,8 +512,9 @@ AjunGame.Modals = (function () {
         '<div><span>도달 구역</span><b>' + stage.atomicNumber + '번 ' + stage.elementName + ' (' + (report.chamberIndex + 1) + '/4)</b></div>' +
         '<div><span>생존 시간</span><b>' + timeStr + (report.isNewTimeRecord ? ' <em>신기록</em>' : '') + '</b></div>' +
         '<div><span>물리친 몬스터</span><b>' + report.kills + '마리' + (report.isNewKillRecord ? ' <em>신기록</em>' : '') + '</b></div>' +
-        '<div><span>과학자 축복</span><b>' + report.boonCount + '개</b></div>' +
+        '<div><span>최고 콤보 · 패리</span><b>' + (report.maxCombo || 0) + '연타 · ' + (report.parryCount || 0) + '회' + (report.isNewComboRecord ? ' <em>신기록</em>' : '') + '</b></div>' +
       '</div>' +
+      cheerNote +
       '<div class="report-split">' +
         '<div class="rep-box rep-lost">' +
           '<h4>' + ico('coin', 'ico-sm') + ' 사라진 임시 재화</h4>' +
@@ -463,11 +536,14 @@ AjunGame.Modals = (function () {
   function openStageClear(bossData, hasNext) {
     var body = el('clear-body');
     if (!body) return;
+    var run = AjunGame.Save.getRun();
+    var rewMult = (AjunGame.Save.getRewardMult && AjunGame.Save.getRewardMult()) || 1;
     body.innerHTML =
       '<div class="clear-badge">' + bossData.atomicNumber + ' · ' + bossData.symbol + '</div>' +
       '<h3>' + bossData.bossName + ' 격파</h3>' +
       '<p class="sci-tip">과학 상식: ' + bossData.scienceTip + '</p>' +
-      '<div class="clear-rewards">보상 · 별조각 +' + bossData.rewards.starShards + ' / 영구 머니 +' + bossData.rewards.permGold + '</div>';
+      '<div class="clear-rewards">보상 · 별조각 +' + Math.round(bossData.rewards.starShards * rewMult) + ' / 영구 머니 +' + Math.round(bossData.rewards.permGold * rewMult) + '</div>' +
+      '<div class="clear-rewards" style="margin-top:6px;background:#fff9db">최고 콤보 ' + (run.maxCombo || 0) + '연타 · 패리 반사 ' + (run.parryCount || 0) + '회 · 완벽 회피 ' + (run.perfectDodgeCount || 0) + '회</div>';
     var nextBtn = el('btn-clear-next');
     if (nextBtn) nextBtn.style.display = hasNext ? 'inline-flex' : 'none';
     openModal('modal-stage-clear');
@@ -548,8 +624,25 @@ AjunGame.Modals = (function () {
         '</div>';
       }).join('');
 
+      var diffMode = AjunGame.Save.getDifficultyMode ? AjunGame.Save.getDifficultyMode() : 'cheer';
+      var diffTable = (window.GAME_CONFIG && window.GAME_CONFIG.DIFFICULTY) || {};
+      var cheerPct = AjunGame.Save.getCheerShieldPct ? AjunGame.Save.getCheerShieldPct() : 12;
+      var diffHtml = ['cheer', 'normal', 'challenge'].map(function (dk) {
+        var dm = diffTable[dk] || { id: dk, name: dk, desc: '' };
+        var sel = diffMode === dk;
+        var extra = dk === 'cheer' ? (' · 보호막 ' + cheerPct + '%') : (dk === 'challenge' ? ' · 보상 +50%' : '');
+        return '<button class="diff-card is-' + dk + (sel ? ' is-selected' : '') + '" type="button" data-diff-mode="' + dk + '">' +
+          '<strong>' + dm.name + (sel ? ' <span class="diff-pill">선택됨' + extra + '</span>' : '') + '</strong>' +
+          '<small>' + dm.desc + '</small>' +
+        '</button>';
+      }).join('');
+
       var backupCode = AjunGame.Save.exportSlotCode(AjunGame.Save.getActiveSlotId());
       content.innerHTML =
+        '<div class="diff-section">' +
+          '<div class="ledger-bar"><span>' + ico('shield', 'ico-sm') + ' 난이도 · 아준이 응원 모드 선택 (언제든 바꿀 수 있어요)</span></div>' +
+          '<div class="diff-grid">' + diffHtml + '</div>' +
+        '</div>' +
         '<div class="ledger-bar"><span>' + ico('save', 'ico-sm') + ' 세이브는 현재 기기 브라우저에 자동 저장되며, 아이·테스트용 <b>3개 슬롯</b>을 따로 관리할 수 있어요.</span></div>' +
         '<div class="slot-list">' + cardsHtml + '</div>' +
         '<div class="engraved-rule"></div>' +
@@ -562,6 +655,18 @@ AjunGame.Modals = (function () {
           '</div>' +
           '<p class="backup-note">다른 브라우저나 iPad로 옮길 때 코드를 복사해 메모장에 보관하면 진행 상황을 그대로 복원할 수 있습니다.</p>' +
         '</div>';
+
+      content.querySelectorAll('[data-diff-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-diff-mode');
+          if (AjunGame.Save.setDifficultyMode(mode)) {
+            if (AjunGame.Sound) AjunGame.Sound.ui();
+            var cfg = AjunGame.Save.getDifficultyConfig();
+            if (callbacks.onToast) callbacks.onToast('난이도를 "' + cfg.name + '"(으)로 바꿨어요!');
+            renderSettingsTab();
+          }
+        });
+      });
 
       content.querySelectorAll('[data-rename-slot]').forEach(function (btn) {
         btn.addEventListener('click', function () {

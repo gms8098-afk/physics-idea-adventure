@@ -246,6 +246,38 @@ AjunGame.Assets = (function () {
       ctx.restore();
     }
 
+    // 홀드 차지 강타 황금 오라
+    var chargeRatio = state.chargeRatio || 0;
+    if ((chargeRatio > 0.25 || state.chargeReady) && !isAfterimage) {
+      ctx.save();
+      var cr = 34 + chargeRatio * 14 + (state.chargeReady ? Math.sin(time * 24) * 5 : 0);
+      ctx.strokeStyle = state.chargeReady ? '#ffe066' : 'rgba(255, 212, 59, 0.78)';
+      ctx.lineWidth = state.chargeReady ? 4 : 2.6;
+      ctx.beginPath();
+      ctx.arc(0, -36, cr, 0, Math.PI * 2);
+      ctx.stroke();
+      var orbCount = state.chargeReady ? 4 : 2;
+      for (var ci = 0; ci < orbCount; ci++) {
+        var ca = time * (state.chargeReady ? 12 : 7) + ci * (Math.PI * 2 / orbCount);
+        ctx.fillStyle = state.chargeReady ? '#fffdf4' : '#ffe066';
+        drawStar(ctx, Math.cos(ca) * cr, -36 + Math.sin(ca) * (cr * 0.72), state.chargeReady ? 7 : 5);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 대시 베기 준비 광택
+    if (state.dashStrike && !isAfterimage) {
+      ctx.save();
+      ctx.strokeStyle = primary;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -36, 40, -0.7, 0.7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 할로우나이트풍 집중 회복 오라
     if (focusActive && !isAfterimage) {
       ctx.save();
@@ -314,6 +346,17 @@ AjunGame.Assets = (function () {
       ctx.fill();
     }
 
+    // 선명한 타격 플래시 링
+    if (m.hitFlash > 0) {
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.42)';
+      ctx.strokeStyle = '#fffdf6';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, -m.h * 0.5, m.w * 0.58, m.h * 0.54, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     if (m.slowTimer > 0) {
       ctx.strokeStyle = 'rgba(177, 151, 252, 0.9)';
       ctx.lineWidth = 3;
@@ -345,8 +388,11 @@ AjunGame.Assets = (function () {
       ctx.fill();
     }
 
-    if (boss.telegraphTimer > 0) {
-      ctx.scale(1.1, 0.88 + Math.sin(time * 36) * 0.04);
+    if (boss.state === 'stagger') {
+      ctx.rotate(Math.sin(time * 9) * 0.08);
+      ctx.scale(1.12, 0.84);
+    } else if (boss.state === 'telegraph') {
+      ctx.scale(1.12, 0.86 + Math.sin(time * 36) * 0.05);
     } else if (boss.hitFlash > 0) {
       ctx.scale(1.08, 0.94);
     } else {
@@ -364,6 +410,48 @@ AjunGame.Assets = (function () {
       ctx.beginPath();
       ctx.arc(0, -boss.h / 2, boss.w / 2, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    if (boss.hitFlash > 0) {
+      ctx.strokeStyle = '#fffdf6';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, -boss.h * 0.5, boss.w * 0.62, boss.h * 0.58, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 탄소(C) 다이아몬드 갑옷 오라
+    if (boss.diamondArmor) {
+      ctx.strokeStyle = '#e7f5ff';
+      ctx.fillStyle = 'rgba(116, 192, 252, 0.24)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -boss.h * 1.08);
+      ctx.lineTo(boss.w * 0.66, -boss.h * 0.5);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-boss.w * 0.66, -boss.h * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 붕소(B) 전면 육각 유리 방패 (로컬 좌표에서 -x가 정면!)
+    if (boss.shieldActive) {
+      ctx.fillStyle = 'rgba(153, 233, 242, 0.42)';
+      ctx.strokeStyle = '#3bc9db';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-boss.w * 0.62, -boss.h * 0.96);
+      ctx.lineTo(-boss.w * 0.86, -boss.h * 0.5);
+      ctx.lineTo(-boss.w * 0.62, -boss.h * 0.04);
+      ctx.lineTo(-boss.w * 0.48, -boss.h * 0.04);
+      ctx.lineTo(-boss.w * 0.72, -boss.h * 0.5);
+      ctx.lineTo(-boss.w * 0.48, -boss.h * 0.96);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
     ctx.restore();
   }

@@ -311,3 +311,81 @@ AjunGame.DATA.BOONS = [
     effect: { attackDamageMult: 1.2, finisherScaleMult: 1.35, finisherRadiusBonus: 36 }
   }
 ];
+
+AjunGame.DATA.BOON_RARITIES = {
+  common: { id: 'common', label: '일반', mult: 1.0, badgeColor: '#495057', badgeBg: '#f1f3f5' },
+  rare: { id: 'rare', label: '희귀', mult: 1.25, badgeColor: '#1971c2', badgeBg: '#d0ebff' },
+  epic: { id: 'epic', label: '영웅', mult: 1.55, badgeColor: '#7950f2', badgeBg: '#e5dbff' },
+  duo: { id: 'duo', label: '전설 합체', mult: 1.0, badgeColor: '#b45309', badgeBg: '#ffe066' }
+};
+
+AjunGame.DATA.DUO_BOONS = [
+  {
+    id: 'duo_orbital_drop',
+    isDuo: true,
+    rarity: 'duo',
+    requires: ['galileo', 'newton'],
+    scientistId: 'galileo',
+    partnerId: 'newton',
+    scientist: '갈릴레오 × 뉴턴',
+    scientistTitle: '낙하와 중력의 대합주',
+    discovery: '전설 시너지',
+    quote: '자유 낙하와 만유인력이 만나 별똥별이 쏟아진다네!',
+    name: '우주 궤도 대폭격',
+    color: '#f59f00',
+    accentColor: '#fff3bf',
+    description: '공중 공격·착지 시 하늘에서 별똥별 3개가 떨어져 주변 적을 강타해요!',
+    effect: { duoOrbitalDrop: true, attackDamageBonus: 8 }
+  },
+  {
+    id: 'duo_em_storm',
+    isDuo: true,
+    rarity: 'duo',
+    requires: ['faraday', 'maxwell'],
+    scientistId: 'faraday',
+    partnerId: 'maxwell',
+    scientist: '패러데이 × 맥스웰',
+    scientistTitle: '전기와 빛의 교향곡',
+    discovery: '전설 시너지',
+    quote: '전자기 유도 번개와 빛의 파동이 거대한 폭풍이 된다네!',
+    name: '전자기장 폭풍',
+    color: '#339af0',
+    accentColor: '#e7f5ff',
+    description: '날아가는 모든 파동·검기에 3연쇄 번개가 자동으로 휘감겨요!',
+    effect: { duoEmStorm: true, chainLightning: true, lightningDamage: 14, lightningChains: 3, lightningRange: 210 }
+  },
+  {
+    id: 'duo_fusion_core',
+    isDuo: true,
+    rarity: 'duo',
+    requires: ['joule', 'rutherford'],
+    scientistId: 'joule',
+    partnerId: 'rutherford',
+    scientist: '줄 × 러더퍼드',
+    scientistTitle: '열과 원자핵의 공명',
+    discovery: '전설 시너지',
+    quote: '작은 원자핵에 뜨거운 에너지가 모여 태양처럼 빛난다네!',
+    name: '태양 핵융합 폭발',
+    color: '#fa5252',
+    accentColor: '#ffe3e3',
+    description: '치명타와 3타마다 핵융합 대폭발이 터지고, 처치 시 체력을 4 더 회복해요!',
+    effect: { duoFusionCore: true, critChanceBonus: 0.12, healOnKill: 4 }
+  },
+  {
+    id: 'duo_quantum_flash',
+    isDuo: true,
+    rarity: 'duo',
+    requires: ['einstein', 'faraday'],
+    scientistId: 'einstein',
+    partnerId: 'faraday',
+    scientist: '아인슈타인 × 패러데이',
+    scientistTitle: '시공간과 번개의 도약',
+    discovery: '전설 시너지',
+    quote: '빛보다 빠른 회피 순간, 시공간 번개가 적을 멈춘단다!',
+    name: '광속 번개 도약',
+    color: '#845ef7',
+    accentColor: '#f3d9fa',
+    description: '회피와 완벽 회피 때마다 가장 가까운 적에게 강한 번개가 즉시 내리쳐요!',
+    effect: { duoQuantumFlash: true, dashCooldownMult: 0.84, invulnBonusSec: 0.08 }
+  }
+];

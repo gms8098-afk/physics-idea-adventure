@@ -1,5 +1,5 @@
 /**
- * 무기 제작 데이터 (총 8종)
+ * 무기 제작 데이터 (총 8종) — 각 무기 고유 물리/전투 퍽(Perk) 포함
  * 모든 재료 itemId는 items.js에 등록된 ID와 일치합니다.
  */
 window.AjunGame = window.AjunGame || {};
@@ -14,6 +14,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 0,
     cooldownMultiplier: 1.0,
     slashColor: '#fff3bf',
+    perkId: 'balanced',
+    perkLabel: '에너지 수급 +15%',
+    perk: { soulMult: 1.15 },
     assetPath: 'assets/items/wpn_wood_sword.png',
     fallbackEmoji: '🗡️',
     craftCost: { runCoins: 0, materials: [] }
@@ -26,6 +29,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 12,
     cooldownMultiplier: 1.05,
     slashColor: '#8ce99a',
+    perkId: 'bouncy',
+    perkLabel: '넉백 +45% · 포고 높이 +14%',
+    perk: { knockbackMult: 1.45, pogoMult: 1.14 },
     assetPath: 'assets/items/wpn_gel_club.png',
     fallbackEmoji: '🏓',
     craftCost: {
@@ -41,6 +47,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 34,
     cooldownMultiplier: 1.0,
     slashColor: '#ffd8a8',
+    perkId: 'pierce',
+    perkLabel: '가시·유리 방패 100% 관통',
+    perk: { armorPierce: true },
     assetPath: 'assets/items/wpn_tusk_spear.png',
     fallbackEmoji: '🔱',
     craftCost: {
@@ -59,6 +68,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 18,
     cooldownMultiplier: 0.78,
     slashColor: '#69db7c',
+    perkId: 'boomerang',
+    perkLabel: '3타마다 되돌아오는 잎날 발사',
+    perk: { finisherBoomerang: true },
     assetPath: 'assets/items/wpn_leaf_boomerang.png',
     fallbackEmoji: '🍃',
     craftCost: {
@@ -77,6 +89,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 6,
     cooldownMultiplier: 0.72,
     slashColor: '#dee2e6',
+    perkId: 'crit_edge',
+    perkLabel: '치명타 확률 +15%',
+    perk: { critChanceBonus: 0.15 },
     assetPath: 'assets/items/wpn_quill_dagger.png',
     fallbackEmoji: '⚔️',
     craftCost: {
@@ -95,6 +110,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 36,
     cooldownMultiplier: 0.9,
     slashColor: '#74c0fc',
+    perkId: 'moon_wave',
+    perkLabel: '공격마다 은빛 초승달 검기',
+    perk: { crescentWave: true },
     assetPath: 'assets/items/wpn_moon_bowblade.png',
     fallbackEmoji: '🌙',
     craftCost: {
@@ -113,6 +131,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 26,
     cooldownMultiplier: 0.8,
     slashColor: '#a5d8ff',
+    perkId: 'dash_assassin',
+    perkLabel: '대시 베기·완벽 회피 치명 +45%',
+    perk: { dashStrikeBonus: 0.45 },
     assetPath: 'assets/items/wpn_shadow_katana.png',
     fallbackEmoji: '🗡️',
     craftCost: {
@@ -131,6 +152,9 @@ AjunGame.DATA.WEAPONS = [
     rangeBonus: 42,
     cooldownMultiplier: 1.08,
     slashColor: '#3bc9db',
+    perkId: 'stagger_smash',
+    perkLabel: '3타 보스 그로기 1.6배 + 수정 충격파',
+    perk: { finisherShockwave: true, staggerMult: 1.6 },
     assetPath: 'assets/items/wpn_crystal_hammer.png',
     fallbackEmoji: '🔨',
     craftCost: {

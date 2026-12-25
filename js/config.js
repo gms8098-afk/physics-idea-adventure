@@ -7,11 +7,47 @@ window.AjunGame = window.AjunGame || {};
 AjunGame.DATA = AjunGame.DATA || {};
 
 window.GAME_CONFIG = {
-  STAGE_VERSION: 6,
+  STAGE_VERSION: 7,
   STORAGE_KEY: 'ajun_storybook_roguelite_v2',
   SLOTS_STORAGE_KEY: 'ajun_storybook_roguelite_slots_v3',
 
   CHAMBERS_PER_STAGE: 4, // 0:입구 -> 1:선택보상 -> 2:상점/정예 -> 3:주기율표 원소 보스
+
+  DIFFICULTY: {
+    cheer: {
+      id: 'cheer',
+      name: '아준이 응원 모드',
+      desc: '피해가 적고 쓰러질수록 응원 보호막이 쌓여요 (추천)',
+      damageTakenBase: 0.76,
+      cheerStep: 0.04,
+      cheerMax: 0.40,
+      enemyScale: 0.90,
+      rewardMult: 1.0,
+      parryGraceBonus: 14
+    },
+    normal: {
+      id: 'normal',
+      name: '표준 모험',
+      desc: '할로우나이트·하데스 느낌의 균형 잡힌 액션',
+      damageTakenBase: 1.0,
+      cheerStep: 0,
+      cheerMax: 0,
+      enemyScale: 1.0,
+      rewardMult: 1.0,
+      parryGraceBonus: 4
+    },
+    challenge: {
+      id: 'challenge',
+      name: '아빠 챌린지',
+      desc: '빠르고 강한 적과 보스 · 별조각 & 영구 머니 +50%!',
+      damageTakenBase: 1.28,
+      cheerStep: 0,
+      cheerMax: 0,
+      enemyScale: 1.28,
+      rewardMult: 1.5,
+      parryGraceBonus: 0
+    }
+  },
 
   WORLD: {
     width: 1500,
@@ -69,7 +105,15 @@ window.GAME_CONFIG = {
     attackHeight: 78,
     comboWindowMs: 680,
     critChance: 0.1,
-    critMult: 1.65
+    critMult: 1.65,
+    attackBufferMs: 140,
+    dashBufferMs: 120,
+    dashStrikeWindowSec: 0.2,
+    chargeThresholdSec: 0.42,
+    comboDecaySec: 3.2,
+    perfectDodgeCooldownSec: 0.65,
+    parryEnergyGain: 25,
+    perfectDodgeEnergyGain: 18
   },
 
   DASH: {

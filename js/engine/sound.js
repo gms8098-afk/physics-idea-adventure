@@ -1,11 +1,15 @@
 /**
- * Web Audio API 효과음 + 동화풍 프로시저럴 BGM 엔진
- * 외부 MP3 없이도 오르골·하프 느낌의 은은한 배경음악과 찰진 전투 효과음을 들려줍니다.
+ * Web Audio API 멀티 레이어 효과음 + 4성부 프로시저럴 BGM 엔진
+ * - masterGain -> DynamicsCompressorNode 체인으로 과밀 전투에서도 클리핑 제로
+ * - basecamp(오르골/패드) / stage(마림바/리듬) / boss(오스티나토/브라스) / boss_p2(고속 2페이즈)
+ * - 콤보 피치 상승 타격음, 컵헤드식 패리 벨, 완벽 회피 슬로모 스윕, 차지 강타, 그로기, 클리어 팡파르
  */
 window.AjunGame = window.AjunGame || {};
 
 AjunGame.Sound = (function () {
   var ctx = null;
+  var masterGain = null;
+  var compressor = null;
   var muted = false;
   var STORAGE_MUTE_KEY = 'ajun_game_muted_v1';
   var bgmTimer = null;
@@ -19,11 +23,19 @@ AjunGame.Sound = (function () {
   }
 
   var SCALES = {
-    title: [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0],
-    basecamp: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 220.0, 293.66],
-    stage: [293.66, 349.23, 440.0, 523.25, 440.0, 392.0, 349.23, 329.63],
-    boss: [196.0, 233.08, 293.66, 311.13, 293.66, 233.08, 196.0, 261.63]
+    title: [261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63],
+    basecamp: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 293.66],
+    stage: [293.66, 349.23, 440.0, 523.25, 587.33, 440.0, 392.0, 349.23],
+    boss: [196.0, 233.08, 293.66, 311.13, 293.66, 233.08, 196.0, 261.63],
+    boss_p2: [233.08, 293.66, 349.23, 392.0, 349.23, 311.13, 293.66, 233.08]
   };
+  var BASS_LINES = {
+    basecamp: [130.81, 130.81, 110.0, 146.83],
+    stage: [146.83, 174.61, 130.81, 196.0],
+    boss: [98.0, 98.0, 116.54, 130.81],
+    boss_p2: [98.0, 116.54, 130.81, 146.83]
+  };
+  var PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
 
   function ensureContext() {
     if (muted) return null;
@@ -31,11 +43,25 @@ AjunGame.Sound = (function () {
       var AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       ctx = new AudioCtx();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.85;
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 6;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.14;
+      masterGain.connect(compressor);
+      compressor.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') {
       ctx.resume().catch(function () {});
     }
     return ctx;
+  }
+
+  function getOutNode(ac) {
+    return masterGain || ac.destination;
   }
 
   function playTone(opts) {
@@ -50,17 +76,18 @@ AjunGame.Sound = (function () {
       osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.freqEnd), now + opts.duration);
     }
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(opts.volume || 0.12, now + 0.012);
+    gain.gain.linearRampToValueAtTime(opts.volume || 0.12, now + (opts.attack || 0.012));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
     osc.connect(gain);
-    gain.connect(ac.destination);
+    gain.connect(getOutNode(ac));
     osc.start(now);
-    osc.stop(now + opts.duration + 0.03);
+    osc.stop(now + opts.duration + 0.04);
   }
 
-  function playNoiseBurst(duration, volume, filterFreq) {
+  function playNoiseBurst(duration, volume, filterFreq, delay, filterType) {
     var ac = ensureContext();
     if (!ac) return;
+    var now = ac.currentTime + (delay || 0);
     var sampleRate = ac.sampleRate;
     var length = Math.max(1, Math.floor(sampleRate * duration));
     var buffer = ac.createBuffer(1, length, sampleRate);
@@ -71,42 +98,82 @@ AjunGame.Sound = (function () {
     var src = ac.createBufferSource();
     src.buffer = buffer;
     var filter = ac.createBiquadFilter();
-    filter.type = 'bandpass';
+    filter.type = filterType || 'bandpass';
     filter.frequency.value = filterFreq || 900;
     var gain = ac.createGain();
-    gain.gain.setValueAtTime(volume || 0.09, ac.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+    gain.gain.setValueAtTime(volume || 0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ac.destination);
-    src.start();
+    gain.connect(getOutNode(ac));
+    src.start(now);
   }
 
   function tickBgm() {
     if (muted || !ctx || ctx.state !== 'running') return;
     var notes = SCALES[bgmMode] || SCALES.basecamp;
-    var freq = notes[bgmStep % notes.length];
-    var isBoss = bgmMode === 'boss';
-    playTone({
-      type: isBoss ? 'triangle' : 'sine',
-      freqStart: freq,
-      duration: isBoss ? 0.24 : 0.62,
-      volume: isBoss ? 0.036 : 0.028
-    });
-    if (bgmStep % 4 === 0) {
-      playTone({
-        type: 'triangle',
-        freqStart: freq * 0.5,
-        duration: isBoss ? 0.42 : 0.9,
-        volume: isBoss ? 0.032 : 0.02
-      });
+    var bass = BASS_LINES[bgmMode] || BASS_LINES.basecamp;
+    var step = bgmStep;
+    var freq = notes[step % notes.length];
+    var bassFreq = bass[Math.floor(step / 4) % bass.length];
+
+    if (bgmMode === 'basecamp' || bgmMode === 'title') {
+      // 1) 오르골 멜로디
+      playTone({ type: 'sine', freqStart: freq, duration: 0.56, volume: 0.028 });
+      // 2) 반짝임 배음
+      if (step % 2 === 0) {
+        playTone({ type: 'triangle', freqStart: freq * 2, duration: 0.24, volume: 0.008, delay: 0.06 });
+      }
+      // 3) 부드러운 패드 코드 (4박)
+      if (step % 4 === 0) {
+        playTone({ type: 'sine', freqStart: bassFreq, duration: 1.5, volume: 0.022, attack: 0.08 });
+        playTone({ type: 'sine', freqStart: bassFreq * 1.5, duration: 1.4, volume: 0.012, attack: 0.09 });
+      }
+    } else if (bgmMode === 'stage') {
+      // 1) 경쾌한 마림바 멜로디
+      playTone({ type: 'triangle', freqStart: freq, duration: 0.22, volume: 0.032, attack: 0.006 });
+      // 2) 화음 펄스
+      if (step % 2 === 0) {
+        playTone({ type: 'sine', freqStart: freq * 1.25, duration: 0.14, volume: 0.012, delay: 0.19 });
+      }
+      // 3) 통통 튀는 베이스
+      if (step % 2 === 0) {
+        playTone({ type: 'triangle', freqStart: bassFreq, duration: 0.25, volume: 0.028 });
+      }
+      // 4) 가벼운 킥 / 하이햇
+      if (step % 4 === 0) {
+        playTone({ type: 'sine', freqStart: 120, freqEnd: 46, duration: 0.09, volume: 0.028 });
+      } else if (step % 2 === 1) {
+        playNoiseBurst(0.035, 0.018, 4200, 0, 'highpass');
+      }
+    } else {
+      // 보스 1페이즈 / 고속 2페이즈
+      var p2 = bgmMode === 'boss_p2';
+      // 1) 드라이빙 오스티나토
+      playTone({ type: p2 ? 'sawtooth' : 'triangle', freqStart: freq, duration: p2 ? 0.14 : 0.2, volume: p2 ? 0.026 : 0.03, attack: 0.005 });
+      // 2) 2페이즈 고음 옥타브 카운터 멜로디
+      if (p2 && step % 2 === 0) {
+        playTone({ type: 'triangle', freqStart: freq * 2, duration: 0.12, volume: 0.016, delay: 0.09 });
+      }
+      // 3) 묵직한 베이스 펄스
+      playTone({ type: 'sawtooth', freqStart: step % 4 === 0 ? bassFreq : bassFreq * 1.0, duration: 0.18, volume: 0.022 });
+      // 4) 펀치감 있는 킥/스네어
+      if (step % 4 === 0) {
+        playTone({ type: 'sine', freqStart: 145, freqEnd: 42, duration: 0.11, volume: 0.042 });
+      } else if (step % 4 === 2) {
+        playNoiseBurst(0.07, p2 ? 0.038 : 0.028, 1750, 0, 'bandpass');
+      }
+      if (p2 && step % 8 === 7) {
+        playNoiseBurst(0.05, 0.03, 2100, 0.08, 'bandpass');
+      }
     }
+
     bgmStep += 1;
   }
 
   function startBgmLoop() {
     if (bgmTimer) clearInterval(bgmTimer);
-    var ms = bgmMode === 'boss' ? 270 : (bgmMode === 'stage' ? 430 : 620);
+    var ms = bgmMode === 'boss_p2' ? 215 : bgmMode === 'boss' ? 265 : bgmMode === 'stage' ? 390 : 620;
     bgmTimer = setInterval(tickBgm, ms);
   }
 
@@ -133,23 +200,80 @@ AjunGame.Sound = (function () {
     },
     setMusicMode: setMusicMode,
     jump: function () { playTone({ type: 'triangle', freqStart: 290, freqEnd: 590, duration: 0.13, volume: 0.11 }); },
-    land: function () { playTone({ type: 'sine', freqStart: 125, freqEnd: 65, duration: 0.08, volume: 0.08 }); },
+    land: function () { playTone({ type: 'sine', freqStart: 125, freqEnd: 62, duration: 0.08, volume: 0.08 }); },
     attack: function (comboStep) {
       var pitch = comboStep === 2 ? 540 : comboStep === 1 ? 450 : 380;
       playNoiseBurst(0.11, 0.1, pitch * 2.1);
-      playTone({ type: 'sawtooth', freqStart: pitch, freqEnd: pitch * 0.42, duration: 0.1, volume: 0.065 });
+      playTone({ type: 'sawtooth', freqStart: pitch, freqEnd: pitch * 0.42, duration: 0.1, volume: 0.06 });
     },
     pogo: function () {
-      playTone({ type: 'triangle', freqStart: 420, freqEnd: 880, duration: 0.12, volume: 0.12 });
+      playTone({ type: 'triangle', freqStart: 420, freqEnd: 920, duration: 0.12, volume: 0.12 });
       playNoiseBurst(0.06, 0.08, 2200);
     },
     hit: function () {
-      playTone({ type: 'square', freqStart: 220, freqEnd: 90, duration: 0.08, volume: 0.09 });
+      playTone({ type: 'square', freqStart: 220, freqEnd: 90, duration: 0.08, volume: 0.085 });
       playNoiseBurst(0.06, 0.08, 1500);
     },
+    hitCombo: function (comboCount) {
+      var idx = Math.min(PENTATONIC.length - 1, Math.max(0, (comboCount || 1) - 1));
+      playTone({ type: 'square', freqStart: 230, freqEnd: 95, duration: 0.075, volume: 0.08 });
+      playTone({ type: 'triangle', freqStart: PENTATONIC[idx], duration: 0.11, volume: 0.07, delay: 0.01 });
+      playNoiseBurst(0.05, 0.075, 1650);
+    },
     crit: function () {
-      playTone({ type: 'triangle', freqStart: 580, freqEnd: 1120, duration: 0.13, volume: 0.13 });
+      playTone({ type: 'triangle', freqStart: 580, freqEnd: 1180, duration: 0.13, volume: 0.13 });
       playTone({ type: 'sawtooth', freqStart: 280, freqEnd: 110, duration: 0.11, volume: 0.07 });
+    },
+    parry: function () {
+      playTone({ type: 'sine', freqStart: 1046.5, duration: 0.34, volume: 0.16 });
+      playTone({ type: 'triangle', freqStart: 1318.5, duration: 0.3, volume: 0.13, delay: 0.02 });
+      playTone({ type: 'sine', freqStart: 1568.0, duration: 0.38, volume: 0.12, delay: 0.05 });
+      playNoiseBurst(0.06, 0.12, 3400, 0, 'highpass');
+    },
+    perfectDodge: function () {
+      playTone({ type: 'sine', freqStart: 740, freqEnd: 220, duration: 0.24, volume: 0.12 });
+      playTone({ type: 'triangle', freqStart: 880, freqEnd: 1760, duration: 0.18, volume: 0.08, delay: 0.06 });
+      playNoiseBurst(0.16, 0.09, 1100, 0, 'bandpass');
+    },
+    chargeReady: function () {
+      playTone({ type: 'triangle', freqStart: 659.25, duration: 0.12, volume: 0.09 });
+      playTone({ type: 'triangle', freqStart: 987.77, duration: 0.2, volume: 0.11, delay: 0.07 });
+    },
+    chargeSlash: function () {
+      playNoiseBurst(0.24, 0.15, 900);
+      playTone({ type: 'sine', freqStart: 160, freqEnd: 52, duration: 0.26, volume: 0.18 });
+      playTone({ type: 'sawtooth', freqStart: 640, freqEnd: 210, duration: 0.18, volume: 0.09 });
+    },
+    bossStagger: function () {
+      playNoiseBurst(0.22, 0.15, 650);
+      playTone({ type: 'sine', freqStart: 135, freqEnd: 48, duration: 0.28, volume: 0.18 });
+      [784, 659, 523, 392].forEach(function (f, i) {
+        playTone({ type: 'triangle', freqStart: f, duration: 0.14, volume: 0.09, delay: 0.08 + i * 0.06 });
+      });
+    },
+    bossRoar: function () {
+      playTone({ type: 'sawtooth', freqStart: 118, freqEnd: 72, duration: 0.58, volume: 0.14, attack: 0.05 });
+      playTone({ type: 'triangle', freqStart: 176, freqEnd: 92, duration: 0.55, volume: 0.12, delay: 0.04, attack: 0.05 });
+      playNoiseBurst(0.45, 0.11, 520, 0.04);
+    },
+    bounce: function () {
+      playTone({ type: 'sine', freqStart: 190, freqEnd: 620, duration: 0.18, volume: 0.13 });
+      playTone({ type: 'triangle', freqStart: 380, freqEnd: 760, duration: 0.14, volume: 0.07, delay: 0.05 });
+    },
+    crateBreak: function () {
+      playNoiseBurst(0.14, 0.12, 820);
+      playTone({ type: 'square', freqStart: 165, freqEnd: 72, duration: 0.09, volume: 0.08 });
+    },
+    reroll: function () {
+      [520, 680, 590, 810, 960].forEach(function (f, i) {
+        playTone({ type: 'triangle', freqStart: f, duration: 0.065, volume: 0.08, delay: i * 0.04 });
+      });
+    },
+    stageClearFanfare: function () {
+      [523.25, 659.25, 783.99, 987.77, 1046.5].forEach(function (f, i) {
+        playTone({ type: 'triangle', freqStart: f, duration: i === 4 ? 0.55 : 0.22, volume: 0.12, delay: i * 0.08 });
+      });
+      playTone({ type: 'sine', freqStart: 261.63, duration: 0.65, volume: 0.09, delay: 0.32 });
     },
     dash: function () {
       playNoiseBurst(0.15, 0.11, 1650);
