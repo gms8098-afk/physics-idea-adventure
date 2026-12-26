@@ -1288,18 +1288,21 @@
       qaBox.style.cssText = 'position:fixed;inset:24px 28px;background:rgba(255,251,240,0.96);border:4px solid #2a201b;border-radius:20px;box-shadow:0 16px 40px rgba(20,14,10,0.45);z-index:9999;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-family:inherit;color:#2a201b;';
       var qaTitle = document.createElement('div');
       qaTitle.style.cssText = 'font-weight:900;font-size:20px;display:flex;justify-content:space-between;align-items:center;';
-      qaTitle.textContent = 'Wave 1 · 16프레임 스프라이트 & 실루엣 히트플래시 검증 보드';
+      var showcasePage = params.get('page') || '1';
+      qaTitle.textContent = showcasePage === '2'
+        ? 'Wave 2 Part 1 · 16프레임 스프라이트 검증 보드 (그라몽 · 루그)'
+        : 'Wave 1 · 16프레임 스프라이트 & 실루엣 히트플래시 검증 보드';
       qaBox.appendChild(qaTitle);
       var qaCanvas = document.createElement('canvas');
       qaCanvas.width = 1080;
-      qaCanvas.height = 610;
+      qaCanvas.height = showcasePage === '2' ? 430 : 610;
       qaCanvas.style.cssText = 'width:100%;height:auto;flex:1;object-fit:contain;border-radius:12px;background:#efe6d0;border:2px solid #d3c2a3;';
       qaBox.appendChild(qaCanvas);
       document.body.appendChild(qaBox);
       var drawShowcase = function () {
         var qctx = qaCanvas.getContext('2d');
         qctx.clearRect(0, 0, qaCanvas.width, qaCanvas.height);
-        var heroIds = ['kini', 'tor', 'heatraptor'];
+        var heroIds = showcasePage === '2' ? ['gramong', 'lug'] : ['kini', 'tor', 'heatraptor'];
         var poses = [
           { label: 'Idle0', state: 'idle', frame: 0 },
           { label: 'Run1', state: 'run', frame: 2 },

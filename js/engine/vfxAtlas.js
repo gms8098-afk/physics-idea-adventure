@@ -39,6 +39,9 @@ AjunGame.VfxAtlas = (function () {
     magnet_pulse: 6,
     energy_orb: 7,
     spell: 7,
+    atom_cluster: 1,
+    chrono_dial: 7,
+    boomerang: 0,
     orbital_meteor: 5,
     parry_reflect: 7
   };

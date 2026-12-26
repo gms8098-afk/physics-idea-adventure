@@ -10,7 +10,7 @@ window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=steam1';
+  var ASSET_VER = 'v=wave2a';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -77,8 +77,8 @@ AjunGame.Assets = (function () {
     campBench: 'assets/svg/camp_wooden_bench.svg',
     campFlag: 'assets/svg/camp_trophy_flag.svg',
     campFountain: 'assets/svg/camp_mini_fountain.svg',
-    boonPedestal: 'assets/svg/prop_boon_pedestal.svg',
-    hadesDoor: 'assets/svg/prop_hades_door.svg'
+    boonPedestal: 'assets/world/prop_boon_pedestal.png',
+    hadesDoor: 'assets/world/prop_hades_door.png'
   };
 
   var RASTER_CHARS = {
@@ -94,12 +94,17 @@ AjunGame.Assets = (function () {
     enos: true
   };
 
-  // Wave 1: 대표 3인 4×4 16프레임 시트 (나머지 7인은 Wave 2에서 전환, 자동 1×4 호환!)
+  // Wave 1 + Wave 2 Part 1: 5/10 영웅 4×4 16프레임 시트 (나머지 5인은 한도 회복 후 전환, 자동 1×4 호환!)
   var SHEET16_CHARS = {
     kini: true,
+    gramong: true,
+    lug: true,
     tor: true,
     heatraptor: true
   };
+
+  // 필드 몬스터 1×4 애니메이션 스트립 레지스트리 (Wave 2 Batch 3 생성 후 등록)
+  var MONSTER_SHEET4 = {};
 
   var tintCanvas = null;
   var tintCtx = null;
@@ -170,6 +175,14 @@ AjunGame.Assets = (function () {
     return monsterData.assetPath || ('assets/monsters/mon_' + monsterData.id + '.png');
   }
 
+  function getMonsterSheetPath(monsterData) {
+    if (!monsterData) return 'assets/monsters/mon_forest_slime.png';
+    if (MONSTER_SHEET4[monsterData.id]) {
+      return 'assets/monsters/mon_' + monsterData.id + '_sheet4.png';
+    }
+    return getMonsterPath(monsterData);
+  }
+
   function getBossPath(bossData) {
     if (!bossData || !bossData.assetPath) return 'assets/monsters/boss_01_H.png';
     return bossData.assetPath;
@@ -220,7 +233,12 @@ AjunGame.Assets = (function () {
       loadImage(getCharacterPortraitPath(ch));
       loadImage(getCharacterSheetPath(ch));
     });
-    (AjunGame.DATA.MONSTERS || []).forEach(function (m) { loadImage(getMonsterPath(m)); });
+    (AjunGame.DATA.MONSTERS || []).forEach(function (m) {
+      var mp = getMonsterPath(m);
+      loadImage(mp);
+      var sp = getMonsterSheetPath(m);
+      if (sp !== mp) loadImage(sp);
+    });
     (AjunGame.DATA.BOSSES || []).forEach(function (b) { loadImage(getBossPath(b)); });
     (AjunGame.DATA.SCIENTISTS || []).forEach(function (s) { loadImage(getScientistPortraitPath(s.id)); });
     (AjunGame.DATA.WEAPONS || []).forEach(function (w) { loadImage(getWeaponIconPath(w)); });
@@ -411,10 +429,10 @@ AjunGame.Assets = (function () {
   }
 
   function drawMonsterSprite(ctx, m, time) {
-    var img = getLoadedImage(getMonsterPath(m.data));
+    var img = getLoadedImage(getMonsterSheetPath(m.data)) || getLoadedImage(getMonsterPath(m.data));
     var cx = m.x + m.w / 2;
     var by = m.y + m.h;
-    var face = m.facing || -1; // 원본 SVG는 왼쪽(-1) 바라봄
+    var face = m.facing || -1; // 원본 SVG/시트는 왼쪽(-1) 바라봄
 
     ctx.save();
     ctx.translate(cx, by);
@@ -428,9 +446,27 @@ AjunGame.Assets = (function () {
     }
     if (face > 0) ctx.scale(-1, 1);
 
+    var drawSize = Math.max(m.w, m.h) * 1.48;
+    var sx = 0;
+    var sy = 0;
+    var sw = img ? (img.naturalWidth || 256) : 256;
+    var sh = img ? (img.naturalHeight || 256) : 256;
     if (img) {
-      var drawSize = Math.max(m.w, m.h) * 1.48;
-      ctx.drawImage(img, -drawSize / 2, -drawSize + 10, drawSize, drawSize);
+      if (sw >= sh * 2.5) {
+        var fIdx = 0;
+        if (m.attackTimer > 0 || m.tongueTimer > 0 || m.state === 'charge' || m.state === 'dive' || m.state === 'lunge' || m.state === 'stomp') {
+          fIdx = 3;
+        } else if (m.telegraphTimer > 0 || m.guardTimer > 0) {
+          fIdx = 2;
+        } else if (Math.abs(m.vx || 0) > 18 || !m.grounded || m.flying) {
+          fIdx = (Math.floor(time * 6.5 + (m.animOffset || 0)) % 2 === 0) ? 1 : 0;
+        } else {
+          fIdx = (Math.floor(time * 2.2 + (m.animOffset || 0)) % 2 === 0) ? 0 : 1;
+        }
+        sw = sw / 4;
+        sx = fIdx * sw;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, -drawSize / 2, -drawSize + 10, drawSize, drawSize);
     } else {
       ctx.fillStyle = m.data.primaryColor || '#40c057';
       ctx.beginPath();
@@ -441,7 +477,7 @@ AjunGame.Assets = (function () {
     // 실루엣 기반 타격 플래시 (offscreen source-in)
     if (m.hitFlash > 0) {
       var flashed = img && drawTintedSprite(
-        ctx, img, 0, 0, img.naturalWidth || 256, img.naturalHeight || 256,
+        ctx, img, sx, sy, sw, sh,
         -drawSize / 2, -drawSize + 10, drawSize, drawSize, '#fffdf6', 0.84
       );
       if (!flashed) {
@@ -632,6 +668,7 @@ AjunGame.Assets = (function () {
     WORLD_PATHS: WORLD_PATHS,
     RASTER_CHARS: RASTER_CHARS,
     SHEET16_CHARS: SHEET16_CHARS,
+    MONSTER_SHEET4: MONSTER_SHEET4,
     resolveSrc: resolveSrc,
     preloadAll: preloadAll,
     preloadStage1: preloadAll,
@@ -640,6 +677,7 @@ AjunGame.Assets = (function () {
     getCharacterPortraitPath: getCharacterPortraitPath,
     getCharacterSheetPath: getCharacterSheetPath,
     getMonsterPath: getMonsterPath,
+    getMonsterSheetPath: getMonsterSheetPath,
     getBossPath: getBossPath,
     getScientistPortraitPath: getScientistPortraitPath,
     getScientistPortraitSrc: getScientistPortraitSrc,
