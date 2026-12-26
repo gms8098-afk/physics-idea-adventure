@@ -1030,12 +1030,32 @@ AjunGame.Modals = (function () {
         '</div>';
       }).join('');
 
+      var curTouchLayout = (callbacks.getTouchLayout && callbacks.getTouchLayout()) || 'standard';
+      var touchLayoutHtml =
+        '<div class="ledger-bar" style="margin-top:14px">' +
+          '<span>' + ico('gamepad', 'ico-sm') + ' 터치 조작 배치 (아이패드 · 모바일)</span>' +
+          '<span class="sec-note">상단 전환 버튼에서도 언제든 바꿀 수 있어요.</span>' +
+        '</div>' +
+        '<div class="preset-grid">' +
+          '<button class="preset-card ' + (curTouchLayout === 'standard' ? 'is-selected' : '') + '" type="button" data-touch-layout="standard">' +
+            '<strong>표준 모바일 배치 (기본)' + (curTouchLayout === 'standard' ? ' (선택됨)' : '') + '</strong>' +
+            '<small>왼쪽 방향키 · 오른쪽 기술</small>' +
+            '<p>왼손 이동, 오른손 엄지 공격·점프·회피·필살기</p>' +
+          '</button>' +
+          '<button class="preset-card ' + (curTouchLayout === 'left_action' ? 'is-selected' : '') + '" type="button" data-touch-layout="left_action">' +
+            '<strong>아준이 스케치 배치 (왼손)' + (curTouchLayout === 'left_action' ? ' (선택됨)' : '') + '</strong>' +
+            '<small>왼쪽 기술 · 오른쪽 방향키</small>' +
+            '<p>왼손 기술 버튼(공격·점프·회피), 오른손 이동</p>' +
+          '</button>' +
+        '</div>';
+
       content.innerHTML =
         '<div class="ledger-bar">' +
           '<span>' + ico('keyboard', 'ico-sm') + ' PC 명작 플랫포머 표준 키 배치 · 한글/영문 키보드 자동 호환</span>' +
           '<button class="ledger-btn btn-stone" type="button" id="btn-reset-keys">기본값(방향키+ZXC) 복원</button>' +
         '</div>' +
         '<div class="preset-grid">' + presetHtml + '</div>' +
+        touchLayoutHtml +
         '<div class="toggle-strip">' +
           '<label class="toggle-label">' +
             '<input id="chk-up-jump" type="checkbox" ' + (cfg.upAsJump ? 'checked' : '') + '>' +
@@ -1044,6 +1064,15 @@ AjunGame.Modals = (function () {
           '<span class="sec-note">끄면(추천) ↑ / W로 위쪽 베기와 거점·문 열기를 실수 없이 할 수 있어요.</span>' +
         '</div>' +
         '<div class="keybind-grid">' + rowsHtml + '</div>';
+
+      content.querySelectorAll('[data-touch-layout]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-touch-layout');
+          if (callbacks.setTouchLayout) callbacks.setTouchLayout(mode);
+          if (AjunGame.Sound) AjunGame.Sound.ui();
+          renderSettingsTab();
+        });
+      });
 
       content.querySelectorAll('[data-key-preset]').forEach(function (btn) {
         btn.addEventListener('click', function () {

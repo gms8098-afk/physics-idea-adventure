@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23275d7b' stroke='%23c8a258' stroke-width='4'/%3E%3Cpath d='M32 14l5.4 11.2L50 27l-9 8.8 2.2 12.6L32 42.4 20.8 48.4 23 35.8 14 27l12.6-1.8z' fill='%23e5be65' stroke='%233d2814' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="assets/characters/char_01_kini.png?v=cartoon3">
   <title>물리 이데아 모험 — 원소의 계곡</title>
-  <link rel="stylesheet" href="css/style.css?v=26">
+  <link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body>
   <main id="game-root" class="is-title" aria-label="물리 이데아 모험 게임 화면">
@@ -195,8 +195,23 @@
       <button id="btn-dismiss-guide" class="frg-close" type="button" aria-label="안내 닫기">알겠어요</button>
     </div>
 
-    <!-- 하단 컨트롤 오버레이 (아준이 스케치 배치 유지 · 매트 구아슈 에나멜 + 황동 베젤) -->
+    <!-- 하단 컨트롤 오버레이 (표준 모바일 기본: 왼쪽 이동 · 오른쪽 기술 / 전환·설정에서 좌우 선택 가능) -->
     <div id="controls-layer" class="controls-layer">
+      <section id="move-pad" class="move-pad" aria-label="이동 버튼">
+        <button id="btn-left" class="dir-btn" type="button" aria-label="왼쪽 이동">
+          <svg class="dir-svg" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M23.5 7.5L9.5 18l14 10.5V7.5z" fill="#462d18" stroke="#c89e52" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <span id="hint-left" class="key-hint dir-hint">←</span>
+        </button>
+        <button id="btn-right" class="dir-btn" type="button" aria-label="오른쪽 이동">
+          <svg class="dir-svg" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M12.5 7.5l14 10.5-14 10.5V7.5z" fill="#462d18" stroke="#c89e52" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <span id="hint-right" class="key-hint dir-hint">→</span>
+        </button>
+      </section>
+
       <section id="action-pad" class="action-pad" aria-label="액션 버튼">
         <button id="btn-tag" class="tag-btn enamel-token is-hidden" type="button" aria-label="파트너 교대 태그">
           <span id="tag-btn-portrait" class="tag-btn-portrait" aria-hidden="true"></span>
@@ -247,21 +262,6 @@
           </span>
           <span class="btn-label">점프</span>
           <span id="hint-jump" class="key-hint">Z · Space</span>
-        </button>
-      </section>
-
-      <section id="move-pad" class="move-pad" aria-label="이동 버튼">
-        <button id="btn-left" class="dir-btn" type="button" aria-label="왼쪽 이동">
-          <svg class="dir-svg" viewBox="0 0 36 36" aria-hidden="true">
-            <path d="M23.5 7.5L9.5 18l14 10.5V7.5z" fill="#462d18" stroke="#c89e52" stroke-width="1.3" stroke-linejoin="round"/>
-          </svg>
-          <span id="hint-left" class="key-hint dir-hint">←</span>
-        </button>
-        <button id="btn-right" class="dir-btn" type="button" aria-label="오른쪽 이동">
-          <svg class="dir-svg" viewBox="0 0 36 36" aria-hidden="true">
-            <path d="M12.5 7.5l14 10.5-14 10.5V7.5z" fill="#462d18" stroke="#c89e52" stroke-width="1.3" stroke-linejoin="round"/>
-          </svg>
-          <span id="hint-right" class="key-hint dir-hint">→</span>
         </button>
       </section>
     </div>
@@ -635,8 +635,8 @@
   <script defer src="js/entities/player.js?v=29"></script>
   <script defer src="js/engine/renderer.js?v=29"></script>
   <script defer src="js/ui/icons.js?v=29"></script>
-  <script defer src="js/ui/modals.js?v=29"></script>
+  <script defer src="js/ui/modals.js?v=30"></script>
   <script defer src="js/ui/boardModal.js?v=29"></script>
-  <script defer src="js/main.js?v=29"></script>
+  <script defer src="js/main.js?v=30"></script>
 </body>
 </html>

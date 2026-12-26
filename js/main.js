@@ -4,7 +4,7 @@
  * - 컵헤드 핑크 패리 · 하데스 완벽 회피/듀오 축복/리롤 · 차지 강타 · 콤보 · 코믹 VFX & 아이리스 전환
  */
 (function () {
-  var PREF_SWAP_KEY = 'ajun_controls_swapped_v1';
+  var PREF_SWAP_KEY = 'ajun_touch_layout_v2';
   var PREF_TOUCH_KEY = 'ajun_controls_touch_hidden_v1';
 
   var gameRoot = document.getElementById('game-root');
@@ -766,6 +766,8 @@
         showToast('새 회차 시작! 1번 수소 들판부터 다시 출발!', 2800);
       }
     },
+    getTouchLayout: function () { return touchLayout; },
+    setTouchLayout: function (mode) { setTouchLayout(mode, false); },
     onToast: showToast
   });
 
@@ -811,11 +813,25 @@
   });
   btnQuickPotion.addEventListener('click', function () { btnQuickPotion.blur(); useBerryPotion(); AjunGame.Input.focusGame(); });
 
-  var isSwapped = false, isTouchHidden = false;
+  var touchLayout = 'standard', isTouchHidden = false;
   try {
-    isSwapped = localStorage.getItem(PREF_SWAP_KEY) === 'true';
+    var savedLayout = localStorage.getItem(PREF_SWAP_KEY);
+    touchLayout = savedLayout === 'left_action' ? 'left_action' : 'standard';
     isTouchHidden = localStorage.getItem(PREF_TOUCH_KEY) === 'true';
   } catch (e) {}
+  function setTouchLayout(mode, silent) {
+    touchLayout = mode === 'left_action' ? 'left_action' : 'standard';
+    try { localStorage.setItem(PREF_SWAP_KEY, touchLayout); } catch (e) {}
+    applyPrefs();
+    if (!silent) {
+      showToast(
+        touchLayout === 'standard'
+          ? '터치 배치: 왼쪽 이동 · 오른쪽 기술 (표준)'
+          : '터치 배치: 왼쪽 기술 · 오른쪽 이동 (스케치)',
+        2000
+      );
+    }
+  }
   function setMedallion(btn, iconName, labelText) {
     if (!btn) return;
     var icoEl = btn.querySelector('.med-ico');
@@ -825,8 +841,12 @@
   }
 
   function applyPrefs() {
-    controlsLayer.classList.toggle('layout-swapped', isSwapped);
-    btnSwapHands.classList.toggle('is-active', isSwapped);
+    var swapped = touchLayout === 'left_action';
+    controlsLayer.classList.toggle('layout-swapped', swapped);
+    btnSwapHands.classList.toggle('is-active', swapped);
+    btnSwapHands.title = swapped
+      ? '현재: 왼쪽 기술 · 오른쪽 이동 (눌러서 표준 배치로 전환)'
+      : '현재: 왼쪽 이동 · 오른쪽 기술 (눌러서 스케치 배치로 전환)';
     controlsLayer.classList.toggle('touch-hidden', isTouchHidden);
     setMedallion(btnToggleTouch, 'gamepad', isTouchHidden ? '키보드' : '터치');
     btnToggleTouch.classList.toggle('is-active', isTouchHidden);
@@ -852,9 +872,7 @@
   });
   btnSwapHands.addEventListener('click', function () {
     btnSwapHands.blur();
-    isSwapped = !isSwapped;
-    try { localStorage.setItem(PREF_SWAP_KEY, String(isSwapped)); } catch (e) {}
-    applyPrefs();
+    setTouchLayout(touchLayout === 'standard' ? 'left_action' : 'standard', false);
     AjunGame.Input.focusGame();
   });
   btnToggleTouch.addEventListener('click', function () {
@@ -1226,6 +1244,8 @@
       var stSafe = isNaN(stReq) ? 7 : Math.max(0, Math.min(AjunGame.DATA.BOSSES.length - 1, stReq));
       var stNight = params.get('night') === '1';
       if (AjunGame.TimeOfDay && AjunGame.TimeOfDay.snap) AjunGame.TimeOfDay.snap(stNight);
+      if (params.get('swap') === '1') touchLayout = 'left_action';
+      else if (params.get('swap') === '0') touchLayout = 'standard';
       applyPrefs();
       startRunAtStage(stSafe, true);
       AjunGame.Monsters.clear();

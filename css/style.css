@@ -476,7 +476,7 @@ html, body {
 }
 .boss-intro-copy { display: flex; flex-direction: column; align-items: flex-start; }
 
-/* ==================== 하단 아케이드 에나멜 터치 컨트롤 (아준이 배치 유지) ==================== */
+/* ==================== 하단 아케이드 에나멜 터치 컨트롤 (표준 모바일 기본 + 좌우 전환 지원) ==================== */
 .controls-layer {
   position: absolute; left: 0; right: 0; bottom: 0;
   display: flex; align-items: flex-end; justify-content: space-between;
@@ -486,7 +486,7 @@ html, body {
 .controls-layer.layout-swapped { flex-direction: row-reverse; }
 .controls-layer.touch-hidden .action-pad, .controls-layer.touch-hidden .move-pad { opacity: 0; pointer-events: none; }
 
-.action-pad { position: relative; width: 252px; height: 196px; pointer-events: none; }
+.action-pad { position: relative; width: 262px; height: 196px; pointer-events: none; }
 
 .circle-btn, .spell-btn {
   pointer-events: auto; position: absolute; border-radius: 50%;
@@ -510,23 +510,31 @@ html, body {
     0 4px 10px rgba(24, 14, 8, 0.28);
 }
 
+/* 기본(표준 모바일): 오른쪽 기술 패드 — 오른손 엄지 아크 배치 */
 .btn-attack {
-  width: 88px; height: 88px; left: 72px; top: 8px;
+  width: 88px; height: 88px; right: 4px; bottom: 16px; left: auto; top: auto;
   background: linear-gradient(180deg, #ff7066 0%, #ef4b4b 58%, #c92f2b 100%);
 }
-.btn-dash {
-  width: 80px; height: 80px; left: 0; bottom: 2px;
-  background: linear-gradient(180deg, #5ec4ff 0%, #249df0 58%, #006eb3 100%);
-}
 .btn-jump {
-  width: 82px; height: 82px; left: 108px; bottom: 2px;
+  width: 82px; height: 82px; right: 102px; bottom: 4px; left: auto; top: auto;
   background: linear-gradient(180deg, #62e396 0%, #2ec971 58%, #188c48 100%);
 }
+.btn-dash {
+  width: 80px; height: 80px; right: 78px; top: 10px; left: auto; bottom: auto;
+  background: linear-gradient(180deg, #5ec4ff 0%, #249df0 58%, #006eb3 100%);
+}
 .spell-btn {
-  width: 62px; height: 62px; left: 176px; top: 38px;
+  width: 62px; height: 62px; right: 174px; top: 40px; left: auto; bottom: auto;
   background: linear-gradient(180deg, #a587ff 0%, #7d52f5 58%, #542ec2 100%);
   opacity: 0.94;
 }
+
+/* 선택형(스케치/왼손): 왼쪽 기술 패드 — 정확히 좌우 대칭 미러링 */
+.controls-layer.layout-swapped .btn-attack { left: 4px; right: auto; bottom: 16px; top: auto; }
+.controls-layer.layout-swapped .btn-jump { left: 102px; right: auto; bottom: 4px; top: auto; }
+.controls-layer.layout-swapped .btn-dash { left: 78px; right: auto; top: 10px; bottom: auto; }
+.controls-layer.layout-swapped .spell-btn { left: 174px; right: auto; top: 40px; bottom: auto; }
+.controls-layer.layout-swapped .tag-btn { left: 196px; right: auto; bottom: 8px; top: auto; }
 .spell-btn.is-ready {
   opacity: 1;
   color: var(--ink);
@@ -1969,7 +1977,7 @@ html, body {
 .tag-btn {
   position: absolute;
   width: 58px; height: 58px;
-  left: 196px; bottom: 8px;
+  right: 196px; bottom: 8px; left: auto; top: auto;
   border-radius: 50%;
   border: 3px solid var(--ink);
   background: linear-gradient(180deg, #ffe066 0%, #f59f00 62%, #b45309 100%);
@@ -2173,7 +2181,8 @@ html, body {
 }
 @media (max-width: 1120px) {
   .action-pad { width: 256px; }
-  .tag-btn { width: 52px; height: 52px; left: 196px; bottom: 8px; }
+  .tag-btn { width: 52px; height: 52px; right: 192px; left: auto; bottom: 8px; }
+  .controls-layer.layout-swapped .tag-btn { left: 192px; right: auto; }
   .secret-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
