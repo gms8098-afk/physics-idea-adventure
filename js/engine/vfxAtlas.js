@@ -9,7 +9,11 @@ window.AjunGame = window.AjunGame || {};
 AjunGame.VfxAtlas = (function () {
   var SLASH_SHEETS = {
     kini: 'assets/vfx/vfx_slash_01_kini.png',
+    gramong: 'assets/vfx/vfx_slash_02_gramong.png',
+    lug: 'assets/vfx/vfx_slash_03_lug.png',
     tor: 'assets/vfx/vfx_slash_04_tor.png',
+    hani: 'assets/vfx/vfx_slash_05_hani.png',
+    atomy: 'assets/vfx/vfx_slash_06_atomy.png',
     heatraptor: 'assets/vfx/vfx_slash_07_heatraptor.png'
   };
   var IMPACTS_PATH = 'assets/vfx/vfx_impacts_hit.png';

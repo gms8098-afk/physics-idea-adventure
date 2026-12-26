@@ -10,7 +10,7 @@ window.AjunGame = window.AjunGame || {};
 
 AjunGame.Assets = (function () {
   var cache = {};
-  var ASSET_VER = 'v=wave2a';
+  var ASSET_VER = 'v=wave2';
 
   function resolveSrc(path) {
     if (window.AjunGame && window.AjunGame.INLINE_ASSETS && window.AjunGame.INLINE_ASSETS[path]) {
@@ -94,13 +94,17 @@ AjunGame.Assets = (function () {
     enos: true
   };
 
-  // Wave 1 + Wave 2 Part 1: 5/10 영웅 4×4 16프레임 시트 (나머지 5인은 한도 회복 후 전환, 자동 1×4 호환!)
+  // Wave 1 + Wave 2: 9/10 영웅 4×4 16프레임 시트 (마꺼비는 이미지 한도 회복 후 전환, 자동 1×4 호환!)
   var SHEET16_CHARS = {
     kini: true,
     gramong: true,
     lug: true,
     tor: true,
-    heatraptor: true
+    hani: true,
+    atomy: true,
+    heatraptor: true,
+    timos: true,
+    enos: true
   };
 
   // 필드 몬스터 1×4 애니메이션 스트립 레지스트리 (Wave 2 Batch 3 생성 후 등록)
