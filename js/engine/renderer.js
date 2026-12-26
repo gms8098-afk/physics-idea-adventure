@@ -868,6 +868,7 @@ AjunGame.Renderer = (function () {
       if (pr.broken) return;
       var cx = pr.x + pr.w / 2;
       var by = pr.y + pr.h;
+      var drawAtlas = AjunGame.Assets && AjunGame.Assets.drawPropAtlasCell;
       ctx.save();
       if (pr.kind === 'wind_updraft') {
         var wg = ctx.createLinearGradient(0, pr.y, 0, by);
@@ -889,97 +890,111 @@ AjunGame.Renderer = (function () {
           ctx.stroke();
         }
       } else if (pr.kind === 'charge_pad') {
-        var col = pr.color || '#94d82d';
-        ctx.fillStyle = '#2a201b';
-        roundRect(ctx, pr.x, pr.y + 4, pr.w, pr.h, 6);
-        ctx.fill();
-        ctx.fillStyle = col;
-        roundRect(ctx, pr.x + 4, pr.y, pr.w - 8, pr.h - 2, 6);
-        ctx.fill();
-        ctx.strokeStyle = '#2a201b';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.globalAlpha = 0.35 + Math.sin(time * 6) * 0.18;
-        ctx.fillStyle = '#fffdf6';
-        ctx.fillRect(pr.x + 10, pr.y - 26, pr.w - 20, 24);
+        if (drawAtlas && drawAtlas(ctx, 7, pr.x - 10, pr.y - 24, pr.w + 20, pr.h + 30)) {
+          ctx.globalAlpha = 0.25 + Math.sin(time * 6) * 0.14;
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = pr.color || '#94d82d';
+          ctx.beginPath();
+          ctx.ellipse(cx, pr.y + 4, pr.w * 0.44, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          var col = pr.color || '#94d82d';
+          ctx.fillStyle = '#2a201b';
+          roundRect(ctx, pr.x, pr.y + 4, pr.w, pr.h, 6);
+          ctx.fill();
+          ctx.fillStyle = col;
+          roundRect(ctx, pr.x + 4, pr.y, pr.w - 8, pr.h - 2, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
       } else if (pr.kind === 'bounce_pad') {
         var sq = 1 - pr.squash * 0.35;
         ctx.translate(cx, by);
         ctx.scale(1 + pr.squash * 0.28, sq);
-        // 줄기
-        ctx.fillStyle = '#fff3bf';
-        ctx.strokeStyle = '#2a201b';
-        ctx.lineWidth = 2.6;
-        roundRect(ctx, -16, -16, 32, 16, 6);
-        ctx.fill();
-        ctx.stroke();
-        // 탄력 버섯 갓
-        ctx.fillStyle = '#ff922b';
-        ctx.beginPath();
-        ctx.ellipse(0, -16, 34, 15, 0, Math.PI, Math.PI * 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fffdf6';
-        ctx.beginPath();
-        ctx.arc(-14, -22, 4.5, 0, Math.PI * 2);
-        ctx.arc(0, -25, 5, 0, Math.PI * 2);
-        ctx.arc(14, -22, 4.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (!drawAtlas || !drawAtlas(ctx, 3, -38, -56, 76, 62)) {
+          ctx.fillStyle = '#fff3bf';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.6;
+          roundRect(ctx, -16, -16, 32, 16, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ff922b';
+          ctx.beginPath();
+          ctx.ellipse(0, -16, 34, 15, 0, Math.PI, Math.PI * 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
       } else if (pr.kind === 'helium_balloon') {
-        var bc = pr.color || '#74c0fc';
         ctx.translate(cx, pr.y + pr.h / 2);
         if (pr.squash > 0) ctx.scale(1 + pr.squash * 0.25, 1 - pr.squash * 0.22);
-        ctx.strokeStyle = '#2a201b';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, 22);
-        ctx.quadraticCurveTo(8, 36, -4, 48);
-        ctx.stroke();
-        ctx.fillStyle = pr.hitFlash > 0 ? '#fffdf6' : bc;
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 24, 28, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
-        ctx.beginPath();
-        ctx.ellipse(-8, -10, 6, 10, -0.35, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (pr.kind === 'crate') {
-        ctx.fillStyle = pr.hitFlash > 0 ? '#fffdf6' : '#d09b5c';
-        ctx.strokeStyle = '#2a201b';
-        ctx.lineWidth = 3;
-        roundRect(ctx, pr.x, pr.y, pr.w, pr.h, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(pr.x + 6, pr.y + 6); ctx.lineTo(pr.x + pr.w - 6, pr.y + pr.h - 6);
-        ctx.moveTo(pr.x + pr.w - 6, pr.y + 6); ctx.lineTo(pr.x + 6, pr.y + pr.h - 6);
-        ctx.strokeStyle = '#7c4d21';
-        ctx.lineWidth = 2.6;
-        ctx.stroke();
-      } else if (pr.kind === 'crystal_ore' || pr.kind === 'spark_crystal') {
-        var cc = pr.kind === 'spark_crystal' ? (pr.color || '#ff6b6b') : (pr.color || '#38d9a9');
-        ctx.translate(cx, by);
-        ctx.fillStyle = pr.hitFlash > 0 ? '#fffdf6' : cc;
-        ctx.strokeStyle = '#2a201b';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(-20, 0);
-        ctx.lineTo(-14, -pr.h * 0.72);
-        ctx.lineTo(0, -pr.h);
-        ctx.lineTo(15, -pr.h * 0.65);
-        ctx.lineTo(20, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        if (pr.kind === 'spark_crystal') {
-          ctx.strokeStyle = '#ffe066';
-          ctx.lineWidth = 2.2;
+        if (!drawAtlas || !drawAtlas(ctx, 4, -36, -40, 72, 92)) {
+          var bc = pr.color || '#74c0fc';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(0, -pr.h * 0.55, 18 + Math.sin(time * 12) * 4, 0, Math.PI * 2);
+          ctx.moveTo(0, 22);
+          ctx.quadraticCurveTo(8, 36, -4, 48);
           ctx.stroke();
+          ctx.fillStyle = pr.hitFlash > 0 ? '#fffdf6' : bc;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 24, 28, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (pr.kind === 'crate') {
+        if (drawAtlas && drawAtlas(ctx, 1, pr.x - 6, pr.y - 10, pr.w + 12, pr.h + 14)) {
+          if (pr.hitFlash > 0) {
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#fffdf6';
+            ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+          }
+        } else {
+          ctx.fillStyle = pr.hitFlash > 0 ? '#fffdf6' : '#d09b5c';
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 3;
+          roundRect(ctx, pr.x, pr.y, pr.w, pr.h, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (pr.kind === 'crystal_ore' || pr.kind === 'spark_crystal') {
+        var cellIdx = pr.kind === 'spark_crystal' ? 0 : 2;
+        ctx.translate(cx, by);
+        if (!drawAtlas || !drawAtlas(ctx, cellIdx, -42, -74, 84, 80)) {
+          var cc = pr.kind === 'spark_crystal' ? (pr.color || '#ff6b6b') : (pr.color || '#38d9a9');
+          ctx.fillStyle = pr.hitFlash > 0 ? '#fffdf6' : cc;
+          ctx.strokeStyle = '#2a201b';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-20, 0);
+          ctx.lineTo(-14, -pr.h * 0.72);
+          ctx.lineTo(0, -pr.h);
+          ctx.lineTo(15, -pr.h * 0.65);
+          ctx.lineTo(20, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        if (pr.kind === 'spark_crystal') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = '#ffe066';
+          ctx.lineWidth = 2.6;
+          ctx.globalAlpha = 0.55 + Math.sin(time * 12) * 0.25;
+          ctx.beginPath();
+          ctx.arc(0, -pr.h * 0.62, 22 + Math.sin(time * 12) * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (pr.hitFlash > 0) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(255,253,246,0.45)';
+          ctx.beginPath();
+          ctx.arc(0, -pr.h * 0.5, 30, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       ctx.restore();
@@ -988,6 +1003,7 @@ AjunGame.Renderer = (function () {
 
   function drawChamberObjects(ctx, world, player, time) {
     var wp = AjunGame.Assets.WORLD_PATHS;
+    var drawAtlas = AjunGame.Assets && AjunGame.Assets.drawPropAtlasCell;
     var iLbl = (AjunGame.Input && AjunGame.Input.getBindingLabel) ? AjunGame.Input.getBindingLabel('interact', 1) : 'F';
 
     // 1. 과학자 축복 제단 (보상 방 클리어 후)
@@ -995,8 +1011,8 @@ AjunGame.Renderer = (function () {
       var ped = world.rewardPedestal;
       var pImg = AjunGame.Assets.getLoadedImage(wp.boonPedestal);
       var bob = Math.sin(time * 3.5) * 6;
-      if (pImg) {
-        ctx.drawImage(pImg, ped.x - 58, ped.y - 118 + bob * 0.3, 116, 118);
+      if (!drawAtlas || !drawAtlas(ctx, 5, ped.x - 56, ped.y - 116 + bob * 0.25, 112, 120)) {
+        if (pImg) ctx.drawImage(pImg, ped.x - 58, ped.y - 118 + bob * 0.3, 116, 118);
       }
       var nearP = Math.abs((player.x + player.w / 2) - ped.x) < 100;
       drawPillLabel(ctx, ped.x, ped.y - 142, ped.label || '과학자의 축복!', nearP ? ('[' + iLbl + '] / 탭해서 3택 1 열기!') : '빛나는 제단에 다가가세요', true, '#845ef7');
@@ -1006,14 +1022,16 @@ AjunGame.Renderer = (function () {
     if (world.shopCart) {
       var sc = world.shopCart;
       var fImg = AjunGame.Assets.getLoadedImage(wp.campCampfire);
-      var cImg = AjunGame.Assets.getLoadedImage(wp.campCrate);
       if (fImg) ctx.drawImage(fImg, sc.x - 108, sc.y - 88, 92, 92);
-      if (cImg) ctx.drawImage(cImg, sc.x - 36, sc.y - 86, 86, 86);
+      if (!drawAtlas || !drawAtlas(ctx, 1, sc.x - 36, sc.y - 84, 86, 86)) {
+        var cImg = AjunGame.Assets.getLoadedImage(wp.campCrate);
+        if (cImg) ctx.drawImage(cImg, sc.x - 36, sc.y - 86, 86, 86);
+      }
       var nearS = Math.abs((player.x + player.w / 2) - sc.x) < 120;
       drawPillLabel(ctx, sc.x - 18, sc.y - 122, sc.label, nearS ? ('[' + iLbl + '] / 탭해서 상점 · 체력 회복!') : '쉬어가는 안전 쉼터', nearS, '#e67700');
     }
 
-    // 3. 하데스식 보상 선택 문 (벡터 엠블럼!)
+    // 3. 하데스식 보상 선택 문 (핸드페인팅 props_atlas + 벡터 엠블럼!)
     (world.doors || []).forEach(function (door) {
       var dImg = AjunGame.Assets.getLoadedImage(wp.hadesDoor);
       ctx.save();
@@ -1027,8 +1045,10 @@ AjunGame.Renderer = (function () {
         ctx.arc(door.x, door.y - 68, 94, 0, Math.PI * 2);
         ctx.fill();
       }
-      if (dImg) ctx.drawImage(dImg, door.x - 62, door.y - 132, 124, 134);
-      drawDoorEmblem(ctx, door.iconKey || 'flask', door.x, door.y - 78, door.color);
+      if (!drawAtlas || !drawAtlas(ctx, 6, door.x - 66, door.y - 134, 132, 138)) {
+        if (dImg) ctx.drawImage(dImg, door.x - 62, door.y - 132, 124, 134);
+      }
+      drawDoorEmblem(ctx, door.iconKey || 'flask', door.x, door.y - 82, door.color);
       ctx.restore();
 
       var nearD = door.unlocked && Math.abs((player.x + player.w / 2) - door.x) < 82;
@@ -1053,7 +1073,9 @@ AjunGame.Renderer = (function () {
       ctx.beginPath();
       ctx.arc(pt.x, pt.y - 72, 110, 0, Math.PI * 2);
       ctx.fill();
-      if (dImg) ctx.drawImage(dImg, pt.x - 68, pt.y - 144, 136, 146);
+      if (!drawAtlas || !drawAtlas(ctx, 6, pt.x - 70, pt.y - 144, 140, 148)) {
+        if (dImg) ctx.drawImage(dImg, pt.x - 68, pt.y - 144, 136, 146);
+      }
       var near = Math.abs((player.x + player.w / 2) - pt.x) < 92;
       drawPillLabel(ctx, pt.x, pt.y - 168, pt.label, near ? ('[' + iLbl + '] / 탭해서 이동!') : pt.sub, near, pt.color);
     });
@@ -1215,9 +1237,110 @@ AjunGame.Renderer = (function () {
     ctx.restore();
   }
 
+  function drawMidgroundParallax(ctx, vw, vh, camera, world, time, night) {
+    if (!world || world.mode === 'basecamp') return;
+    var stageIdx = world.stageIndex || 0;
+    var pal = (world.theme && world.theme.terrainPalette) || {};
+    var farBase = night > 0.45 ? 'rgba(22, 34, 68, 0.34)' : (pal.midHill || 'rgba(72, 108, 134, 0.19)');
+    var nearBase = night > 0.45 ? 'rgba(15, 24, 52, 0.46)' : (pal.nearHill || 'rgba(54, 82, 106, 0.25)');
+    var edgeStroke = night > 0.45 ? 'rgba(148, 184, 232, 0.16)' : 'rgba(42, 32, 27, 0.14)';
+    var layers = [
+      { speed: 0.22, baseY: vh - 196, amp: 34, freq: 0.0046, fill: farBase, phase: stageIdx * 1.4 + 0.3 },
+      { speed: 0.38, baseY: vh - 148, amp: 24, freq: 0.0072, fill: nearBase, phase: stageIdx * 2.1 + 1.1 }
+    ];
+
+    ctx.save();
+    for (var li = 0; li < layers.length; li++) {
+      var ly = layers[li];
+      var scrollX = camera.x * ly.speed;
+      ctx.beginPath();
+      ctx.moveTo(0, vh);
+      for (var sx = 0; sx <= vw + 40; sx += 40) {
+        var wx = sx + scrollX;
+        var wave = Math.sin(wx * ly.freq + ly.phase) * ly.amp
+          + Math.sin(wx * ly.freq * 2.3 + ly.phase * 1.7) * (ly.amp * 0.38);
+        // 스테이지별 고유 랜드마크 실루엣 변주
+        var ridge = (stageIdx === 3 || stageIdx === 4 || stageIdx === 8)
+          ? -Math.abs(Math.sin(wx * ly.freq * 1.5 + ly.phase)) * 22
+          : (stageIdx === 1 || stageIdx === 7 ? -Math.pow(Math.max(0, Math.sin(wx * 0.005 + li)), 3) * 28 : 0);
+        ctx.lineTo(sx, ly.baseY + wave + ridge);
+      }
+      ctx.lineTo(vw + 40, vh);
+      ctx.closePath();
+      ctx.fillStyle = ly.fill;
+      ctx.fill();
+      ctx.strokeStyle = edgeStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 가까운 중경(0.38x)에 원소 결정/기둥 실루엣 포인트 배치
+      if (li === 1) {
+        var spacing = 340;
+        var firstIdx = Math.floor(scrollX / spacing) - 1;
+        var count = Math.ceil(vw / spacing) + 3;
+        for (var pi = 0; pi < count; pi++) {
+          var worldId = firstIdx + pi;
+          var px = worldId * spacing - scrollX;
+          var py = ly.baseY + Math.sin(worldId * 2.1 + stageIdx) * 14;
+          var ph = 42 + ((Math.abs(worldId * 37 + stageIdx * 13)) % 34);
+          ctx.fillStyle = nearBase;
+          ctx.beginPath();
+          if (stageIdx === 4 || stageIdx === 5 || stageIdx === 8) {
+            ctx.moveTo(px - 14, py + 24);
+            ctx.lineTo(px, py - ph);
+            ctx.lineTo(px + 14, py + 24);
+          } else {
+            ctx.roundRect ? ctx.roundRect(px - 11, py - ph * 0.72, 22, ph, 10) : ctx.rect(px - 11, py - ph * 0.72, 22, ph);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function getShadowSurfaceY(world, cx, entityBottomY, w) {
+    var bestY = world && world.groundY != null ? world.groundY : entityBottomY;
+    if (!world) return bestY;
+    var halfW = (w || 32) * 0.35;
+    var solids = world.solids || [];
+    for (var i = 0; i < solids.length; i++) {
+      var s = solids[i];
+      if (cx + halfW > s.x && cx - halfW < s.x + s.w && s.y >= entityBottomY - 12 && s.y < bestY) {
+        bestY = s.y;
+      }
+    }
+    var plats = world.platforms || [];
+    for (var j = 0; j < plats.length; j++) {
+      var p = plats[j];
+      if (cx + halfW > p.x && cx - halfW < p.x + p.w && p.y >= entityBottomY - 12 && p.y < bestY) {
+        bestY = p.y;
+      }
+    }
+    return bestY;
+  }
+
+  function drawProjectedShadow(ctx, world, cx, entityBottomY, baseRx) {
+    var surfY = getShadowSurfaceY(world, cx, entityBottomY, baseRx * 1.4);
+    var dist = Math.max(0, surfY - entityBottomY);
+    var fade = Math.max(0.24, 1 - dist / 260);
+    var rx = Math.max(10, baseRx * fade);
+    var ry = Math.max(3.2, (baseRx * 0.22) * (0.68 + fade * 0.32));
+    var alpha = 0.28 * fade * fade;
+    if (alpha < 0.03) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(30, 18, 10, ' + alpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.ellipse(cx, surfY + 2, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function render(ctx, vw, vh, camera, world, player, time, timeState) {
     var night = timeState ? timeState.getNightFactor() : 0;
     drawBackdrop(ctx, camera, vw, vh, world, time, night);
+    drawMidgroundParallax(ctx, vw, vh, camera, world, time, night);
 
     ctx.save();
     // 카메라 줌 & 방향성 펀치 적용
@@ -1233,6 +1356,10 @@ AjunGame.Renderer = (function () {
     );
 
     drawSolidsAndPlatforms(ctx, world);
+    // 바닥 표면 데칼 (그을음/탄자국/균열/바람 자국)
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.renderGroundDecals) {
+      AjunGame.VfxAtlas.renderGroundDecals(ctx);
+    }
 
     // 꽃 장식 (초원인 베이스캠프 및 1번 수소 들판에만 표시)
     var flowerImg = AjunGame.Assets.getLoadedImage(AjunGame.Assets.WORLD_PATHS.flowersTuft);
@@ -1308,10 +1435,7 @@ AjunGame.Renderer = (function () {
           return;
         }
 
-        ctx.fillStyle = 'rgba(30,20,10,0.22)';
-        ctx.beginPath();
-        ctx.ellipse(mcx, world.groundY + 2, m.w * 0.45, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
+        drawProjectedShadow(ctx, world, mcx, m.y + m.h, m.w * 0.48);
 
         if (m.telegraphTimer > 0) {
           ctx.save();
@@ -1743,10 +1867,7 @@ AjunGame.Renderer = (function () {
       // 3) 보스 본체 & 스킬 예고 배지
       var boss = AjunGame.Boss.getCurrent();
       if (boss && !boss.dead) {
-        ctx.fillStyle = 'rgba(30,20,10,0.28)';
-        ctx.beginPath();
-        ctx.ellipse(boss.x + boss.w / 2, world.groundY + 3, boss.w * 0.56, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
+        drawProjectedShadow(ctx, world, boss.x + boss.w / 2, boss.y + boss.h, boss.w * 0.56);
         if (boss.state === 'telegraph') {
           ctx.save();
           ctx.strokeStyle = boss.data.accentColor || '#ffe066';
@@ -1963,11 +2084,8 @@ AjunGame.Renderer = (function () {
       ctx.restore();
     });
 
-    // 플레이어 그림자 + 본체
-    ctx.fillStyle = 'rgba(42, 26, 14, 0.25)';
-    ctx.beginPath();
-    ctx.ellipse(player.x + player.w / 2, player.y + player.h + 2, player.grounded ? 26 : 16, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 플레이어 투영 그림자 + 본체
+    drawProjectedShadow(ctx, world, player.x + player.w / 2, player.y + player.h, 28);
 
     var enlargeMult = player.enlargeTimer > 0 ? 1.28 : 1.0;
     AjunGame.Assets.drawCharacterSprite(ctx, player.character, {
@@ -1976,10 +2094,12 @@ AjunGame.Renderer = (function () {
       scaleX: player.scaleX * enlargeMult,
       scaleY: player.scaleY * enlargeMult,
       animState: player.animState,
+      animFrame: player.animFrameIndex,
       dashing: player.dashTimer > 0,
       dashStrike: player.dashStrikeWindow > 0,
       invuln: player.invulnTimer > 0,
       hurtBlink: player.hurtInvulnTimer > 0,
+      hurtFlash: player.hurtInvulnTimer > 0.72,
       focusActive: player.isFocusing,
       hasPrismShield: player.prismShieldReady,
       chargeRatio: player.getChargeRatio ? player.getChargeRatio() : 0,
@@ -2078,8 +2198,11 @@ AjunGame.Renderer = (function () {
       ctx.restore();
     });
 
-    // 코믹 VFX 월드 레이어 (스타버스트 / 확산 링)
+    // 코믹 VFX 월드 레이어 (스타버스트 / 확산 링) + 핸드페인팅 임팩트·먼지 플립북
     if (AjunGame.Vfx) AjunGame.Vfx.renderWorld(ctx);
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.renderImpacts) {
+      AjunGame.VfxAtlas.renderImpacts(ctx);
+    }
 
     // 파티클 (캐릭터별 코믹 벡터)
     player.particles.forEach(function (pt) {

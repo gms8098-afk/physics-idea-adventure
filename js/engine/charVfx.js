@@ -885,6 +885,11 @@ AjunGame.CharVfx = (function () {
     else if (dir === 'up') ctx.rotate(-Math.PI / 2);
     else ctx.scale(sv.facing, 1);
 
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.drawPaintedSlash && AjunGame.VfxAtlas.drawPaintedSlash(ctx, sv, prog, radius)) {
+      ctx.restore();
+      return;
+    }
+
     // 콤보 2타(인덱스 1) 상하 반전 + 3타/차지 스케일 강조
     if (sv.combo === 1 && !isCharge && dir === 'side') {
       ctx.scale(1, -1);
@@ -917,6 +922,9 @@ AjunGame.CharVfx = (function () {
   // ==================== 투사체 렌더링 ====================
 
   function drawProjectile(ctx, pr, time) {
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.drawPaintedProjectile && AjunGame.VfxAtlas.drawPaintedProjectile(ctx, pr, time)) {
+      return;
+    }
     var r = pr.radius || 18;
     var t = time || 0;
     ctx.save();

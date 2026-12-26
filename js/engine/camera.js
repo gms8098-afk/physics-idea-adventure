@@ -45,6 +45,12 @@ AjunGame.Camera.prototype.addPunch = function (dx, dy) {
   this.punchY = Math.max(-14, Math.min(14, this.punchY + (dy || 0)));
 };
 
+AjunGame.Camera.prototype.addLandingBump = function (strength) {
+  var scale = (AjunGame.Comfort && AjunGame.Comfort.get) ? AjunGame.Comfort.get().shakeScale : 1;
+  var amt = Math.min(10, Math.max(0, (strength || 4) * scale));
+  if (amt > 0.05) this.addPunch(0, amt);
+};
+
 AjunGame.Camera.prototype.snapTo = function (target, boss) {
   var focusX = target.x + target.w / 2;
   var frac = 0.42;
@@ -64,7 +70,7 @@ AjunGame.Camera.prototype.snapTo = function (target, boss) {
 };
 
 AjunGame.Camera.prototype.update = function (dt, target, boss) {
-  var targetLook = target.facing * 88;
+  var targetLook = target.facing * (target.dashTimer > 0 ? 112 : 88);
   this.lookAhead += (targetLook - this.lookAhead) * Math.min(1, dt * 4.5);
 
   var focusX = target.x + target.w / 2 + this.lookAhead;

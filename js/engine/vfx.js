@@ -20,6 +20,18 @@ AjunGame.Vfx = (function () {
   };
 
   function spawnBurst(x, y, color, radius, spikes) {
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.spawnImpact) {
+      var colLow = String(color || '').toLowerCase();
+      var kind = 'hit_spark';
+      if (colLow.indexOf('f783ac') >= 0 || colLow.indexOf('ff66c4') >= 0 || colLow.indexOf('f06595') >= 0) {
+        kind = 'parry_flash';
+      } else if ((radius || 34) >= 44) {
+        kind = 'reaction_boom';
+      } else if ((radius || 34) >= 32) {
+        kind = 'crit_burst';
+      }
+      AjunGame.VfxAtlas.spawnImpact(kind, x, y, { size: Math.max(66, (radius || 34) * 2.55) });
+    }
     bursts.push({
       x: x,
       y: y,
@@ -157,7 +169,10 @@ AjunGame.Vfx = (function () {
       ctx.restore();
     });
 
-    // 2. 만화식 타격 스타버스트
+    // 2. 만화식 타격 스타버스트 (핸드페인팅 VfxAtlas 로드 시 벡터 가시 생략)
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.hasPaintedImpacts && AjunGame.VfxAtlas.hasPaintedImpacts()) {
+      return;
+    }
     bursts.forEach(function (b) {
       var prog = 1 - Math.max(0, b.life / b.maxLife);
       var alpha = Math.max(0, 1 - Math.pow(prog, 1.4));

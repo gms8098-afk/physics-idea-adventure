@@ -47,8 +47,8 @@ AjunGame.Assets = (function () {
     'assets/bg/bg_stage_05_B.jpg',
     'assets/bg/bg_stage_06_C.jpg',
     'assets/bg/bg_stage_07_N.jpg',
-    'assets/svg/bg_stage_08_O.svg',
-    'assets/svg/bg_stage_09_F.svg',
+    'assets/bg/bg_stage_08_O.jpg',
+    'assets/bg/bg_stage_09_F.jpg',
     'assets/bg/bg_stage_10_Ne.jpg'
   ];
 
@@ -58,12 +58,13 @@ AjunGame.Assets = (function () {
   }
 
   var WORLD_PATHS = {
-    groundStrip: 'assets/svg/world_ground_strip.svg',
-    platformWood: 'assets/svg/world_platform_wood.svg',
-    platformMoss: 'assets/svg/world_platform_moss.svg',
-    scarecrow: 'assets/svg/world_scarecrow.svg',
-    signpost: 'assets/svg/world_signpost.svg',
-    flowersTuft: 'assets/svg/world_flowers_tuft.svg',
+    groundStrip: 'assets/world/ground_strip.png',
+    platformWood: 'assets/world/platform_wood.png',
+    platformMoss: 'assets/world/platform_moss.png',
+    scarecrow: 'assets/world/scarecrow.png',
+    signpost: 'assets/world/signpost.png',
+    flowersTuft: 'assets/world/flowers_tuft.png',
+    propsAtlas: 'assets/world/props_atlas.png',
     campTent: 'assets/camp/camp_cozy_tent.png',
     campArchway: 'assets/camp/camp_archway.png',
     campCampfire: 'assets/camp/camp_warm_campfire.png',
@@ -93,6 +94,52 @@ AjunGame.Assets = (function () {
     enos: true
   };
 
+  // Wave 1: 대표 3인 4×4 16프레임 시트 (나머지 7인은 Wave 2에서 전환, 자동 1×4 호환!)
+  var SHEET16_CHARS = {
+    kini: true,
+    tor: true,
+    heatraptor: true
+  };
+
+  var tintCanvas = null;
+  var tintCtx = null;
+
+  function drawTintedSprite(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, tintColor, alpha) {
+    if (typeof document === 'undefined' || !document.createElement || !img) return false;
+    if (!tintCanvas) {
+      tintCanvas = document.createElement('canvas');
+      tintCanvas.width = 256;
+      tintCanvas.height = 256;
+      tintCtx = tintCanvas.getContext ? tintCanvas.getContext('2d') : null;
+    }
+    if (!tintCtx) return false;
+    tintCtx.save();
+    tintCtx.globalCompositeOperation = 'source-over';
+    tintCtx.clearRect(0, 0, 256, 256);
+    tintCtx.drawImage(img, sx, sy, sw, sh, 0, 0, 256, 256);
+    tintCtx.globalCompositeOperation = 'source-in';
+    tintCtx.fillStyle = tintColor || '#fffdf6';
+    tintCtx.fillRect(0, 0, 256, 256);
+    tintCtx.restore();
+
+    ctx.save();
+    ctx.globalAlpha *= (alpha == null ? 0.78 : alpha);
+    ctx.drawImage(tintCanvas, 0, 0, 256, 256, dx, dy, dw, dh);
+    ctx.restore();
+    return true;
+  }
+
+  function drawPropAtlasCell(ctx, cellIndex, dx, dy, dw, dh) {
+    var img = getLoadedImage(WORLD_PATHS.propsAtlas);
+    if (!img) return false;
+    var fw = (img.naturalWidth || 1024) / 4;
+    var fh = (img.naturalHeight || 512) / 2;
+    var col = cellIndex % 4;
+    var row = Math.floor(cellIndex / 4);
+    ctx.drawImage(img, col * fw, row * fh, fw, fh, dx, dy, dw, dh);
+    return true;
+  }
+
   function getCharBaseName(charData) {
     if (!charData || !charData.assetPath) return 'char_01_kini';
     var m = charData.assetPath.match(/([^/]+)\.png$/);
@@ -108,8 +155,11 @@ AjunGame.Assets = (function () {
   }
 
   function getCharacterSheetPath(charData) {
-    if (!charData) return 'assets/characters/char_01_kini_sheet.png';
+    if (!charData) return 'assets/characters/char_01_kini_sheet16.png';
     var base = getCharBaseName(charData);
+    if (SHEET16_CHARS[charData.id]) {
+      return 'assets/characters/' + base + '_sheet16.png';
+    }
     return RASTER_CHARS[charData.id]
       ? 'assets/characters/' + base + '_sheet.png'
       : 'assets/svg/' + base + '_sheet.svg';
@@ -175,6 +225,9 @@ AjunGame.Assets = (function () {
     (AjunGame.DATA.SCIENTISTS || []).forEach(function (s) { loadImage(getScientistPortraitPath(s.id)); });
     (AjunGame.DATA.WEAPONS || []).forEach(function (w) { loadImage(getWeaponIconPath(w)); });
     (AjunGame.DATA.ITEMS || []).forEach(function (it) { loadImage(getItemIconPath(it.id)); });
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.preloadAll) {
+      AjunGame.VfxAtlas.preloadAll(loadImage);
+    }
   }
 
   function drawStar(ctx, x, y, r) {
@@ -219,16 +272,20 @@ AjunGame.Assets = (function () {
     ctx.translate(centerX, bottomY);
     ctx.scale(facing * scaleX, scaleY);
 
+    var sheetPath = getCharacterSheetPath(charData);
+    var sheetImg = getLoadedImage(sheetPath);
+    var use16 = Boolean(sheetImg && AjunGame.Animator && AjunGame.Animator.isSheet4x4(sheetImg));
+
     var moving = animState === 'run';
-    var walkBob = moving && !state.dashing ? Math.abs(Math.sin(time * 15)) * 5 : 0;
-    var idleBob = animState === 'idle' ? Math.sin(time * 3.8) * 2.2 : 0;
+    var walkBob = (!use16 && moving && !state.dashing) ? Math.abs(Math.sin(time * 15)) * 5 : 0;
+    var idleBob = (!use16 && animState === 'idle') ? Math.sin(time * 3.8) * 2.2 : 0;
     ctx.translate(0, -walkBob - idleBob);
 
-    if (state.dashing && !isAfterimage) ctx.rotate(0.18);
-    else if (moving && !isAfterimage) ctx.rotate(Math.sin(time * 15) * 0.04);
+    if (state.dashing && !isAfterimage && !use16) ctx.rotate(0.18);
+    else if (moving && !isAfterimage && !use16) ctx.rotate(Math.sin(time * 15) * 0.04);
 
     if (hurtBlink && !isAfterimage && Math.floor(time * 18) % 2 === 0) {
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.58;
     }
 
     // 무적 회피 이중 보호막
@@ -326,16 +383,21 @@ AjunGame.Assets = (function () {
       ctx.restore();
     }
 
-    var sheetPath = getCharacterSheetPath(charData);
-    var sheetImg = getLoadedImage(sheetPath);
-    var frameIdx = animState === 'attack' ? 3 : animState === 'jump' ? 2 : animState === 'run' ? 1 : 0;
-
     if (sheetImg) {
-      var fw = (sheetImg.naturalWidth || 1024) / 4;
-      var fh = sheetImg.naturalHeight || 256;
+      var rect = (AjunGame.Animator && AjunGame.Animator.getSourceRect)
+        ? AjunGame.Animator.getSourceRect(sheetImg, state.animFrame || 0, animState)
+        : {
+            sx: ((animState === 'attack' || animState === 'hurt' || animState === 'cast') ? 3 : (animState === 'jump' || animState === 'jump_rise' || animState === 'jump_fall' || animState === 'jump_apex') ? 2 : (animState === 'run' || animState === 'dash' || animState === 'skid' || animState === 'land') ? 1 : 0) * ((sheetImg.naturalWidth || 1024) / 4),
+            sy: 0,
+            sw: (sheetImg.naturalWidth || 1024) / 4,
+            sh: sheetImg.naturalHeight || 256
+          };
       var drawSize = 94;
       var lungeX = (animState === 'attack' && !isAfterimage) ? 7 : 0;
-      ctx.drawImage(sheetImg, frameIdx * fw, 0, fw, fh, -drawSize / 2 + lungeX, -drawSize + 8, drawSize, drawSize);
+      ctx.drawImage(sheetImg, rect.sx, rect.sy, rect.sw, rect.sh, -drawSize / 2 + lungeX, -drawSize + 8, drawSize, drawSize);
+      if (state.hurtFlash && !isAfterimage) {
+        drawTintedSprite(ctx, sheetImg, rect.sx, rect.sy, rect.sw, rect.sh, -drawSize / 2 + lungeX, -drawSize + 8, drawSize, drawSize, '#fffdf6', 0.72);
+      }
       ctx.restore();
       return;
     }
@@ -376,15 +438,21 @@ AjunGame.Assets = (function () {
       ctx.fill();
     }
 
-    // 선명한 타격 플래시 링
+    // 실루엣 기반 타격 플래시 (offscreen source-in)
     if (m.hitFlash > 0) {
-      ctx.fillStyle = 'rgba(255, 253, 246, 0.42)';
-      ctx.strokeStyle = '#fffdf6';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(0, -m.h * 0.5, m.w * 0.58, m.h * 0.54, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      var flashed = img && drawTintedSprite(
+        ctx, img, 0, 0, img.naturalWidth || 256, img.naturalHeight || 256,
+        -drawSize / 2, -drawSize + 10, drawSize, drawSize, '#fffdf6', 0.84
+      );
+      if (!flashed) {
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.42)';
+        ctx.strokeStyle = '#fffdf6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -m.h * 0.5, m.w * 0.58, m.h * 0.54, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     if (m.slowTimer > 0) {
@@ -465,13 +533,19 @@ AjunGame.Assets = (function () {
     }
 
     if (boss.hitFlash > 0) {
-      ctx.strokeStyle = '#fffdf6';
-      ctx.lineWidth = 4;
-      ctx.fillStyle = 'rgba(255, 253, 246, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(0, -boss.h * 0.5, boss.w * 0.62, boss.h * 0.58, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      var bFlashed = img && drawTintedSprite(
+        ctx, img, 0, 0, img.naturalWidth || 256, img.naturalHeight || 256,
+        -dw / 2, -dh + 18, dw, dh, '#fffdf6', 0.80
+      );
+      if (!bFlashed) {
+        ctx.strokeStyle = '#fffdf6';
+        ctx.lineWidth = 4;
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, -boss.h * 0.5, boss.w * 0.62, boss.h * 0.58, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     // 탄소(C) 다이아몬드 갑옷 오라 (반짝이는 모서리 광채 포함)
@@ -557,6 +631,7 @@ AjunGame.Assets = (function () {
     getStageBgPath: getStageBgPath,
     WORLD_PATHS: WORLD_PATHS,
     RASTER_CHARS: RASTER_CHARS,
+    SHEET16_CHARS: SHEET16_CHARS,
     resolveSrc: resolveSrc,
     preloadAll: preloadAll,
     preloadStage1: preloadAll,
@@ -571,6 +646,8 @@ AjunGame.Assets = (function () {
     getCampItemPath: getCampItemPath,
     getWeaponIconPath: getWeaponIconPath,
     getItemIconPath: getItemIconPath,
+    drawTintedSprite: drawTintedSprite,
+    drawPropAtlasCell: drawPropAtlasCell,
     drawCharacterSprite: drawCharacterSprite,
     drawMonsterSprite: drawMonsterSprite,
     drawBossSprite: drawBossSprite,

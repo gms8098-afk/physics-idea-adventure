@@ -86,12 +86,17 @@ AjunGame.Player = function (world, spawnX, spawnY) {
   this.particles = [];
   this.popups = [];
 
-  // 애니메이션
+  // 애니메이션 (4×4 16프레임 멀티 애니메이터 + 1×4 하위 호환)
   this.scaleX = 1;
   this.scaleY = 1;
   this.animTime = 0;
   this.stepDustTimer = 0;
   this.animState = 'idle';
+  this.animFrameIndex = 0;
+  this.animator = (AjunGame.Animator && AjunGame.Animator.createController) ? AjunGame.Animator.createController() : null;
+  this.landAnimTimer = 0;
+  this.skidTimer = 0;
+  this.castAnimTimer = 0;
   this.wasGrounded = false;
   this.lastHitStop = 0;
 
@@ -1655,11 +1660,21 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
   if (!this.wasGrounded && this.grounded) {
     this.scaleX = 1.22;
     this.scaleY = 0.82;
+    this.landAnimTimer = 0.11;
     this.spawnDust(this.x + this.w / 2, this.y + this.h - 2, 6, '#f1e7cf', 55);
+    if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.spawnImpact) {
+      AjunGame.VfxAtlas.spawnImpact('land_dust', this.x + this.w / 2, this.y + this.h - 14, { size: 92, duration: 0.3 });
+    }
+    if (camera && camera.addLandingBump && prevVy > 220) {
+      camera.addLandingBump(Math.min(7, prevVy * 0.008));
+    }
     if ((b.landingShockwave || boon.landingShockwave) && prevVy > 320) {
       var swDmg = (b.landingShockwave ? 14 : 0) + (boon.shockwaveDamage || 0);
       var swRad = Math.max(b.landingShockwave ? 138 : 0, boon.shockwaveRadius || 120);
       this.spawnShockwave(this.x + this.w / 2, this.y + this.h - 2, swRad, '#74c66b', '중력 쿵!', swDmg, boon.airborneForce || 240, 'gravity');
+      if (AjunGame.VfxAtlas && AjunGame.VfxAtlas.spawnGroundDecal) {
+        AjunGame.VfxAtlas.spawnGroundDecal('crack', this.x + this.w / 2, this.y + this.h, '#4a3520', 64);
+      }
       if (camera) camera.addShake(5.5, 0.12);
     }
     if (boon.duoOrbitalDrop && prevVy > 320) {
@@ -1668,11 +1683,46 @@ AjunGame.Player.prototype.update = function (dt, input, camera, combatHooks) {
     if (AjunGame.Sound) AjunGame.Sound.land();
   }
 
-  // 애니메이션 상태 판별 (4동작 스트립)
+  // 애니메이션 타이머 & 10상태 멀티 애니메이터 (4×4 16프레임 + 1×4 자동 호환)
+  if (this.landAnimTimer > 0) this.landAnimTimer = Math.max(0, this.landAnimTimer - dt);
+  if (this.skidTimer > 0) this.skidTimer = Math.max(0, this.skidTimer - dt);
+  if (this.castAnimTimer > 0) this.castAnimTimer = Math.max(0, this.castAnimTimer - dt);
+  var moveInputDir = ((input && input.right && input.right.down) ? 1 : 0) - ((input && input.left && input.left.down) ? 1 : 0);
+  if (this.grounded && Math.abs(this.vx) > 90 && moveInputDir !== 0 && Math.sign(moveInputDir) !== Math.sign(this.vx)) {
+    this.skidTimer = 0.14;
+  }
+
   if (this.attackTimer > 0) this.animState = 'attack';
-  else if (!this.grounded) this.animState = 'jump';
-  else if (Math.abs(this.vx) > 25 || this.dashTimer > 0) this.animState = 'run';
+  else if (this.dashTimer > 0) this.animState = 'dash';
+  else if (this.castAnimTimer > 0) this.animState = 'cast';
+  else if (this.hurtInvulnTimer > 0.65) this.animState = 'hurt';
+  else if (!this.grounded) this.animState = (this.vy < -110 ? 'jump_rise' : (this.vy > 110 ? 'jump_fall' : 'jump_apex'));
+  else if (this.landAnimTimer > 0) this.animState = 'land';
+  else if (this.skidTimer > 0) this.animState = 'skid';
+  else if (Math.abs(this.vx) > 25) this.animState = 'run';
   else this.animState = 'idle';
+
+  var animSelf = this;
+  if (this.animator) {
+    this.animator.setClip(this.animState);
+    this.animFrameIndex = this.animator.update(dt, function (cf, clipName) {
+      if ((clipName === 'run' || clipName === 'skid') && AjunGame.VfxAtlas && AjunGame.VfxAtlas.spawnImpact) {
+        AjunGame.VfxAtlas.spawnImpact('step_dust', animSelf.x + animSelf.w / 2 - animSelf.facing * 12, animSelf.y + animSelf.h - 10, {
+          size: clipName === 'skid' ? 66 : 46,
+          facing: animSelf.facing,
+          duration: 0.26
+        });
+      }
+      if (clipName === 'attack' && cf === 13 && AjunGame.VfxAtlas && AjunGame.VfxAtlas.spawnGroundDecal && animSelf.grounded) {
+        var cid = (animSelf.character && animSelf.character.id) || 'kini';
+        var dKind = cid === 'heatraptor' ? 'scorch' : (cid === 'tor' ? 'char' : (cid === 'kini' ? 'wind_mark' : 'crack'));
+        var dCol = (animSelf.character && animSelf.character.primaryColor) || '#5ec8f8';
+        AjunGame.VfxAtlas.spawnGroundDecal(dKind, animSelf.x + animSelf.w / 2 + animSelf.facing * 52, animSelf.y + animSelf.h, dCol, 48);
+      }
+    });
+  } else {
+    this.animFrameIndex = 0;
+  }
 
   var self = this;
   var charVfxCfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig((this.character && this.character.id) || 'kini') : null;

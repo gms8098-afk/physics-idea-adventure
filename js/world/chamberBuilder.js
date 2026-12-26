@@ -361,7 +361,23 @@ AjunGame.ChamberBuilder = (function () {
 
   function placePropOnSurface(props, kind, x, solids, opts) {
     var tmp = makeProp(kind, x, 0, opts);
-    var sy = getSurfaceYAt(solids, x, tmp.w, groundY);
+    var sy = groundY;
+    var cx = tmp.x + tmp.w * 0.5;
+    for (var i = 0; i < (solids || []).length; i++) {
+      var s = solids[i];
+      if (tmp.x + tmp.w > s.x + 2 && tmp.x < s.x + s.w - 2) {
+        if (cx < s.x + 10) {
+          tmp.x = Math.max(40, s.x - tmp.w - 8);
+          cx = tmp.x + tmp.w * 0.5;
+        } else if (cx > s.x + s.w - 10) {
+          tmp.x = s.x + s.w + 8;
+          cx = tmp.x + tmp.w * 0.5;
+        } else if (s.y < sy) {
+          sy = s.y;
+          tmp.x = Math.max(s.x + 6, Math.min(s.x + s.w - tmp.w - 6, tmp.x));
+        }
+      }
+    }
     tmp.y = sy - tmp.h;
     tmp.baseY = tmp.y;
     props.push(tmp);

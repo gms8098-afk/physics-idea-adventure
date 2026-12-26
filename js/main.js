@@ -241,6 +241,7 @@
     AjunGame.Boss.clear();
     AjunGame.Loot.clear();
     if (AjunGame.Vfx) AjunGame.Vfx.clear();
+    if (AjunGame.VfxAtlas) AjunGame.VfxAtlas.clear();
     AjunGame.Save.getRun().inBasecamp = true;
     world = AjunGame.ChamberBuilder.buildBasecamp(AjunGame.Save.getPersist());
     player.x = resetToSpawn === false ? Math.min(player.x, 1200) : 240;
@@ -266,6 +267,7 @@
     AjunGame.Boss.clear();
     AjunGame.Loot.clear();
     if (AjunGame.Vfx) AjunGame.Vfx.clear();
+    if (AjunGame.VfxAtlas) AjunGame.VfxAtlas.clear();
 
     var run = AjunGame.Save.getRun();
     var compactBoardMode = Boolean((opts && opts.compactBoardMode != null) ? opts.compactBoardMode : run.boardMode);
@@ -1219,6 +1221,138 @@
       if (AjunGame.BoardModal && AjunGame.BoardModal.openQuiz) {
         AjunGame.BoardModal.openQuiz({ quizId: params.get('id') || 'q_e08_o', bonusBoon: false });
       }
+    } else if (qaMode === 'stage') {
+      var stReq = parseInt(params.get('stage') || '7', 10);
+      var stSafe = isNaN(stReq) ? 7 : Math.max(0, Math.min(AjunGame.DATA.BOSSES.length - 1, stReq));
+      var stNight = params.get('night') === '1';
+      if (AjunGame.TimeOfDay && AjunGame.TimeOfDay.snap) AjunGame.TimeOfDay.snap(stNight);
+      applyPrefs();
+      startRunAtStage(stSafe, true);
+      AjunGame.Monsters.clear();
+      world.spawnWaves = [];
+      AjunGame.Monsters.spawnSpecificList(world, ['acorn_boar', 'bouncy_frog', 'leaf_fox'], 580, 200);
+      player.x = 240;
+      if (params.get('air') === '1') { player.y = world.groundY - player.h - 90; player.grounded = false; }
+      camera.snapTo(player);
+    } else if (qaMode === 'vfx_showcase') {
+      var vsCharId = params.get('char') || 'kini';
+      var vsStage = parseInt(params.get('stage') || (vsCharId === 'heatraptor' ? '7' : (vsCharId === 'tor' ? '8' : '0')), 10);
+      if (isNaN(vsStage)) vsStage = 0;
+      var vsChar = null;
+      for (var vsi = 0; vsi < AjunGame.DATA.CHARACTERS.length; vsi++) {
+        if (AjunGame.DATA.CHARACTERS[vsi].id === vsCharId) { vsChar = AjunGame.DATA.CHARACTERS[vsi]; break; }
+      }
+      startRunAtStage(Math.max(0, Math.min(AjunGame.DATA.BOSSES.length - 1, vsStage)), true);
+      if (vsChar) {
+        player.setCharacter(vsChar);
+        renderCharHud();
+      }
+      AjunGame.Monsters.clear();
+      world.spawnWaves = [];
+      AjunGame.Monsters.spawnSpecificList(world, ['acorn_boar', 'bouncy_frog'], 520, 210);
+      var qaMons = AjunGame.Monsters.getAll();
+      if (qaMons[0]) qaMons[0].hitFlash = 999;
+      player.x = 290;
+      player.y = world.groundY - player.h;
+      player.facing = 1;
+      player.comboStep = 1;
+      player.startAttack({ up: { down: false }, down: { down: false } }, false, camera);
+      if (player.slashVfx) {
+        player.slashVfx.frozen = true;
+        player.slashVfx.timer = player.slashVfx.duration * 0.62;
+      }
+      var vsCfg = (AjunGame.CharVfx && AjunGame.CharVfx.getStyleConfig) ? AjunGame.CharVfx.getStyleConfig(vsCharId) : null;
+      if (vsCfg) {
+        player.projectiles = [];
+        player.spawnProjectile(vsCfg.chargeProjKind, 28, vsCfg.primary, 0, 26, {
+          x: player.x + player.w + 150,
+          y: player.y + player.h / 2 - 14,
+          vx: 0, vy: 0, facing: 1, life: 99, pierce: true
+        });
+      }
+      if (AjunGame.VfxAtlas) {
+        AjunGame.VfxAtlas.spawnImpact(vsCharId === 'heatraptor' ? 'reaction_boom' : (vsCharId === 'tor' ? 'crit_burst' : 'hit_spark'), 540, world.groundY - 58, { size: 155, duration: 0.24, frozen: true });
+        AjunGame.VfxAtlas.spawnImpact('land_dust', player.x + player.w / 2, world.groundY - 18, { size: 132, duration: 0.30, frozen: true });
+        AjunGame.VfxAtlas.spawnGroundDecal(vsCharId === 'heatraptor' ? 'scorch' : (vsCharId === 'tor' ? 'char' : 'crack'), 470, world.groundY, vsCharId === 'heatraptor' ? '#f76707' : (vsCharId === 'tor' ? '#fcc419' : '#339af0'), 78, { frozen: true });
+      }
+      player.popups = [];
+      camera.snapTo(player);
+    } else if (qaMode === 'anim_showcase') {
+      startRunAtStage(0, true);
+      AjunGame.Monsters.clear();
+      world.spawnWaves = [];
+      var existingPanel = document.getElementById('qa-anim-showcase');
+      if (existingPanel && existingPanel.parentNode) existingPanel.parentNode.removeChild(existingPanel);
+      var qaBox = document.createElement('div');
+      qaBox.id = 'qa-anim-showcase';
+      qaBox.style.cssText = 'position:fixed;inset:24px 28px;background:rgba(255,251,240,0.96);border:4px solid #2a201b;border-radius:20px;box-shadow:0 16px 40px rgba(20,14,10,0.45);z-index:9999;padding:18px 22px;display:flex;flex-direction:column;gap:10px;font-family:inherit;color:#2a201b;';
+      var qaTitle = document.createElement('div');
+      qaTitle.style.cssText = 'font-weight:900;font-size:20px;display:flex;justify-content:space-between;align-items:center;';
+      qaTitle.textContent = 'Wave 1 · 16프레임 스프라이트 & 실루엣 히트플래시 검증 보드';
+      qaBox.appendChild(qaTitle);
+      var qaCanvas = document.createElement('canvas');
+      qaCanvas.width = 1080;
+      qaCanvas.height = 610;
+      qaCanvas.style.cssText = 'width:100%;height:auto;flex:1;object-fit:contain;border-radius:12px;background:#efe6d0;border:2px solid #d3c2a3;';
+      qaBox.appendChild(qaCanvas);
+      document.body.appendChild(qaBox);
+      var drawShowcase = function () {
+        var qctx = qaCanvas.getContext('2d');
+        qctx.clearRect(0, 0, qaCanvas.width, qaCanvas.height);
+        var heroIds = ['kini', 'tor', 'heatraptor'];
+        var poses = [
+          { label: 'Idle0', state: 'idle', frame: 0 },
+          { label: 'Run1', state: 'run', frame: 2 },
+          { label: 'Run2', state: 'run', frame: 4 },
+          { label: 'Skid', state: 'skid', frame: 6 },
+          { label: 'Dash', state: 'dash', frame: 7 },
+          { label: 'Jump↑', state: 'jump_rise', frame: 8 },
+          { label: 'Fall↓', state: 'jump_fall', frame: 10 },
+          { label: 'Land', state: 'land', frame: 11 },
+          { label: 'Atk1', state: 'attack', frame: 13 },
+          { label: 'Cast', state: 'cast', frame: 15 },
+          { label: 'Flash', state: 'idle', frame: 0, flash: true }
+        ];
+        var colW = qaCanvas.width / poses.length;
+        qctx.font = 'bold 13px sans-serif';
+        qctx.textAlign = 'center';
+        for (var pi = 0; pi < poses.length; pi++) {
+          qctx.fillStyle = '#5c4632';
+          qctx.fillText(poses[pi].label, colW * pi + colW / 2, 22);
+        }
+        for (var hi = 0; hi < heroIds.length; hi++) {
+          var hObj = (AjunGame.DATA.CHARACTERS || []).find(function (c) { return c.id === heroIds[hi]; });
+          if (!hObj) continue;
+          var rowY = 176 + hi * 190;
+          qctx.strokeStyle = 'rgba(42,32,27,0.28)';
+          qctx.lineWidth = 2;
+          qctx.beginPath();
+          qctx.moveTo(16, rowY + 8);
+          qctx.lineTo(qaCanvas.width - 16, rowY + 8);
+          qctx.stroke();
+          qctx.fillStyle = '#2a201b';
+          qctx.textAlign = 'left';
+          qctx.font = '900 15px sans-serif';
+          qctx.fillText(hObj.name + ' (' + hObj.id + ')', 18, rowY - 110);
+          qctx.textAlign = 'center';
+          for (var pj = 0; pj < poses.length; pj++) {
+            var px = colW * pj + colW / 2 - 26;
+            AjunGame.Assets.drawCharacterSprite(qctx, hObj, {
+              x: px, y: rowY - 76, w: 52, h: 76,
+              facing: 1, scaleX: 1, scaleY: 1,
+              animState: poses[pj].state,
+              animFrame: poses[pj].frame,
+              dashing: poses[pj].state === 'dash',
+              hurtFlash: Boolean(poses[pj].flash),
+              time: 0.4
+            });
+          }
+        }
+      };
+      drawShowcase();
+      setTimeout(drawShowcase, 300);
+      setTimeout(drawShowcase, 900);
+      setTimeout(drawShowcase, 1800);
     }
     syncHud(true);
   }
@@ -1251,6 +1385,7 @@
 
     if (AjunGame.Vfx) AjunGame.Vfx.update(dt);
     var simDt = dt * (AjunGame.Vfx ? AjunGame.Vfx.getTimeScale() : 1);
+    if (AjunGame.VfxAtlas) AjunGame.VfxAtlas.update(simDt);
 
     var input = AjunGame.Input.update();
     if (AjunGame.Modals.isOpen()) {
